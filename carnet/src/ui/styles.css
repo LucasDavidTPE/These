@@ -1533,3 +1533,11 @@ code.bloc {
 .element.outlook .genre {
   margin-left: auto;
 }
+
+.seances {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+}

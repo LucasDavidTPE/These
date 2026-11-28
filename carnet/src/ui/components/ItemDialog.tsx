@@ -31,12 +31,12 @@ export function exportIcs(item: PlanningItem): void {
 }
 
 /** Create or edit a planning item (period, milestone or timed appointment). */
-export function ItemDialog({ item, day, onClose }: { item?: PlanningItem; day?: string; onClose: () => void }) {
+export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem; day?: string; preset?: Partial<PlanningItem>; onClose: () => void }) {
   const { ws, settings } = useApp();
   const [{ items, categories }] = useState(() => planning(ws));
   const creating = !item;
-  const [v, setV] = useState<PlanningItem>(() => item ?? emptyItem("", day ?? dayOf(new Date()), { categorie: categories[0]?.id ?? "" }));
-  const [kind, setKind] = useState<Kind>(() => (item ? kindOf(item) : "periode"));
+  const [v, setV] = useState<PlanningItem>(() => item ?? emptyItem("", day ?? dayOf(new Date()), { categorie: categories[0]?.id ?? "", ...preset }));
+  const [kind, setKind] = useState<Kind>(() => (item ? kindOf(item) : preset?.heureDebut ? "rdv" : "periode"));
   const [error, setError] = useState<string | null>(null);
   const set = (m: Partial<PlanningItem>) => setV((x) => ({ ...x, ...m }));
 
@@ -168,6 +168,11 @@ export function ItemDialog({ item, day, onClose }: { item?: PlanningItem; day?: 
           Notes
           <textarea rows={3} value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
         </label>
+        {v.lien?.module === "bibliotheque" ? (
+          <p className="petit">
+            Lecture liée : <a href={`#/lectures/${v.lien.id}`} onClick={onClose}>ouvrir la fiche {v.lien.id}</a>
+          </p>
+        ) : null}
         <label className="case">
           <input type="checkbox" checked={v.actif} onChange={(e) => set({ actif: e.target.checked })} />
           Affiché (décoché : masqué partout, sans être supprimé)

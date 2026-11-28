@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { GitHubRemote, parseRepo } from "../../core/store/github";
 import { AGENDA_PATH, AGENDA_WORKFLOW } from "../../core/agenda";
 import { manuscripts, usedRoots } from "../../core/manuscripts";
+import { backupZip } from "../../platform/backup";
 import { folderSupported, forgetFolder, pickFolder, savedRoots } from "../../platform/folder";
 import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
 import { isConfigured, type Theme } from "../../platform/settings";
@@ -238,6 +239,43 @@ function OutlookAgenda() {
   );
 }
 
+/** Everything in one .zip, kept wherever the user wants (a USB key, kDrive…). */
+function Backup() {
+  const ws = useWs();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const run = async () => {
+    setBusy("Préparation…");
+    setDone(null);
+    try {
+      const { blob, files, missing } = await backupZip(ws, setBusy);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `carnet-${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      setDone(`${files} fichiers sauvegardés${missing.length ? ` ; ${missing.length} photo(s) pas encore sur cet appareil (hors ligne ?) : relance en ligne pour les avoir` : ""}.`);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <>
+      <p>
+        Tout le carnet dans un fichier <code>.zip</code> (notes, planning, références, paragraphes, photos, campagnes, plans de manuscrits), avec les mêmes dossiers
+        que dans le dépôt : lisible sans l'appli. À garder sur une clé ou dans kDrive. Les PDF et fichiers Word, qui sont dans tes dossiers, n'y sont pas.
+      </p>
+      <button className="bouton" onClick={() => void run()} disabled={!!busy}>
+        {busy ?? "Télécharger la sauvegarde (.zip)"}
+      </button>
+      {done ? <p className="succes petit">{done}</p> : null}
+    </>
+  );
+}
+
 function Install() {
   const [, force] = useState(0);
   useEffect(() => onInstallChange(() => force((n) => n + 1)), []);
@@ -332,6 +370,11 @@ export function SettingsPage() {
       <section className="carte">
         <h2>Scripts Python</h2>
         <PythonScripts />
+      </section>
+
+      <section className="carte">
+        <h2>Sauvegarde</h2>
+        <Backup />
       </section>
 
       <section className="carte">

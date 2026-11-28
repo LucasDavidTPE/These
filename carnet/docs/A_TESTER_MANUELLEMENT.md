@@ -88,6 +88,11 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       aux bonnes heures (vérifier une réunion récurrente et une réunion déplacée).
 - [ ] Relancer *Run workflow* sans changer l'agenda : pas de nouveau commit.
 
+## Sauvegarde et séances de lecture
+- [ ] Réglages → Sauvegarde : le .zip s'ouvre dans l'Explorateur, mêmes dossiers que le dépôt.
+- [ ] Fiche d'une référence → « Planifier une séance de lecture » : la séance apparaît dans la
+      Semaine ; « Ajouter à Outlook » depuis la séance.
+
 ## Divers
 - [ ] Touche `n` (capturer) et `/` (rechercher) sur le PC.
 - [ ] Dicter une capture avec le micro du clavier du téléphone.

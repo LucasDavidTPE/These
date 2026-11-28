@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { dayOf } from "../../core/dates";
 import { FICHE_FIELDS, PRIORITIES, STATUSES, citation, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
-import { library, paragraphs } from "../../core/views";
+import { readingSession } from "../../core/planning";
+import { library, planning, paragraphs } from "../../core/views";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
 import { useToday, useWs } from "../context";
 import { Icon } from "../components/Icon";
+import { ItemDialog } from "../components/ItemDialog";
 import { Markdown } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { Photos } from "../components/Photos";
@@ -29,6 +31,7 @@ export function ReferencePage({ id }: { id: string }) {
   const r = byId.get(id);
   const [editing, setEditing] = useState<Paragraph | "new" | null>(null);
   const [pdfMessage, setPdfMessage] = useState<string | null>(null);
+  const [planning_, setPlanning] = useState(false);
 
   if (!r) {
     return (
@@ -43,6 +46,8 @@ export function ReferencePage({ id }: { id: string }) {
   const save = (patch: ReferencePatch) => ws.write(referencePath(id), patchReference(id, ws.read(referencePath(id)), patch));
   const mine = paragraphs(ws).filter((p) => p.reference === id);
   const mc = currentMonth(today, params);
+  const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
+  const hours = params.tempsHeures[r.priorite] ?? 1;
   const scholar = `https://scholar.google.com/scholar?q=${encodeURIComponent(r.titre)}`;
 
   const openPdf = async () => {
@@ -110,6 +115,23 @@ export function ReferencePage({ id }: { id: string }) {
             </button>
           ))}
         </div>
+        <p className="petit seances">
+          {sessions.length ? (
+            <>
+              Séances prévues :{" "}
+              {sessions.map((i) => (
+                <a key={i.id} href={`#/semaine/${i.debut}?element=${i.id}`}>
+                  {i.debut.split("-").reverse().slice(0, 2).join("/")} {i.heureDebut}
+                </a>
+              ))}
+            </>
+          ) : null}{" "}
+          {r.statut !== "Lu" && r.statut !== "Écarté" ? (
+            <button className="bouton petit" onClick={() => setPlanning(true)}>
+              Planifier une séance de lecture
+            </button>
+          ) : null}
+        </p>
         <div className="ligne">
           <label className="champ">
             Priorité
@@ -184,6 +206,12 @@ export function ReferencePage({ id }: { id: string }) {
         </div>
       </details>
 
+      {planning_ ? (
+        <ItemDialog
+          preset={{ titre: `Lire ${citation(r) || r.titre}`, categorie: "biblio", notes: r.titre, lien: { module: "bibliotheque", id }, ...readingSession(new Date(), hours) }}
+          onClose={() => setPlanning(false)}
+        />
+      ) : null}
       {editing ? <ParagraphEditor reference={id} paragraph={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );

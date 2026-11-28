@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deadlines, emptyItem, idOfPath, itemJson, itemsOnDay, nextId, parseCategories, parseItem, validate, DEFAULT_CATEGORIES } from "./planning";
+import { readingSession, deadlines, emptyItem, idOfPath, itemJson, itemsOnDay, nextId, parseCategories, parseItem, validate, DEFAULT_CATEGORIES } from "./planning";
 
 // An item written by the old app (planning/PH-0003.json).
 const OLD = `{
@@ -79,5 +79,16 @@ describe("planning", () => {
     expect(parseCategories(null)).toBe(DEFAULT_CATEGORIES);
     expect(parseCategories("pas du json")).toBe(DEFAULT_CATEGORIES);
     expect(parseCategories(JSON.stringify([{ id: "a", nom: "A", couleur: "rouge" }]))).toEqual([{ id: "a", nom: "A", couleur: "#777777", active: true }]);
+  });
+
+  it("places a reading session at the next quarter hour, or tomorrow morning", () => {
+    expect(readingSession(new Date(2026, 10, 27, 10, 7), 3)).toEqual({ debut: "2026-11-27", fin: "2026-11-27", heureDebut: "10:15", heureFin: "13:15" });
+    expect(readingSession(new Date(2026, 10, 26, 17, 50), 3)).toEqual({ debut: "2026-11-27", fin: "2026-11-27", heureDebut: "09:00", heureFin: "12:00" });
+    expect(readingSession(new Date(2026, 10, 27, 6, 0), 0.1).heureDebut).toBe("09:00");
+    expect(readingSession(new Date(2026, 10, 27, 6, 0), 0.1).heureFin).toBe("09:30");
+    expect(readingSession(new Date(2026, 10, 27, 9, 0), 10).heureFin).toBe("13:00");
+    // Friday evening, Saturday: Monday 9:00.
+    expect(readingSession(new Date(2026, 10, 27, 20, 0), 1).debut).toBe("2026-11-30");
+    expect(readingSession(new Date(2026, 10, 28, 11, 0), 1)).toMatchObject({ debut: "2026-11-30", heureDebut: "09:00" });
   });
 });

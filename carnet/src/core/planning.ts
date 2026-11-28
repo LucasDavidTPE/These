@@ -196,3 +196,28 @@ export function validate(i: PlanningItem): string | null {
   }
   return null;
 }
+
+/**
+ * A reading session for a reference (as the old app's « À lire » column did): next quarter hour
+ * from `now` (or 9:00 if after 18:00, on the next day), lasting the estimated reading time between
+ * 30 minutes and 4 hours; never on a weekend (next Monday, 9:00).
+ */
+export function readingSession(now: Date, hours: number): Pick<PlanningItem, "debut" | "fin" | "heureDebut" | "heureFin"> {
+  const d = new Date(now);
+  d.setSeconds(0, 0);
+  d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15);
+  const minutes = Math.round(Math.min(4, Math.max(0.5, hours || 1)) * 4) * 15;
+  if (d.getHours() * 60 + d.getMinutes() + minutes > 19 * 60 || d.getHours() < 8) {
+    if (d.getHours() >= 8) d.setDate(d.getDate() + 1);
+    d.setHours(9, 0);
+  }
+  // Not on a weekend: the next Monday morning.
+  if (d.getDay() === 0 || d.getDay() === 6) {
+    d.setDate(d.getDate() + (d.getDay() === 6 ? 2 : 1));
+    d.setHours(9, 0);
+  }
+  const end = new Date(d.getTime() + minutes * 60_000);
+  const hm = (x: Date) => `${String(x.getHours()).padStart(2, "0")}:${String(x.getMinutes()).padStart(2, "0")}`;
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return { debut: day, fin: day, heureDebut: hm(d), heureFin: hm(end) };
+}

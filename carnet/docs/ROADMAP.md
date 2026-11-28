@@ -74,6 +74,15 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [x] Affichage en lecture seule dans Aujourd'hui et la Semaine (marqué « Outlook »)
 - [ ] Synchro dans les deux sens (seulement si l'école autorise l'accès d'une appli au calendrier)
 
+## Ajouts (0.6.0)
+- [x] « Ajouter à Outlook » ouvre Outlook sur le web sur l'évènement pré-rempli (plus de fichier à
+      importer) ; compte école ou personnel dans Réglages ; .ics en secours
+- [x] « Planifier une séance de lecture » depuis une référence : rendez-vous « Lire … » au prochain
+      quart d'heure (jamais le week-end), durée = temps de lecture estimé, lié à la fiche ; séances
+      prévues affichées sur la fiche
+- [x] Sauvegarde : tout le carnet en un .zip (mêmes dossiers que le dépôt), depuis Réglages
+- [x] Démo générique et site non indexé par les moteurs de recherche
+
 ## Questions en attente (posées le 28/11/2026)
 1. Téléphone : iPhone ou Android ?
 2. Outlook : la section « Publier un calendrier » existe-t-elle sur le compte de l'école ?
