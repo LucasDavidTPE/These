@@ -94,6 +94,32 @@ try {
     }
     await ctx.close();
   }
+
+  // Offline: once installed, pages never opened (their code loaded on demand) still work.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`hors connexion : ${e}`));
+    await page.goto(BASE + "#/");
+    await page.waitForSelector("main .page");
+    const cached = await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      for (let i = 0; i < 50; i++) {
+        const keys = await caches.keys();
+        const n = keys.length ? (await (await caches.open(keys[0])).keys()).length : 0;
+        if (n >= 10) return n;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      return 0;
+    });
+    if (!cached) fail("le service worker n'a rien mis en cache");
+    await ctx.setOffline(true);
+    await page.reload();
+    if (!(await page.waitForSelector("main .page", { timeout: 8000 }).catch(() => null))) fail("rechargement hors connexion");
+    await page.goto(BASE + "#/manuscrits/these");
+    if (!(await page.waitForSelector("main .page h1", { timeout: 8000 }).catch(() => null))) fail("page chargée à la demande, hors connexion");
+    await ctx.close();
+  }
   await browser.close();
 } catch (e) {
   fail(String(e));
@@ -109,4 +135,4 @@ if (failures.length) {
   console.error(`✗ ${failures.length} problème(s) :\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`✓ ${PAGES.length} pages × 2 appareils et les actions du quotidien, sans erreur`);
+console.log(`✓ ${PAGES.length} pages × 2 appareils, les actions du quotidien et le hors connexion, sans erreur`);

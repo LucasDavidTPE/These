@@ -104,6 +104,9 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Hors connexion complet (0.14.1) : le service worker est écrit à la construction avec la liste
+      des fichiers de la version (téléchargés à l'installation : les pages jamais ouvertes marchent
+      hors connexion), les caches des anciennes versions sont supprimés ; testé en CI (mode avion)
 - [x] État de l'art dans Word (0.14.0) : tout ou un thème en .docx (Titre 1 par thème, paragraphes,
       références citées) ; relu par le lecteur Word de l'ancienne appli, python-docx et LibreOffice
 - [x] Fiches de lecture imprimées (0.13.0) : une page A4 par référence à agrafer sur l'article,

@@ -1,7 +1,8 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
@@ -31,10 +32,33 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/**
+ * The service worker of this build (src/sw.template.js): its cache is named after the build, and
+ * lists every file to download at installation (so that pages never opened yet work offline),
+ * except the PDF reader, cached on first use.
+ */
+function serviceWorker(): Plugin {
+  return {
+    name: "carnet-sw",
+    apply: "build",
+    generateBundle(_, bundle) {
+      const built = Object.keys(bundle).filter((f) => !f.endsWith(".map") && f !== "sw.js");
+      const pub = readdirSync(new URL("./public", import.meta.url)).filter((f) => f !== "robots.txt");
+      const lazy = (f: string) => /(^|\/)pdf[.-]/.test(f);
+      const precache = ["./", "./index.html", ...[...built, ...pub].filter((f) => !lazy(f)).sort().map((f) => `./${f}`)];
+      const version = `${pkg.version}-${createHash("sha256").update(built.sort().join("\n")).digest("hex").slice(0, 10)}`;
+      const source = readFileSync(new URL("./src/sw.template.js", import.meta.url), "utf8")
+        .replace("__VERSION__", version)
+        .replace("__PRECACHE__", JSON.stringify(precache, null, 2));
+      this.emitFile({ type: "asset", fileName: "sw.js", source });
+    },
+  };
+}
+
 export default defineConfig({
   // Chemins relatifs : l'appli marche quelle que soit l'adresse où elle est publiée.
   base: "./",
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), contentSecurityPolicy(), serviceWorker()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: { target: "es2022" },
   test: {

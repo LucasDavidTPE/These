@@ -148,3 +148,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       fin. S'ouvre dans Word ; coller dans le manuscrit reprend ses styles.
 - [ ] « Word » sur un thème : ce thème seul.
 
+## Hors connexion (0.14.1)
+- [ ] Ouvrir le Carnet une fois connecté, puis en mode avion : toutes les pages s'ouvrent, même
+      celles jamais visitées (Manuscrits, export Word…). Seul le lecteur de PDF (retours annotés)
+      demande le réseau la première fois.
+- [ ] Après une mise à jour du site, un onglet resté ouvert se recharge seul s'il lui manque un
+      fichier de l'ancienne version.
+

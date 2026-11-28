@@ -1,19 +1,28 @@
 // Offline cache of the app itself (never of the data, which lives in IndexedDB).
-// Pages: network first (a new version shows up at once when online), cache if offline.
-// Built files (names with a hash): cache first. Other sites (GitHub API): not touched.
-const CACHE = "carnet-v1";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icone.svg"];
+// Written at build time (vite.config.ts), which fills in the version and the list of files.
+// - Install: every file of this version is downloaded (pages opened later work offline too),
+//   except the PDF reader (big, used on the PC only): cached the first time it is used.
+// - Activate: the caches of older versions are deleted.
+// - Pages: network first (a new version shows up at once when online), cache if offline.
+// - Built files (names with a hash): cache first. Other sites (GitHub API): not touched.
+const CACHE = "carnet-__VERSION__";
+const PRECACHE = __PRECACHE__;
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => undefined));
+  e.waitUntil(
+    caches.open(CACHE).then(async (c) => {
+      // One by one: a file that fails does not cancel the others.
+      await Promise.all(PRECACHE.map((u) => c.add(u).catch(() => undefined)));
+    }),
+  );
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("carnet-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -50,13 +59,14 @@ self.addEventListener("fetch", (e) => {
           }
           return res;
         })
-        .catch(() => caches.match("./index.html").then((hit) => hit || Response.error())),
+        .catch(() => caches.match("./index.html", { ignoreVary: true }).then((hit) => hit || Response.error())),
     );
     return;
   }
 
   e.respondWith(
-    caches.match(req).then(
+    // ignoreVary: a module script is requested with an Origin header the precache request had not.
+    caches.match(req, { ignoreSearch: true, ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
