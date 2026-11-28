@@ -49,7 +49,7 @@ avant la release v1.0 (S10).
 | Ressource | Version | Licence | Vérification |
 |-----------|---------|---------|--------------|
 | **Modèle IS-Net « general use »** (`isnet-general-use.onnx`, 178 Mo) | poids DIS (Qin et al., ECCV 2022), export ONNX de rembg | **Apache-2.0** (dépôt `xuebinqin/DIS`, fichier `LICENSE.md` lu le 25/09/2026) ; conversion ONNX distribuée par rembg sous **MIT** (`danielgatis/rembg`, `LICENSE.txt`) | SHA-256 `60920e99…0d964a`, épinglé dans `scripts/fetch-models.mjs` |
-| **ONNX Runtime** (`onnxruntime.dll`, 15,8 Mo) | 1.28.0 (build officiel Microsoft, CPU) | **MIT** (`LICENSE` de l'archive) ; avis tiers dans `ThirdPartyNotices.txt` de l'archive | SHA-256 de l'archive épinglé |
+| **ONNX Runtime** (`onnxruntime.dll`, 15,8 Mo) | 1.28.0 (build officiel Microsoft, CPU), extrait du paquet NuGet `Microsoft.ML.OnnxRuntime` (nuget.org, `runtimes/win-x64/native/`) depuis le 28/11/2026 : les archives des releases GitHub répondent 404 | **MIT** (`LICENSE` du paquet) ; avis tiers dans `ThirdPartyNotices.txt` du paquet | SHA-256 du paquet épinglé dans `outils/fetch-models.mjs` ; son SHA-512 est celui du catalogue nuget.org (vérifié le 28/11/2026) |
 
 - Aucune de ces licences n'interdit l'usage, la redistribution ni l'embarquement dans un
   installeur ; Apache-2.0 demande de conserver l'avis de licence : à ajouter dans l'écran

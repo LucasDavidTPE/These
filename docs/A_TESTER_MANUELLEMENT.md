@@ -39,6 +39,9 @@ Ce qui change avec l'intégration :
 - [ ] Les vignettes s'affichent (protocole `asset:` autorisé sur le dossier).
 - [ ] Détourage : `Ctrl+V` d'une image copiée depuis le navigateur, fond retiré, « Copier »
       puis collage dans Word avec la transparence.
+- [ ] Idem avec un installeur construit après le 28/11/2026 : ONNX Runtime 1.28.0 vient
+      désormais du paquet NuGet de Microsoft (et non plus des releases GitHub) ; aucun
+      message « Impossible de charger ONNX Runtime ».
 - [ ] Schéma : créer, enregistrer, rouvrir ; « Copier TikZ ».
 - [ ] Verrou : ouvrir la même figure sur les deux PC → le second est en lecture seule.
 - [ ] Installeur **Figurine 1.1.0** sur un poste qui a Figurine 1.0 : il remplace 1.0
