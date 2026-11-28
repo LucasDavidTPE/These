@@ -7,6 +7,7 @@ import { onShelf, rank } from "../../core/library";
 import { isUrgent, requestAlert } from "../../core/requests";
 import { captures, categoryOf, library, noteFor, planning, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
+import { GettingStarted } from "../components/GettingStarted";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
 import { Markdown } from "../components/Markdown";
@@ -54,6 +55,8 @@ export function DayPage({ day: wanted }: { day?: string }) {
           </a>
         ) : null}
       </header>
+
+      {isToday ? <GettingStarted /> : null}
 
       {inbox > 0 ? (
         <a className="bandeau" href="#/boite">
