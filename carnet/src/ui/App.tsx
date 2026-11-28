@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { captures, conflicts, planning } from "../core/views";
+import { captures, issueCount } from "../core/views";
 import { useWs } from "./context";
 import { Icon } from "./components/Icon";
 import { CaptureDialog } from "./components/CaptureDialog";
@@ -9,6 +9,9 @@ import { DayPage } from "./pages/DayPage";
 import { DeadlinesPage } from "./pages/DeadlinesPage";
 import { InboxPage } from "./pages/InboxPage";
 import { JournalPage } from "./pages/JournalPage";
+import { LibraryPage } from "./pages/LibraryPage";
+import { ReferencePage } from "./pages/ReferencePage";
+import { StateOfArtPage } from "./pages/StateOfArtPage";
 import { MorePage } from "./pages/MorePage";
 import { ProblemsPage } from "./pages/ProblemsPage";
 import { SearchPage } from "./pages/SearchPage";
@@ -29,7 +32,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
   const ws = useWs();
   const route = useRoute();
   const inbox = captures(ws).length;
-  const issues = conflicts(ws).length + planning(ws).problems.length;
+  const issues = issueCount(ws);
   const p = route.page;
   const [online, setOnline] = useState(() => navigator.onLine);
 
@@ -77,6 +80,12 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
     case "journal":
       page = <JournalPage />;
       break;
+    case "lectures":
+      page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} />;
+      break;
+    case "etat-de-l-art":
+      page = <StateOfArtPage />;
+      break;
     case "echeances":
       page = <DeadlinesPage />;
       break;
@@ -119,6 +128,8 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
         <nav>
           <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
+          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures"} />
+          <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/echeances" icon="echeances" label="Échéances" active={p === "echeances"} />
           <NavLink href="#/journal" icon="journal" label="Journal" active={p === "journal"} />
           <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
@@ -152,8 +163,8 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
         <button className="capturer-rond" onClick={() => setCapturing(true)} aria-label="Capturer">
           <Icon name="plus" size={26} />
         </button>
-        <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
-        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={issues} />
+        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures"} />
+        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "boite", "etat-de-l-art", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
       </nav>
 
       {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}

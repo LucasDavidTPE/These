@@ -5,6 +5,20 @@
 import { dayTitle, mediumDay, shortDay } from "./dates";
 import { INBOX_DIR, captureMoment, captureTitle } from "./inbox";
 import { JOURNAL_DIR, dayOfPath, journalPath, newNote, notesSection, openTasks, previousDay } from "./journal";
+import {
+  PARAGRAPHS_DIR,
+  PARAMETERS_PATH,
+  REFERENCES_DIR,
+  citation,
+  idOfReferencePath,
+  parseParagraph,
+  parseParameters,
+  parseReference,
+  photosDir,
+  type LibraryParameters,
+  type Paragraph,
+  type Reference,
+} from "./library";
 import { CATEGORIES_PATH, PLANNING_DIR, idOfPath, parseCategories, parseItem, type Category, type PlanningItem } from "./planning";
 import type { SearchEntry } from "./search";
 import type { FileRecord } from "./store/files";
@@ -102,6 +116,45 @@ export function itemWhen(i: PlanningItem): string {
   return `${mediumDay(i.debut)} → ${mediumDay(i.fin)}`;
 }
 
+// ---- Library -----------------------------------------------------------------------------
+
+export interface Library {
+  refs: Reference[];
+  byId: Map<string, Reference>;
+  params: LibraryParameters;
+  problems: FileProblem[];
+}
+
+export function library(ws: Reader): Library {
+  const refs: Reference[] = [];
+  const problems: FileProblem[] = [];
+  for (const r of ws.list(REFERENCES_DIR)) {
+    const id = idOfReferencePath(r.path);
+    if (!id) continue;
+    try {
+      refs.push(parseReference(id, r.content));
+    } catch (e) {
+      problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : e instanceof Error ? e.message : String(e) });
+    }
+  }
+  return { refs, byId: new Map(refs.map((r) => [r.id, r])), params: parseParameters(ws.read(PARAMETERS_PATH)), problems };
+}
+
+export function paragraphs(ws: Reader): Paragraph[] {
+  return ws
+    .list(PARAGRAPHS_DIR)
+    .filter((r) => r.path.endsWith(".md"))
+    .map((r) => parseParagraph(r.path, r.content));
+}
+
+/** Photo paths of a reference, oldest first. */
+export function photos(ws: Reader, id: string): string[] {
+  return ws
+    .list(photosDir(id))
+    .filter((r) => /\.(jpe?g|png|webp)$/i.test(r.path))
+    .map((r) => r.path);
+}
+
 // ---- Inbox -------------------------------------------------------------------------------
 
 export interface Capture {
@@ -154,8 +207,26 @@ export function searchEntries(ws: Reader): SearchEntry[] {
   for (const i of items) {
     out.push({ id: `p:${i.id}`, kind: i.fin ? "Planning" : "Échéance", title: i.titre, detail: itemWhen(i), words: i.notes, href: `#/semaine/${i.debut}?element=${i.id}` });
   }
+  const lib = library(ws);
+  for (const r of lib.refs) {
+    out.push({ id: `r:${r.id}`, kind: "Référence", title: citation(r) || r.titre, detail: r.titre, words: `${r.auteurs} ${r.cle} ${r.support} ${r.commentaire} ${Object.values(r.fiche).join(" ")}`, href: `#/lectures/${r.id}` });
+  }
+  for (const p of paragraphs(ws)) {
+    const r = lib.byId.get(p.reference);
+    out.push({ id: `a:${p.path}`, kind: "État de l'art", title: p.theme, detail: r ? citation(r) : undefined, words: p.text, href: r ? `#/lectures/${r.id}` : "#/etat-de-l-art" });
+  }
   for (const c of captures(ws)) {
     out.push({ id: `c:${c.path}`, kind: "Capture", title: c.title, detail: c.day ? mediumDay(c.day) : undefined, words: c.content, href: "#/boite" });
   }
   return out;
+}
+
+/** Files that cannot be read (planning, library): reported, never lost. */
+export function fileProblems(ws: Reader): FileProblem[] {
+  return [...planning(ws).problems, ...library(ws).problems];
+}
+
+/** Number of things needing a decision (badge of « À régler »). */
+export function issueCount(ws: Reader): number {
+  return conflicts(ws).length + fileProblems(ws).length;
 }

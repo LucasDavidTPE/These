@@ -22,6 +22,11 @@ export interface FileRecord {
   rev: number;
   /** Last local change (ms since epoch). */
   mtime: number;
+  /**
+   * Binary file known from the remote but not downloaded yet (`content` is empty): photos are
+   * only fetched when shown, so a sync never downloads megabytes nobody looks at.
+   */
+  lazy?: boolean;
 }
 
 const TEXT_EXTENSIONS = new Set(["md", "json", "txt", "csv", "tsv", "svg", "py", "toml", "bib", "ris", "ics", "tex", "yml", "yaml", "html", "css", "js", "ts"]);

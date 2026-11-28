@@ -2,7 +2,8 @@ import { useState } from "react";
 import { dayTitle, relativeDay, shiftDay, shortDay } from "../../core/dates";
 import { journalPath, notesSection, setNotesSection } from "../../core/journal";
 import { deadlines, itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
-import { captures, categoryOf, noteFor, planning } from "../../core/views";
+import { onShelf, rank } from "../../core/library";
+import { captures, categoryOf, library, noteFor, planning } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
@@ -20,6 +21,9 @@ export function DayPage({ day: wanted }: { day?: string }) {
   const onDay = itemsOnDay(items, day, categories);
   const coming = isToday ? deadlines(items, today, 30).slice(0, 6) : [];
   const inbox = isToday ? captures(ws).length : 0;
+  const lib = isToday ? library(ws) : null;
+  const ranked = lib ? rank(lib.refs, lib.params, today) : [];
+  const reading = [...ranked.filter((r) => r.ref.statut === "En cours"), ...ranked.filter((r) => onShelf(r.ref, "a-lire")).slice(0, 3)];
   const [open, setOpen] = useState<PlanningItem | "new" | null>(null);
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
   const [editingAll, setEditingAll] = useState<string | null>(null);
@@ -52,13 +56,13 @@ export function DayPage({ day: wanted }: { day?: string }) {
         </a>
       ) : null}
 
-      <div className="colonnes">
-        <section className="carte">
+      <div className="colonnes grille-jour">
+        <section className="carte zone-faire">
           <h2>À faire</h2>
           <TaskList md={note.content} onChange={(md) => void save(md)} />
         </section>
 
-        <div className="pile">
+        <div className="pile zone-droite">
           <section className="carte">
             <div className="carte-tete">
               <h2>Planning</h2>
@@ -101,10 +105,29 @@ export function DayPage({ day: wanted }: { day?: string }) {
               </a>
             </section>
           ) : null}
-        </div>
-      </div>
 
-      <section className="carte">
+          {reading.length ? (
+            <section className="carte">
+              <h2>À lire</h2>
+              <ul className="echeances">
+                {reading.map((r) => (
+                  <li key={r.ref.id}>
+                    <a className="lien-texte lecture" href={`#/lectures/${r.ref.id}`}>
+                      <span className="echeance-date">{r.citation}</span>
+                      <span className="echeance-rel discret">{r.ref.statut === "En cours" ? "en cours" : r.state === "EN RETARD" ? "en retard" : r.hours ? `≈ ${r.hours} h` : ""}</span>
+                      <span className="echeance-titre deux-lignes">{r.ref.titre}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a href="#/lectures" className="petit">
+                Toutes les lectures →
+              </a>
+            </section>
+          ) : null}
+        </div>
+
+      <section className="carte zone-notes">
         <div className="carte-tete">
           <h2>Notes</h2>
           {editingNotes === null && editingAll === null ? (
@@ -160,6 +183,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
           <p className="discret">Pas de note {isToday ? "pour l'instant" : "ce jour-là"}.</p>
         )}
       </section>
+      </div>
 
       {open ? <ItemDialog item={open === "new" ? undefined : open} day={day} onClose={() => setOpen(null)} /> : null}
     </div>

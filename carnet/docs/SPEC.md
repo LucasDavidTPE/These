@@ -70,6 +70,10 @@ carnet/
 | `planning/.supprimes/` | éléments supprimés (jamais effacés) |
 | `boite/2026-11-28-143005.md` | une capture |
 | `.conflits/<date>/<chemin>` | autre version d'un fichier modifié sur deux appareils |
+| `bibliotheque/references/BIB-001.json` | une référence (format de l'ancienne appli ; le Carnet ne modifie que statut, date de lecture, priorité, mois, commentaire, fiche) |
+| `bibliotheque/parametres.json` | plan de lecture (début, nombre de mois, barème) |
+| `bibliotheque/photos/BIB-001/2026-11-28-143005.jpg` | une page annotée (JPEG ≤ 1600 px) |
+| `bibliotheque/paragraphes/BIB-001-2026-11-28-143005.md` | un paragraphe d'état de l'art (en-tête `reference`, `theme`, `date`, puis le texte) |
 | `.carnet.json` | marque du dépôt |
 
 ## 4. Pages (phase C1)
@@ -89,6 +93,20 @@ carnet/
   reprendre les données de l'ancienne appli, délier l'appareil.
 - **À régler** : conflits (comparer, supprimer la copie), fichiers illisibles.
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
+
+## 4 bis. Bibliothèque (phase C2)
+
+- **Lectures** : étagères « À lire » (classée par le score de l'ancien classeur : priorité, mois du
+  plan, retard, TFE, vérification, PDF libre), « En cours », « Lues » (les plus récentes d'abord),
+  « Toutes » ; filtre par auteur, titre, clé. État (en retard, ce mois-ci…) et temps estimé.
+- **Fiche** : statut (« Lu » note la date du jour), priorité, mois du plan ; doi.org, lien, Scholar ;
+  « Ouvrir le PDF » sur le PC (le fichier est cherché dans `bibliotheque/pdf/`, `pdf/` puis à la
+  racine du dossier choisi dans Réglages → Fichiers sur ce PC) ; paragraphes pour l'état de l'art ;
+  photos des pages annotées ; commentaire et fiche de lecture enregistrés en quittant le champ.
+- **État de l'art** : les paragraphes par thème ; « Copier le brouillon » donne le Markdown du thème,
+  `[@BIB-020]` remplacé par « Olard & Di Benedetto (2003) », références listées à la fin.
+- **Photos** : réduites sur l'appareil (1600 px, JPEG 0,8) ; un appareil ne télécharge une photo que
+  lorsqu'il l'affiche, puis la garde (synchronisation légère).
 
 ## 5. Reprise de l'ancienne appli
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { GitHubRemote, parseRepo } from "../../core/store/github";
+import { folderSupported, forgetFolder, pickFolder, savedFolder } from "../../platform/folder";
 import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
 import { isConfigured, type Theme } from "../../platform/settings";
 import { useApp, useWs } from "../context";
@@ -113,6 +114,39 @@ function Connection() {
   );
 }
 
+/** The folder of PDFs and Word files on this PC (old « Espace », kDrive or OneDrive). */
+function FilesFolder() {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    void savedFolder().then((h) => setName(h?.name ?? null));
+  }, []);
+  if (!folderSupported())
+    return <p className="discret">Sur cet appareil, le Carnet ne peut pas ouvrir de dossier : les PDF et les fichiers Word s'ouvrent depuis le PC (Edge ou Chrome).</p>;
+  return (
+    <>
+      <p>
+        Le dossier où sont tes PDF et tes fichiers Word (l'ancien dossier <strong>Espace</strong>, ou ton dossier kDrive / OneDrive). Le Carnet le lit seulement, pour
+        ouvrir un PDF depuis une référence. Rien n'en est envoyé.
+      </p>
+      <p>
+        {name ? (
+          <>
+            Dossier choisi : <strong>{name}</strong>{" "}
+          </>
+        ) : null}
+        <button className="bouton" onClick={() => void pickFolder().then((h) => h && setName(h.name))}>
+          {name ? "Changer de dossier…" : "Choisir le dossier…"}
+        </button>{" "}
+        {name ? (
+          <button className="bouton discret" onClick={() => void forgetFolder().then(() => setName(null))}>
+            Oublier
+          </button>
+        ) : null}
+      </p>
+    </>
+  );
+}
+
 function Install() {
   const [, force] = useState(0);
   useEffect(() => onInstallChange(() => force((n) => n + 1)), []);
@@ -185,6 +219,11 @@ export function SettingsPage() {
             </select>
           </label>
         </div>
+      </section>
+
+      <section className="carte">
+        <h2>Fichiers sur ce PC</h2>
+        <FilesFolder />
       </section>
 
       <section className="carte">

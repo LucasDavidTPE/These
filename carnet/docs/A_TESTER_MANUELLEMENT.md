@@ -39,6 +39,21 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] « Ajouter à Outlook » sur le PC : Outlook propose l'évènement, à la bonne heure.
 - [ ] « Ajouter à Outlook » sur le téléphone : le calendrier propose d'ajouter l'évènement.
 
+## Bibliothèque
+- [ ] Après l'import : Lectures montre tes références, l'étagère « À lire » dans le même ordre que
+      le tableau de bord de l'ancienne appli (score), les états (en retard, ce mois-ci) identiques.
+- [ ] Passer une référence en « Lu » : la date du jour est notée ; l'ancienne appli la voit « Lu »
+      après synchronisation… (seulement si tu relis le dépôt avec elle : sinon, rien à vérifier).
+- [ ] Sur le téléphone : « Ajouter des photos » ouvre l'appareil photo ; deux pages photographiées
+      apparaissent en vignettes ; sur le PC, elles s'affichent après synchronisation (téléchargées
+      à ce moment-là).
+- [ ] Dicter un paragraphe pour l'état de l'art ; il apparaît dans État de l'art sous son thème ;
+      « Copier le brouillon » puis coller dans Word : citations lisibles, références à la fin.
+- [ ] PC : Réglages → Fichiers sur ce PC → choisir le dossier `Espace` ; « Ouvrir le PDF » d'une
+      référence qui a un PDF l'ouvre dans un onglet. Au redémarrage d'Edge, l'accès est redemandé
+      d'un clic.
+- [ ] Une photo HEIC choisie sur le PC donne un message clair (pas de plantage).
+
 ## Divers
 - [ ] Touche `n` (capturer) et `/` (rechercher) sur le PC.
 - [ ] Dicter une capture avec le micro du clavier du téléphone.

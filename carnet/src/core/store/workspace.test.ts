@@ -246,4 +246,41 @@ describe("Workspace (sync)", () => {
     await Promise.all([ws.sync(), ws.sync(), ws.sync()]);
     expect(remote.commits).toHaveLength(1);
   });
+
+  it("does not download photos during a sync, only when shown, then keeps them", async () => {
+    const remote = new FakeRemote();
+    await remote.apply([
+      { path: "journal/a.md", content: "texte", encoding: "utf-8" },
+      { path: "bibliotheque/photos/BIB-001/p1.jpg", content: "AAEC", encoding: "base64" },
+    ]);
+    const local = new MemoryLocalStore();
+    const { ws } = await device(remote, local);
+    await ws.sync();
+    expect(remote.blobReads).toBe(1);
+    expect(ws.isLazy("bibliotheque/photos/BIB-001/p1.jpg")).toBe(true);
+    expect(ws.exists("bibliotheque/photos/BIB-001/p1.jpg")).toBe(true);
+    const [x, y] = await Promise.all([ws.readBinary("bibliotheque/photos/BIB-001/p1.jpg"), ws.readBinary("bibliotheque/photos/BIB-001/p1.jpg")]);
+    expect(x).toBe("AAEC");
+    expect(y).toBe("AAEC");
+    expect(remote.blobReads).toBe(2);
+    expect(ws.isLazy("bibliotheque/photos/BIB-001/p1.jpg")).toBe(false);
+    // Kept on the device: no new download after a restart.
+    const again = await Workspace.open(local, { autoSyncDelay: null });
+    expect(await again.readBinary("bibliotheque/photos/BIB-001/p1.jpg")).toBe("AAEC");
+    expect(ws.pending()).toBe(0);
+  });
+
+  it("sends a photo taken here and moves a lazy photo by downloading it first", async () => {
+    const remote = new FakeRemote();
+    const a = await device(remote);
+    await a.ws.write("bibliotheque/photos/BIB-001/p1.jpg", "AAEC");
+    await a.ws.sync();
+    expect(remote.content("bibliotheque/photos/BIB-001/p1.jpg")).toBe("AAEC");
+    const b = await device(remote);
+    await b.ws.sync();
+    await b.ws.move("bibliotheque/photos/BIB-001/p1.jpg", "bibliotheque/photos/BIB-002/p1.jpg");
+    await b.ws.sync();
+    expect(remote.content("bibliotheque/photos/BIB-002/p1.jpg")).toBe("AAEC");
+    expect(remote.content("bibliotheque/photos/BIB-001/p1.jpg")).toBeUndefined();
+  });
 });

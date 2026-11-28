@@ -91,6 +91,42 @@ export class Workspace {
     return this.read(path) !== null;
   }
 
+  /** Binary file not downloaded yet (see `readBinary`). */
+  isLazy(path: string): boolean {
+    return this.record(path)?.lazy === true;
+  }
+
+  private readonly downloads = new Map<string, Promise<string | null>>();
+
+  /**
+   * Content of a binary file, downloaded on first use and then kept on the device. Null if the
+   * file does not exist or cannot be downloaded now (no remote); throws `OfflineError` offline.
+   */
+  readBinary(path: string): Promise<string | null> {
+    const r = this.record(path);
+    if (!r) return Promise.resolve(null);
+    if (!r.lazy) return Promise.resolve(r.content);
+    if (!this.remote || r.base === null) return Promise.resolve(null);
+    const pending = this.downloads.get(path);
+    if (pending) return pending;
+    const base = r.base;
+    const job = this.remote
+      .readBlob(base, r.encoding)
+      .then(async (content) => {
+        const cur = this.files.get(path);
+        if (cur?.lazy && cur.base === base) {
+          const n: FileRecord = { ...cur, content, lazy: false };
+          this.files.set(path, n);
+          this.changed(false);
+          await this.local.put(n);
+        }
+        return content;
+      })
+      .finally(() => this.downloads.delete(path));
+    this.downloads.set(path, job);
+    return job;
+  }
+
   /** Live files under a folder (`prefix` without trailing slash), sorted by path. */
   list(prefix: string): FileRecord[] {
     const p = prefix ? `${prefix.replace(/\/+$/, "")}/` : "";
@@ -161,7 +197,9 @@ export class Workspace {
   async move(from: string, to: string): Promise<void> {
     const r = this.record(from);
     if (!r) return;
-    await this.write(to, r.content, r.encoding);
+    const content = r.lazy ? await this.readBinary(from) : r.content;
+    if (content === null) throw new Error(`Impossible de déplacer ${from} : fichier pas encore téléchargé.`);
+    await this.write(to, content, r.encoding);
     await this.remove(from);
   }
 
@@ -197,7 +235,8 @@ export class Workspace {
     if (previous !== key) {
       const reset: FileRecord[] = [];
       for (const r of [...this.files.values()]) {
-        if (r.deleted) {
+        // Deleted here, or never downloaded (its content stays in the previous repository).
+        if (r.deleted || r.lazy) {
           this.files.delete(r.path);
           await this.local.remove(r.path);
           continue;
@@ -279,9 +318,11 @@ export class Workspace {
     for (const [path, sha] of snap.files) {
       if (this.files.get(path)?.base !== sha) wanted.push({ path, sha });
     }
+    // Text: downloaded now. Binary: only if changed here too (to keep both versions).
+    const toFetch = wanted.filter((w) => encodingFor(w.path) === "utf-8" || this.files.get(w.path)?.dirty);
     const fetched = new Map<string, string>();
-    for (let i = 0; i < wanted.length; i += FETCH_PARALLEL) {
-      const slice = wanted.slice(i, i + FETCH_PARALLEL);
+    for (let i = 0; i < toFetch.length; i += FETCH_PARALLEL) {
+      const slice = toFetch.slice(i, i + FETCH_PARALLEL);
       const contents = await Promise.all(slice.map((w) => remote.readBlob(w.sha, encodingFor(w.path))));
       slice.forEach((w, j) => fetched.set(w.path, contents[j]!));
     }
@@ -289,9 +330,15 @@ export class Workspace {
     const updates: FileRecord[] = [];
     const removals: string[] = [];
     for (const { path, sha } of wanted) {
-      const content = fetched.get(path)!;
       const encoding = encodingFor(path);
       const rec = this.files.get(path);
+      const content = fetched.get(path);
+      if (content === undefined) {
+        // Binary, unchanged here: known, downloaded when shown.
+        if (!rec?.dirty) updates.push({ path, content: "", encoding, base: sha, dirty: false, deleted: false, rev: (rec?.rev ?? 0) + 1, mtime: this.now(), lazy: true });
+        else updates.push({ ...rec, base: sha }); // changed here meanwhile: ours will be sent
+        continue;
+      }
       const clean: FileRecord = { path, content, encoding, base: sha, dirty: false, deleted: false, rev: (rec?.rev ?? 0) + 1, mtime: this.now() };
       if (!rec || !rec.dirty || rec.deleted) {
         // New, unchanged here, or deleted here but modified there (the modification wins).
@@ -336,7 +383,7 @@ export class Workspace {
   private async push(remote: Remote): Promise<void> {
     const sent: { change: Change; rev: number }[] = [];
     for (const r of this.files.values()) {
-      if (!r.dirty) continue;
+      if (!r.dirty || r.lazy) continue;
       if (r.deleted && r.base === null) {
         this.files.delete(r.path);
         await this.local.remove(r.path);

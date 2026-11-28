@@ -1,4 +1,4 @@
-import { conflicts, planning } from "../../core/views";
+import { captures, issueCount } from "../../core/views";
 import { useWs } from "../context";
 import { Icon } from "../components/Icon";
 import { SyncBadge } from "../components/SyncBadge";
@@ -6,12 +6,13 @@ import { SyncBadge } from "../components/SyncBadge";
 /** On the phone: the pages that do not fit in the bottom bar. */
 export function MorePage() {
   const ws = useWs();
-  const issues = conflicts(ws).length + planning(ws).problems.length;
   const links: [string, string, string, number?][] = [
+    ["#/boite", "boite", "Boîte", captures(ws).length],
+    ["#/etat-de-l-art", "note", "État de l'art"],
     ["#/journal", "journal", "Journal"],
     ["#/echeances", "echeances", "Échéances"],
     ["#/recherche", "recherche", "Recherche"],
-    ["#/a-regler", "alerte", "À régler", issues],
+    ["#/a-regler", "alerte", "À régler", issueCount(ws)],
     ["#/reglages", "reglages", "Réglages"],
   ];
   return (

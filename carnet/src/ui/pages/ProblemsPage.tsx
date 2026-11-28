@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { planning, conflicts } from "../../core/views";
+import { conflicts, fileProblems } from "../../core/views";
 import { useWs } from "../context";
 
 /** What needs a decision: two versions of the same file, unreadable files. */
 export function ProblemsPage() {
   const ws = useWs();
   const copies = conflicts(ws);
-  const { problems } = planning(ws);
+  const problems = fileProblems(ws);
   const [shown, setShown] = useState<string | null>(null);
 
   return (
@@ -61,7 +61,7 @@ export function ProblemsPage() {
       {problems.length ? (
         <section className="carte">
           <h2>Fichiers illisibles</h2>
-          <p className="discret">Ces fichiers du planning ne peuvent pas être lus ; ils ne sont pas perdus. Ils se corrigent à la main dans le dépôt.</p>
+          <p className="discret">Ces fichiers (planning, bibliothèque) ne peuvent pas être lus ; ils ne sont pas perdus. Ils se corrigent à la main dans le dépôt.</p>
           <ul className="liste">
             {problems.map((p) => (
               <li key={p.path} className="liste-ligne">

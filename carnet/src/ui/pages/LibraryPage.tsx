@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { currentMonth, monthLabel, onShelf, rank, type RankedReference, type Shelf } from "../../core/library";
+import { normalize } from "../../core/text";
+import { library } from "../../core/views";
+import { useToday, useWs } from "../context";
+import { NewReferenceDialog } from "../components/NewReferenceDialog";
+
+const SHELVES: [Shelf, string][] = [
+  ["a-lire", "À lire"],
+  ["en-cours", "En cours"],
+  ["lu", "Lues"],
+  ["toutes", "Toutes"],
+];
+
+export function StateBadge({ state }: { state: string }) {
+  if (!state || state === "À venir") return null;
+  const tone = state === "EN RETARD" ? "rouge" : state === "Ce mois-ci" ? "accent" : state === "Lu" ? "vert" : "gris";
+  return <span className={`badge ${tone}`}>{state === "EN RETARD" ? "en retard" : state.toLowerCase()}</span>;
+}
+
+/** The reading list: what to read now first (score of the old workbook), then the rest. */
+export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
+  const ws = useWs();
+  const today = useToday();
+  const { refs, params } = library(ws);
+  const shelf: Shelf = SHELVES.some(([s]) => s === wanted) ? (wanted as Shelf) : "a-lire";
+  const [q, setQ] = useState("");
+  const [creating, setCreating] = useState(false);
+  const mc = currentMonth(today, params);
+  const words = normalize(q).split(" ").filter(Boolean);
+  const ranked = rank(refs, params, today).filter((r) => onShelf(r.ref, shelf));
+  const shown = words.length ? ranked.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle}`).includes(w))) : ranked;
+  const sorted: RankedReference[] = shelf === "lu" ? [...shown].sort((a, b) => b.ref.dateLecture.localeCompare(a.ref.dateLecture)) : shown;
+
+  return (
+    <div className="page">
+      <header className="page-tete">
+        <div className="page-titre">
+          <h1>Lectures</h1>
+          <p className="discret">
+            {refs.length} référence{refs.length > 1 ? "s" : ""}
+            {mc <= params.nbMois ? ` · plan de lecture : ${monthLabel(mc, params)} (mois ${mc}/${params.nbMois})` : ""}
+          </p>
+        </div>
+        <span className="espace" />
+        <a className="bouton petit" href="#/etat-de-l-art">
+          État de l'art
+        </a>
+        <button className="bouton principal petit" onClick={() => setCreating(true)}>
+          + Référence
+        </button>
+      </header>
+
+      <nav className="onglets" aria-label="Étagères">
+        {SHELVES.map(([s, label]) => (
+          <a key={s} href={`#/lectures?etagere=${s}`} className={s === shelf ? "actif" : undefined} aria-current={s === shelf ? "page" : undefined}>
+            {label} <span className="discret">{refs.filter((r) => onShelf(r, s)).length}</span>
+          </a>
+        ))}
+      </nav>
+
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer : auteur, titre, clé…" aria-label="Filtrer les références" />
+
+      {refs.length === 0 ? (
+        <p className="discret">
+          Aucune référence pour l'instant. Reprends celles de l'ancienne appli (Réglages → Reprendre les données) ou ajoute-en une avec « + Référence ».
+        </p>
+      ) : sorted.length === 0 ? (
+        <p className="discret">Rien ici.</p>
+      ) : null}
+
+      <ul className="liste">
+        {sorted.map((r) => (
+          <li key={r.ref.id}>
+            <a className="liste-ligne" href={`#/lectures/${r.ref.id}`}>
+              <span className="liste-titre">
+                {r.citation} <StateBadge state={r.state} />
+              </span>
+              <span className="liste-detail deux-lignes">{r.ref.titre}</span>
+              <span className="discret petit">
+                {[r.ref.priorite, r.hours ? `≈ ${r.hours} h` : "", r.ref.statut === "Lu" && r.ref.dateLecture ? `lu le ${r.ref.dateLecture.split("-").reverse().join("/")}` : ""]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {creating ? <NewReferenceDialog onClose={() => setCreating(false)} /> : null}
+    </div>
+  );
+}

@@ -1,0 +1,190 @@
+import { useState } from "react";
+import { dayOf } from "../../core/dates";
+import { FICHE_FIELDS, PRIORITIES, STATUSES, citation, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
+import { library, paragraphs } from "../../core/views";
+import { findFile, folderSupported, openFile } from "../../platform/folder";
+import { useToday, useWs } from "../context";
+import { Icon } from "../components/Icon";
+import { Markdown } from "../components/Markdown";
+import { ParagraphEditor } from "../components/ParagraphEditor";
+import { Photos } from "../components/Photos";
+import { StateBadge } from "./LibraryPage";
+
+/** A text area saved when leaving it (no « Save » button to forget). */
+function AutoText({ value, onSave, rows = 3, placeholder }: { value: string; onSave: (v: string) => void; rows?: number; placeholder?: string }) {
+  const [v, setV] = useState(value);
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    // Changed on another device while displayed.
+    setShown(value);
+    setV(value);
+  }
+  return <textarea rows={rows} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />;
+}
+
+export function ReferencePage({ id }: { id: string }) {
+  const ws = useWs();
+  const today = useToday();
+  const { byId, params } = library(ws);
+  const r = byId.get(id);
+  const [editing, setEditing] = useState<Paragraph | "new" | null>(null);
+  const [pdfMessage, setPdfMessage] = useState<string | null>(null);
+
+  if (!r) {
+    return (
+      <div className="page">
+        <p>
+          Référence introuvable. <a href="#/lectures">Retour aux lectures</a>
+        </p>
+      </div>
+    );
+  }
+
+  const save = (patch: ReferencePatch) => ws.write(referencePath(id), patchReference(id, ws.read(referencePath(id)), patch));
+  const mine = paragraphs(ws).filter((p) => p.reference === id);
+  const mc = currentMonth(today, params);
+  const scholar = `https://scholar.google.com/scholar?q=${encodeURIComponent(r.titre)}`;
+
+  const openPdf = async () => {
+    setPdfMessage(null);
+    const f = await findFile([`bibliotheque/pdf/${r.fichierPdf}`, `pdf/${r.fichierPdf}`, r.fichierPdf]);
+    if (f === "pas-de-dossier") setPdfMessage("Choisis d'abord le dossier de tes fichiers sur ce PC (Réglages → Fichiers sur ce PC).");
+    else if (f === "refuse") setPdfMessage("Accès au dossier refusé.");
+    else if (!f) setPdfMessage(`« ${r.fichierPdf} » n'est pas dans le dossier choisi (ni dans bibliotheque/pdf).`);
+    else openFile(f);
+  };
+
+  return (
+    <div className="page">
+      <a href="#/lectures" className="retour">
+        <Icon name="gauche" size={16} /> Lectures
+      </a>
+      <header className="page-titre">
+        <h1>
+          {citation(r) || r.cle || r.id} <StateBadge state={state(r, mc)} />
+        </h1>
+        <p className="titre-ref">{r.titre}</p>
+        <p className="discret petit">
+          {[r.auteurs, r.support, r.cle, r.id].filter(Boolean).join(" · ")}
+        </p>
+        <p className="liens-ref">
+          {r.doi ? (
+            <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noreferrer noopener">
+              doi.org
+            </a>
+          ) : null}
+          {r.url ? (
+            <a href={r.url} target="_blank" rel="noreferrer noopener">
+              Lien
+            </a>
+          ) : null}
+          <a href={scholar} target="_blank" rel="noreferrer noopener">
+            Scholar
+          </a>
+          {r.fichierPdf ? (
+            folderSupported() ? (
+              <button className="lien-texte" onClick={() => void openPdf()}>
+                Ouvrir le PDF
+              </button>
+            ) : (
+              <span className="discret" title={r.fichierPdf}>
+                PDF : sur le PC
+              </span>
+            )
+          ) : null}
+        </p>
+        {pdfMessage ? <p className="erreur petit">{pdfMessage}</p> : null}
+      </header>
+
+      <section className="carte">
+        <div className="segments" role="radiogroup" aria-label="Statut de lecture">
+          {STATUSES.map((s) => (
+            <button
+              key={s}
+              role="radio"
+              aria-checked={r.statut === s}
+              className={r.statut === s ? "actif" : ""}
+              onClick={() => void save({ statut: s, ...(s === "Lu" && !r.dateLecture ? { dateLecture: dayOf(new Date()) } : {}) })}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        <div className="ligne">
+          <label className="champ">
+            Priorité
+            <select value={r.priorite} onChange={(e) => void save({ priorite: e.target.value })}>
+              <option value="">—</option>
+              {PRIORITIES.map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </label>
+          <label className="champ">
+            À lire en
+            <select value={r.mois ?? ""} onChange={(e) => void save({ mois: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">—</option>
+              {Array.from({ length: params.nbMois }, (_, i) => i + 1).map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m, params)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {r.statut === "Lu" ? (
+            <label className="champ">
+              Lu le
+              <input type="date" value={r.dateLecture} onChange={(e) => void save({ dateLecture: e.target.value })} />
+            </label>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="carte">
+        <div className="carte-tete">
+          <h2>Pour l'état de l'art</h2>
+          <button className="bouton petit" onClick={() => setEditing("new")}>
+            + Paragraphe
+          </button>
+        </div>
+        {mine.length === 0 ? <p className="discret">Écris (ou dicte) à chaud ce que tu retiens, en phrases que tu pourras reprendre dans le manuscrit.</p> : null}
+        <ul className="paragraphes">
+          {mine.map((p) => (
+            <li key={p.path}>
+              <button className="paragraphe" onClick={() => setEditing(p)}>
+                <span className="genre">{p.theme}</span>
+                <Markdown text={p.text} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="carte">
+        <h2>Pages annotées</h2>
+        <Photos id={id} />
+      </section>
+
+      <section className="carte">
+        <h2>Commentaire</h2>
+        <AutoText value={r.commentaire} onSave={(v) => void save({ commentaire: v })} placeholder="Une remarque, une piste…" />
+      </section>
+
+      <details className="carte">
+        <summary>
+          <h2>Fiche de lecture</h2>
+        </summary>
+        <div className="formulaire">
+          {FICHE_FIELDS.map(([k, label]) => (
+            <label key={k}>
+              {label}
+              <AutoText value={r.fiche[k]} onSave={(v) => void save({ fiche: { [k]: v } })} rows={2} />
+            </label>
+          ))}
+        </div>
+      </details>
+
+      {editing ? <ParagraphEditor reference={id} paragraph={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
+    </div>
+  );
+}

@@ -16,15 +16,21 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [x] Workflow `carnet` : tests et construction à chaque push, publication sur demande
 - [ ] Premier essai sur les vrais appareils (voir `A_TESTER_MANUELLEMENT.md`)
 
-## C2 — Bibliothèque (lecture)
-- [ ] Références reprises (`bibliotheque/references/BIB-*.json`) : liste, filtres (à lire, lu…),
-      fiche, statut de lecture, « à lire » proposé dans Aujourd'hui
-- [ ] Après une lecture (téléphone) : photo des pages annotées (réduite automatiquement), rangée
-      avec la fiche
-- [ ] Paragraphes pour l'état de l'art, tapés ou dictés, classés par thème ; brouillon par thème
-      avec les références
-- [ ] PDF : sur le PC, accès au dossier synchronisé (kDrive ou OneDrive) et ouverture du PDF
+## C2 — Bibliothèque (lecture) ✔ (0.2.0)
+- [x] Références reprises (`bibliotheque/references/BIB-*.json`) : étagères (à lire, en cours, lues,
+      toutes), filtre, fiche ; statut, priorité, mois du plan, date de lecture ; les champs que le
+      Carnet ne connaît pas sont gardés tels quels à l'écriture
+- [x] Formules de l'ancienne appli (citation, état, score, temps, mois du plan) portées à
+      l'identique : 0 écart sur 20 000 références tirées au hasard
+- [x] « À lire » dans Aujourd'hui (en cours, puis les trois meilleurs scores)
+- [x] Photos des pages annotées (téléphone : appareil photo), réduites à 1600 px ; téléchargées
+      seulement quand on les affiche
+- [x] Paragraphes pour l'état de l'art (tapés ou dictés), par thème ; brouillon par thème
+      (citations lisibles, liste des références), copié ou téléchargé en Markdown
+- [x] Nouvelle référence (clé, numéro BIB suivant) ; commentaire et fiche de lecture
+- [x] PDF : sur le PC, dossier des fichiers choisi une fois (accès en lecture), « Ouvrir le PDF »
 - [ ] Zotero : ce qui reste utile de « Mettre à jour Zotero » (à préciser avec Lucas)
+- [ ] Demandes de documents et pistes de l'ancienne appli (gardées dans les fichiers, pas affichées)
 
 ## C3 — Manuscrits
 - [ ] Plan des documents (`manuscrits/<doc>/manuscrit.json`) repris ; parties `.docx` dans le
