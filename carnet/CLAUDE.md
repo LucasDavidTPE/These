@@ -32,6 +32,8 @@ forte (le site doit rester léger). Pas de serveur : site statique + API GitHub.
 cd carnet
 npm install
 npm run test && npm run lint && npm run typecheck
+npm run test:python    # outil Python carnet.py
+npm run build && npm run test:e2e    # navigateur : 19 pages × téléphone et PC, actions du quotidien
 npm run dev            # http://localhost:5173/?demo pour des données de démonstration
 npm run build          # site statique dans dist/
 ```

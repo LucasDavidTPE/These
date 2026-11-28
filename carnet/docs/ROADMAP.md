@@ -98,7 +98,9 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [x] Tableau de bord (0.10.0) : prochaine action, avancement de la rédaction, plan de lecture mois
       par mois avec la charge, campagnes, échéances à 3 mois ; formules du tableau de bord de
       l'ancien classeur (0 écart sur 2 000 bibliothèques tirées au hasard)
-- [ ] Solidité : tests de bout en bout dans la CI, synchronisation à plusieurs appareils au hasard
+- [x] Solidité : synchronisation à trois appareils au hasard (40 scénarios : tous convergent, aucune
+      écriture perdue) ; test dans un navigateur à chaque envoi (19 pages × téléphone et PC, sans
+      erreur ; cocher, capturer, planifier, lire, garder le bilan)
 
 ## Questions en attente (posées le 28/11/2026)
 1. Téléphone : iPhone ou Android ?

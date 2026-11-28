@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:python": "python3 -m unittest discover -s python",
+    "test:e2e": "node e2e/smoke.mjs",
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
@@ -29,6 +30,7 @@
     "eslint": "^10.11.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.12.0",
+    "playwright": "^1.63.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.70.1",
     "vite": "^8.3.1",

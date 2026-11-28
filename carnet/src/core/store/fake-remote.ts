@@ -11,6 +11,8 @@ export class FakeRemote implements Remote {
   commits: { message: string; paths: string[] }[] = [];
   snapshots = 0;
   blobReads = 0;
+  /** Every content ever committed (to check that no write was lost). */
+  readonly history = new Set<string>();
   /** Called before a commit is applied: lets a test simulate another device pushing first. */
   beforeCommit: (() => Promise<void>) | null = null;
 
@@ -47,6 +49,7 @@ export class FakeRemote implements Remote {
       }
       const sha = await gitBlobSha(c.content, c.encoding);
       this.blobs.set(sha, c.content);
+      this.history.add(c.content);
       this.tree.set(c.path, { sha, content: c.content });
     }
     this.head = `c${++this.n}`;

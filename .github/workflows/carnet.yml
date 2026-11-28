@@ -37,6 +37,10 @@ jobs:
       - run: npm run test
       - run: npm run test:python
       - run: npm run build
+      - name: Test dans un navigateur (pages et actions du quotidien, démonstration)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
       - uses: actions/upload-artifact@v4
         with:
           name: carnet-site

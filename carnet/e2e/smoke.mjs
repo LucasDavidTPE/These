@@ -1,0 +1,100 @@
+/**
+ * Browser smoke test of the built site, in demonstration mode (`npm run build && npm run test:e2e`).
+ * Every page opens without a console error on a phone and on a PC, and the everyday actions work:
+ * tick a task, capture, plan an appointment, mark a reading as read, keep the weekly review.
+ */
+import { spawn } from "node:child_process";
+import { chromium, devices } from "playwright";
+
+const PORT = 4179;
+const BASE = `http://localhost:${PORT}/?demo`;
+const PAGES = ["#/", "#/semaine", "#/tableau", "#/lectures", "#/lectures/BIB-003", "#/etat-de-l-art", "#/demandes", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
+const failures = [];
+const fail = (m) => failures.push(m);
+
+async function waitForServer() {
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(`http://localhost:${PORT}/`)).ok) return;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error("le serveur de prévisualisation ne répond pas");
+}
+
+try {
+  await waitForServer();
+  const browser = await chromium.launch();
+  for (const [name, opts] of [
+    ["téléphone", devices["iPhone 13"]],
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, locale: "fr-FR", timezoneId: "Europe/Paris" });
+    const page = await ctx.newPage();
+    let where = "";
+    page.on("pageerror", (e) => fail(`${name} ${where} : ${e.message}`));
+    page.on("console", (m) => m.type() === "error" && fail(`${name} ${where} : ${m.text()}`));
+    for (const hash of PAGES) {
+      where = hash;
+      await page.goto(BASE + hash);
+      await page.reload();
+      // Lazy pages (manuscripts) take a moment to load.
+      const shown = await page.waitForSelector("main .page", { timeout: 8000 }).catch(() => null);
+      if (!shown) fail(`${name} ${hash} : page vide`);
+    }
+
+    // Everyday actions (once, on the PC).
+    if (name === "PC") {
+      where = "actions";
+      await page.goto(BASE + "#/");
+      await page.reload();
+      await page.waitForTimeout(300);
+      await page.locator(".tache input[type=checkbox]").first().check();
+      await page.fill('input[aria-label="Nouvelle tâche"]', "Tâche ajoutée par le test");
+      await page.click(".ajout >> text=Ajouter");
+      if (!(await page.isVisible("text=Tâche ajoutée par le test"))) fail("ajout de tâche");
+
+      await page.click(".capturer");
+      await page.fill('textarea[aria-label="Texte de la capture"]', "Capture du test");
+      await page.click(".feuille >> text=Enregistrer");
+      await page.goto(BASE + "#/boite");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible("text=Capture du test"))) fail("capture");
+
+      await page.goto(BASE + "#/semaine");
+      await page.waitForTimeout(200);
+      await page.click("text=+ Ajouter");
+      await page.fill(".feuille input >> nth=0", "Rendez-vous du test");
+      await page.click(".feuille >> text=Rendez-vous");
+      await page.click(".feuille >> text=Enregistrer");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible("text=Rendez-vous du test"))) fail("rendez-vous");
+
+      await page.goto(BASE + "#/lectures/BIB-003");
+      await page.waitForTimeout(200);
+      await page.click(".segments >> text=Lu");
+      await page.goto(BASE + "#/bilan");
+      await page.waitForTimeout(300);
+      if (!(await page.isVisible("text=Dubois et al. (2021)"))) fail("lecture dans le bilan");
+      await page.click("text=Garder dans le carnet");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible("text=Gardé ✓"))) fail("bilan gardé");
+    }
+    await ctx.close();
+  }
+  await browser.close();
+} catch (e) {
+  fail(String(e));
+} finally {
+  server.kill();
+}
+
+if (failures.length) {
+  console.error(`✗ ${failures.length} problème(s) :\n- ${failures.join("\n- ")}`);
+  process.exit(1);
+}
+console.log(`✓ ${PAGES.length} pages × 2 appareils et les actions du quotidien, sans erreur`);
