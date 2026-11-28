@@ -1407,6 +1407,8 @@ code.bloc {
 
 .statut-campagne {
   max-width: 260px;
+  /* A .champ grows in a row; in the page column it must not. */
+  flex: none;
 }
 
 /* ---- Manuscripts ---------------------------------------------------------------------- */
