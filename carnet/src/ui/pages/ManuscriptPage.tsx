@@ -23,6 +23,7 @@ import { GENRES, STATUTS, ajouterParties, deplacerPartie, ecrireManuscrit, libel
 import { empreinte, nomVersion, type Version } from "../../core/word/versions";
 import { ESPACE, folderSupported, openFile, pickWordFiles, readFile, writeFile } from "../../platform/folder";
 import { useApp, useWs } from "../context";
+import { Feedback, feedbackOf } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
@@ -55,6 +56,7 @@ function PartRow({
   index,
   stats,
   error,
+  toHandle,
   versions,
   canUseFiles,
   save,
@@ -65,6 +67,7 @@ function PartRow({
   index: number;
   stats: PartStats | undefined;
   error: string | undefined;
+  toHandle: number;
   versions: Version[];
   canUseFiles: boolean;
   save: (m: Manuscrit) => Promise<void>;
@@ -133,6 +136,7 @@ function PartRow({
         </select>
       </div>
       {error ? <p className="erreur petit">{error}</p> : null}
+      {toHandle ? <p className="attention petit">{toHandle} remarque{toHandle > 1 ? "s" : ""} de relecture à traiter</p> : null}
       {stats ? (
         <p className="partie-stats">
           <span>
@@ -359,6 +363,8 @@ export function ManuscriptPage({ projet }: { projet: string }) {
         <p className="discret petit">Sur cet appareil : le plan, l'avancement et les versions. L'analyse, les versions et la fusion se font sur le PC.</p>
       )}
 
+      <Feedback projet={projet} m={m} />
+
       <ol className="parties">
         {m.parties.map((p, i) => (
           <PartRow
@@ -369,6 +375,9 @@ export function ManuscriptPage({ projet }: { projet: string }) {
             index={i}
             stats={state?.parties[p.id]}
             error={state?.erreurs[p.id]}
+            toHandle={feedbackOf(ws, projet)
+              .filter((r) => r.partie === p.id)
+              .reduce((n, r) => n + r.remarques.filter((x) => x.etat === "a-traiter").length, 0)}
             versions={partVersions(ws, projet, p.id)}
             canUseFiles={canUseFiles}
             save={save}

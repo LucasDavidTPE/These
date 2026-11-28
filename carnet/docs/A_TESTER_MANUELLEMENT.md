@@ -68,6 +68,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       la version apparaît dans la liste.
 - [ ] Modifier le chapitre dans Word, réanalyser : « modifié depuis la dernière version ».
 - [ ] « Ajouter des parties… » avec un .docx du dossier OneDrive : la source est `onedrive:…`.
+- [ ] « + Retour reçu » avec un vrai Word relu par ton directeur : mêmes remarques que dans Word
+      (commentaires, modifications suivies), partie reconnue ; avec un PDF annoté (Acrobat,
+      Edge) : notes et surlignages relevés.
+- [ ] Sur le téléphone, passer une remarque en « Traitée » ; le PC la voit traitée.
 
 ## Campagnes et scripts Python (PC)
 - [ ] Une campagne → « Installer carnet.py » ; cloner le dépôt de données dans VS Code ; indiquer

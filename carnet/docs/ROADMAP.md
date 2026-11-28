@@ -50,8 +50,11 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       avertissements, écrit dans `manuscrits/<projet>/sorties/` ; testé de bout en bout dans un
       navigateur sur le manuscrit d'exemple
 - [x] Code Word chargé seulement à l'ouverture d'un manuscrit (115 Ko au lieu de 134 Ko au départ)
-- [ ] Retours reçus (.docx relus, PDF annotés) de l'ancienne appli : gardés dans les fichiers, pas
-      encore affichés
+- [x] Retours reçus (0.8.0) : Word relu (commentaires, modifications suivies) ou PDF annoté (notes,
+      surlignages) ; remarques relevées (code de l'ancienne appli et ses tests), partie reconnue
+      d'après le nom du fichier, fichier copié dans le dossier « espace » ; chaque remarque à
+      traiter / traitée / refusée avec une note, même depuis le téléphone ; compteur par partie ;
+      pdf.js chargé seulement pour un PDF
 
 ## C4 — Campagnes et scripts Python ✔ (0.3.0)
 - [x] Campagnes de l'ancienne appli reprises (`campagnes/<slug>/campagne.json`, essais, notes) ;
