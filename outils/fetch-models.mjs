@@ -8,13 +8,19 @@
  * (`npm run fetch-models`) avant `npm run tauri dev`. Aucune requête réseau à l'exécution
  * de l'appli : tout est embarqué dans l'installeur.
  *
- * Usage : node scripts/fetch-models.mjs [--platform win|linux] [--cache <dossier>]
+ * ONNX Runtime vient du paquet NuGet officiel de Microsoft (`Microsoft.ML.OnnxRuntime`,
+ * nuget.org), qui contient les mêmes bibliothèques natives que les archives des releases
+ * GitHub : depuis novembre 2026, ces archives répondent 404 (toutes versions).
+ * Version : au moins celle de l'API choisie pour la crate `ort` dans src-tauri/Cargo.toml
+ * (`api-27` → ONNX Runtime ≥ 1.27), sinon `ort::init_from` refuse la DLL.
+ *
+ * Usage : node outils/fetch-models.mjs [--platform win|linux] [--cache <dossier>]
  */
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { unzipSync } from "fflate";
 
 const ORT_VERSION = "1.28.0";
 const RESOURCES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "src-tauri", "resources");
@@ -25,17 +31,20 @@ const MODEL = {
   dest: "models/isnet-general-use.onnx",
 };
 
+// Un seul paquet (≈ 139 Mo) pour toutes les plateformes ; seule la bibliothèque utile en
+// est extraite. Le SHA-512 de ce paquet correspond à celui du catalogue nuget.org.
+const ORT_PACKAGE = {
+  url: `https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${ORT_VERSION}/microsoft.ml.onnxruntime.${ORT_VERSION}.nupkg`,
+  sha256: "769d1d3ea8ab6cd69f737c9dd4d4462aa4ad0ccfa106eaf506efc40d7bead5db",
+};
+
 const ORT = {
   win: {
-    url: `https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-win-x64-${ORT_VERSION}.zip`,
-    sha256: "abef733dacbe2f571547a7150b479b5cb9cc0df22f96c24983a42cadb1b4f8bc",
-    inner: `onnxruntime-win-x64-${ORT_VERSION}/lib/onnxruntime.dll`,
+    inner: "runtimes/win-x64/native/onnxruntime.dll",
     dest: "onnxruntime/onnxruntime.dll",
   },
   linux: {
-    url: `https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-x64-${ORT_VERSION}.tgz`,
-    sha256: "a3e1b79d7bb1bf09696ce675f49e4064e6c81f6202b8225624fff0e93f8d6407",
-    inner: `onnxruntime-linux-x64-${ORT_VERSION}/lib/libonnxruntime.so.${ORT_VERSION}`,
+    inner: "runtimes/linux-x64/native/libonnxruntime.so",
     dest: "onnxruntime/libonnxruntime.so",
   },
 };
@@ -75,15 +84,22 @@ function place(src, dest) {
   console.log(`→ ${target}`);
 }
 
-const model = await download(MODEL.url, MODEL.sha256);
-place(model, MODEL.dest);
+/** Extrait un seul fichier d'une archive .zip (un .nupkg en est une). */
+function extractFromZip(archive, inner, dest) {
+  const files = unzipSync(readFileSync(archive), { filter: (f) => f.name === inner });
+  const data = files[inner];
+  if (!data) throw new Error(`${inner} absent de ${archive}`);
+  const target = join(RESOURCES, dest);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, data);
+  console.log(`→ ${target}`);
+}
 
 const ort = ORT[platform];
 if (!ort) throw new Error(`Plateforme inconnue : ${platform}`);
-const archive = await download(ort.url, ort.sha256);
-const extractDir = join(cache, `ort-${platform}`);
-rmSync(extractDir, { recursive: true, force: true });
-mkdirSync(extractDir, { recursive: true });
-// tar sait lire .zip et .tgz, sous Windows 10+ (bsdtar) comme sous Linux.
-execFileSync("tar", ["-xf", archive, "-C", extractDir, ort.inner]);
-place(join(extractDir, ort.inner), ort.dest);
+
+const model = await download(MODEL.url, MODEL.sha256);
+place(model, MODEL.dest);
+
+const ortPackage = await download(ORT_PACKAGE.url, ORT_PACKAGE.sha256);
+extractFromZip(ortPackage, ort.inner, ort.dest);
