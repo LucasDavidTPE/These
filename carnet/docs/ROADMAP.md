@@ -64,9 +64,15 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [x] « Nouveau script » : modèle prêt (outil trouvé, données par racine, figure, envoi)
 - [x] Recherche : campagnes, notes d'essais, figures
 
-## C5 — Outlook
-- [ ] Lire le calendrier Outlook publié (lien ICS) via un petit relais, l'afficher dans Aujourd'hui
-      et la Semaine
+## C5 — Outlook ✔ (0.5.0)
+- [x] Lecture du calendrier publié (.ics) : récurrences (jour, semaine avec jours, mois, année ;
+      intervalle, nombre, fin, exceptions), occurrences déplacées ou annulées, journées sur
+      plusieurs jours, heures UTC ; testé sur un agenda au format Outlook
+- [x] Relais : tâche GitHub dans le dépôt de données (secret `OUTLOOK_ICS`), toutes les 2 h en
+      journée en semaine, commit seulement si l'agenda a changé ; guide et texte à copier dans
+      Réglages → Agenda Outlook
+- [x] Affichage en lecture seule dans Aujourd'hui et la Semaine (marqué « Outlook »)
+- [ ] Synchro dans les deux sens (seulement si l'école autorise l'accès d'une appli au calendrier)
 
 ## Questions en attente (posées le 28/11/2026)
 1. Téléphone : iPhone ou Android ?

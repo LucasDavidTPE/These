@@ -1517,3 +1517,19 @@ code.bloc {
   width: auto;
   align-self: flex-start;
 }
+
+/* ---- Outlook calendar (read-only) ----------------------------------------------------- */
+
+.element.outlook,
+.rdv.outlook,
+.puce.outlook {
+  --couleur: var(--discret);
+  background: transparent;
+  border: 1px dashed var(--bord);
+  border-left: 3px solid var(--discret);
+  cursor: default;
+}
+
+.element.outlook .genre {
+  margin-left: auto;
+}

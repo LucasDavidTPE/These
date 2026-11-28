@@ -81,6 +81,8 @@ carnet/
 | `manuscrits/<projet>/manuscrit.json` | le plan d'un document (format de l'ancienne appli) |
 | `manuscrits/<projet>/etat.json` | résumé de la dernière analyse des fichiers Word (par partie) |
 | `manuscrits/<projet>/versions/<partie>/<date>_<note>.json` | fiche d'une version ; la copie `.docx` est dans le dossier « espace » du PC |
+| `agenda/outlook.ics` | copie de l'agenda Outlook publié (écrite par la tâche `agenda`, lue seulement) |
+| `.github/workflows/agenda.yml` | la tâche qui relève l'agenda (ajoutée à la main, voir Réglages) |
 | `carnet.py` | l'outil Python, à la racine du dépôt |
 | `.carnet.json` | marque du dépôt (l'outil Python s'en sert pour trouver la racine) |
 
@@ -144,6 +146,14 @@ versions ; analyse, versions et fusion se font sur le PC.
 Le code de lecture et de fusion est celui de l'ancienne appli (`src/core/word/`, identifiants en
 français conservés), testé avec le même manuscrit d'exemple ; il n'est chargé qu'à l'ouverture d'un
 manuscrit.
+
+## 4 quinquies. Agenda Outlook (phase C5)
+
+Un navigateur ne peut pas lire directement le lien de publication d'Outlook ; une tâche GitHub du
+dépôt de données le recopie dans `agenda/outlook.ics` (sans les lignes `DTSTAMP`, pour ne créer un
+commit que si l'agenda a changé). Le jeton du Carnet n'a pas le droit d'écrire un workflow : le
+fichier s'ajoute à la main, une fois. Les évènements sont affichés en lecture seule ; un horaire avec
+fuseau (TZID) est lu comme heure locale, ce qui suppose l'agenda et l'appareil dans le même fuseau.
 
 ## 5. Reprise de l'ancienne appli
 

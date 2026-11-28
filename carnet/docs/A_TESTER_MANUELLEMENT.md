@@ -79,6 +79,13 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Clé USB débranchée : le script s'arrête avec « la clé USB est-elle branchée ? ».
 - [ ] Ajouter une note au carnet de bord depuis le téléphone (dictée) ; elle apparaît sur le PC.
 
+## Agenda Outlook
+- [ ] Réglages → Agenda Outlook : publier le calendrier, secret `OUTLOOK_ICS`, fichier
+      `agenda.yml`, *Run workflow* : le job est vert et `agenda/outlook.ics` apparaît dans le dépôt.
+- [ ] Après synchronisation, les réunions du jour apparaissent dans Aujourd'hui et la Semaine,
+      aux bonnes heures (vérifier une réunion récurrente et une réunion déplacée).
+- [ ] Relancer *Run workflow* sans changer l'agenda : pas de nouveau commit.
+
 ## Divers
 - [ ] Touche `n` (capturer) et `/` (rechercher) sur le PC.
 - [ ] Dicter une capture avec le micro du clavier du téléphone.

@@ -75,7 +75,20 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     erreurs: {},
   };
 
+  // A published Outlook calendar, as the scheduled copy leaves it in agenda/outlook.ics.
+  const ics = (day: string) => day.replace(/-/g, "");
+  const outlook = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:Microsoft Exchange Server 2010",
+    "BEGIN:VEVENT", "UID:demo-labo", "SUMMARY:Réunion d'équipe LGCB", "LOCATION:Salle B12",
+    `DTSTART;TZID=Romance Standard Time:${ics(w(0))}T093000`, `DTEND;TZID=Romance Standard Time:${ics(w(0))}T103000`,
+    "RRULE:FREQ=WEEKLY;BYDAY=MO", "END:VEVENT",
+    "BEGIN:VEVENT", "UID:demo-cours", "SUMMARY:TD Mécanique des chaussées",
+    `DTSTART;TZID=Romance Standard Time:${ics(today)}T140000`, `DTEND;TZID=Romance Standard Time:${ics(today)}T160000`, "END:VEVENT",
+    "END:VCALENDAR", "",
+  ].join("\r\n");
+
   return [
+    { path: "agenda/outlook.ics", content: outlook },
     { path: planPath("these"), content: ecrireManuscrit(these) },
     { path: statePath("these"), content: stateJson(etat) },
     { path: `${versionsDir("these", "chapitre1-etat-de-l-art")}/${d(-8)}_1015_envoyee-au-directeur.json`, content: versionRecord({ date: `${d(-8)}T10:15:00+01:00`, poste: "PC-BUREAU", note: "Envoyée au directeur", taille: 48211, empreinte: "1a2b3c4d" }) },

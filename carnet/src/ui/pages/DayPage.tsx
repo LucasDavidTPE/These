@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { dayTitle, relativeDay, shiftDay, shortDay } from "../../core/dates";
 import { journalPath, notesSection, setNotesSection } from "../../core/journal";
 import { deadlines, itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
+import { AGENDA_PATH, agendaBetween } from "../../core/agenda";
 import { onShelf, rank } from "../../core/library";
 import { captures, categoryOf, library, noteFor, planning } from "../../core/views";
 import { useToday, useWs } from "../context";
@@ -19,6 +20,8 @@ export function DayPage({ day: wanted }: { day?: string }) {
   const note = noteFor(ws, day, today);
   const { items, categories } = planning(ws);
   const onDay = itemsOnDay(items, day, categories);
+  const ics = ws.read(AGENDA_PATH);
+  const outlook = useMemo(() => (ics ? agendaBetween(ics, day, day) : []), [ics, day]);
   const coming = isToday ? deadlines(items, today, 30).slice(0, 6) : [];
   const inbox = isToday ? captures(ws).length : 0;
   const lib = isToday ? library(ws) : null;
@@ -70,8 +73,20 @@ export function DayPage({ day: wanted }: { day?: string }) {
                 + Ajouter
               </button>
             </div>
-            {onDay.length === 0 ? <p className="discret">Rien au planning ce jour-là.</p> : null}
+            {onDay.length === 0 && outlook.length === 0 ? <p className="discret">Rien au planning ce jour-là.</p> : null}
             <ul className="elements">
+              {outlook.map((e) => (
+                <li key={`${e.uid}-${e.day}-${e.start}`}>
+                  <div className="element outlook" title={e.location ? `${e.title} — ${e.location}` : e.title}>
+                    <span className="element-quand">{e.start ? `${e.start}–${e.end}` : "journée"}</span>
+                    <span className="element-titre">
+                      {e.title}
+                      {e.location ? <span className="discret petit"> · {e.location}</span> : null}
+                    </span>
+                    <span className="genre">Outlook</span>
+                  </div>
+                </li>
+              ))}
               {onDay.map((i) => (
                 <li key={i.id}>
                   <button className="element" onClick={() => setOpen(i)} style={{ ["--couleur" as string]: categoryOf(categories, i.categorie)?.couleur ?? "var(--accent)" }}>

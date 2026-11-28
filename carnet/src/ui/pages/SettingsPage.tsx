@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { GitHubRemote, parseRepo } from "../../core/store/github";
+import { AGENDA_PATH, AGENDA_WORKFLOW } from "../../core/agenda";
 import { manuscripts, usedRoots } from "../../core/manuscripts";
 import { folderSupported, forgetFolder, pickFolder, savedRoots } from "../../platform/folder";
 import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
@@ -185,6 +186,58 @@ function PythonScripts() {
   );
 }
 
+/** How to show the Outlook calendar in the Carnet (a scheduled copy into the data repository). */
+function OutlookAgenda() {
+  const ws = useWs();
+  const { settings } = useApp();
+  const [copied, setCopied] = useState(false);
+  const rec = ws.record(AGENDA_PATH);
+  const repoUrl = settings.owner ? `https://github.com/${settings.owner}/${settings.repo}` : "";
+  return (
+    <>
+      <p>
+        {rec ? (
+          <>Ton agenda Outlook est affiché dans Aujourd'hui et la Semaine (copie reçue sur cet appareil le {new Date(rec.mtime).toLocaleString("fr-FR")}).</>
+        ) : (
+          <>Pour voir tes réunions Outlook à côté de ton planning (lecture seule), une fois :</>
+        )}
+      </p>
+      <details className="guide" open={!rec}>
+        <summary>Mise en place (5 minutes)</summary>
+        <ol>
+          <li>
+            Outlook sur le web → ⚙️ → <em>Calendrier</em> → <em>Calendriers partagés</em> → <em>Publier un calendrier</em> : ton calendrier, « Peut afficher tous les
+            détails », <em>Publier</em>, puis copier le lien <strong>ICS</strong>. Ce lien est une clé : ne le colle nulle part ailleurs qu'à l'étape 2.
+          </li>
+          <li>
+            Sur GitHub, dépôt de données{repoUrl ? <> (<a href={`${repoUrl}/settings/secrets/actions/new`} target="_blank" rel="noreferrer noopener">ouvrir</a>)</> : null} →{" "}
+            <em>Settings → Secrets and variables → Actions → New repository secret</em> : nom <code>OUTLOOK_ICS</code>, valeur le lien.
+          </li>
+          <li>
+            Dans le même dépôt : <em>Add file → Create new file</em>, nom <code>.github/workflows/agenda.yml</code>, coller le texte ci-dessous, <em>Commit</em>. Puis
+            onglet <em>Actions → agenda → Run workflow</em> pour une première relève.
+          </li>
+        </ol>
+        <pre className="petit">{AGENDA_WORKFLOW}</pre>
+        <button
+          className="bouton petit"
+          onClick={() =>
+            void navigator.clipboard.writeText(AGENDA_WORKFLOW).then(
+              () => setCopied(true),
+              () => setCopied(false),
+            )
+          }
+        >
+          {copied ? "Copié ✓" : "Copier le texte"}
+        </button>
+        <p className="discret petit">
+          L'agenda est relevé toutes les 2 heures en journée, en semaine, et gardé dans ton dépôt privé. Ce que tu modifies se fait dans Outlook.
+        </p>
+      </details>
+    </>
+  );
+}
+
 function Install() {
   const [, force] = useState(0);
   useEffect(() => onInstallChange(() => force((n) => n + 1)), []);
@@ -262,6 +315,11 @@ export function SettingsPage() {
       <section className="carte">
         <h2>Dossiers sur ce PC</h2>
         <FilesFolders />
+      </section>
+
+      <section className="carte">
+        <h2>Agenda Outlook</h2>
+        <OutlookAgenda />
       </section>
 
       <section className="carte">
