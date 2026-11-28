@@ -97,7 +97,7 @@ describe("agenda (Outlook)", () => {
 
   it("gives a workflow that keeps the repository light", () => {
     expect(AGENDA_WORKFLOW).toContain("secrets.OUTLOOK_ICS");
-    expect(AGENDA_WORKFLOW).toContain("sed '/^DTSTAMP/d'");
+    expect(AGENDA_WORKFLOW).toContain("sed -e 's/\\r$//' -e '/^DTSTAMP/d'");
     expect(AGENDA_WORKFLOW).toContain("git diff --cached --quiet ||");
   });
 });

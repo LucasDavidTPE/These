@@ -250,8 +250,8 @@ jobs:
           mkdir -p agenda
           curl -fsSL --max-time 60 "$ICS" -o /tmp/agenda.ics
           grep -q "BEGIN:VCALENDAR" /tmp/agenda.ics || { echo "::error::Ce lien ne renvoie pas un calendrier"; exit 1; }
-          # Sans l'horodatage de chaque relève : un commit seulement si l'agenda a changé.
-          sed '/^DTSTAMP/d' /tmp/agenda.ics > agenda/outlook.ics
+          # Fins de ligne Unix, sans l'horodatage de chaque relève : un commit seulement si l'agenda a changé.
+          sed -e 's/\\r$//' -e '/^DTSTAMP/d' /tmp/agenda.ics > agenda/outlook.ics
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add agenda/outlook.ics
