@@ -26,6 +26,16 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     emptyItem("PH-0004", w(9), { titre: "Rendu du résumé de congrès", categorie: "congres", fin: "" }),
     emptyItem("PH-0005", w(4), { titre: "Séminaire doctorants", categorie: "formation", heureDebut: "13:30", heureFin: "15:00" }),
     emptyItem("PH-0006", w(0), { titre: "Rédaction chapitre 2", categorie: "redaction", fin: w(25), avancement: 15 }),
+    // The whole thesis, for the timeline.
+    emptyItem("PH-0007", w(-420), { titre: "État de l'art", categorie: "biblio", fin: w(120), avancement: 70 }),
+    emptyItem("PH-0008", w(-200), { titre: "Comité de suivi n° 1", categorie: "reunion", fin: "" }),
+    emptyItem("PH-0009", w(-150), { titre: "Mise au point de l'essai", categorie: "essais", fin: w(-20), avancement: 100 }),
+    emptyItem("PH-0010", w(-60), { titre: "Modélisation du comportement", categorie: "modelisation", fin: w(300), avancement: 20 }),
+    emptyItem("PH-0011", w(60), { titre: "Campagne d'essais — série B", categorie: "essais", fin: w(180) }),
+    emptyItem("PH-0012", w(165), { titre: "Comité de suivi n° 2", categorie: "reunion", fin: "" }),
+    emptyItem("PH-0013", w(200), { titre: "Congrès international", categorie: "congres", fin: w(204) }),
+    emptyItem("PH-0014", w(250), { titre: "Rédaction du manuscrit", categorie: "redaction", fin: w(620) }),
+    emptyItem("PH-0015", w(680), { titre: "Soutenance", categorie: "reunion", fin: "" }),
   ];
 
   // Fictional references (the demo is public: nothing of a real thesis).

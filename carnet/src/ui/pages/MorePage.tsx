@@ -11,6 +11,7 @@ export function MorePage() {
     ["#/campagnes", "essai", "Campagnes"],
     ["#/manuscrits", "journal", "Manuscrits"],
     ["#/etat-de-l-art", "note", "État de l'art"],
+    ["#/frise", "frise", "Frise de la thèse"],
     ["#/tableau", "tableau", "Tableau de bord"],
     ["#/bilan", "tache", "Bilan de la semaine"],
     ["#/journal", "journal", "Journal"],

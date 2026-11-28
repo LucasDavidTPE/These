@@ -21,6 +21,7 @@ const PATHS: Record<string, string> = {
   note: "M6 4h12v16H6zM9 8h6M9 12h6M9 16h4",
   livre: "M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2zM4 5v17M20 5v17",
   dossier: "M3 6h6l2 2h10v11H3z",
+  frise: "M3 5h18M3 19h18M5 9h8v3H5zM9 14h10v3H9z",
   tableau: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   essai: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9",
 };

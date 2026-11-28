@@ -16,6 +16,7 @@ import { LibraryPage } from "./pages/LibraryPage";
 import { ManuscriptsPage } from "./pages/ManuscriptsPage";
 import { ReferencePage } from "./pages/ReferencePage";
 import { LeadsPage } from "./pages/LeadsPage";
+import { TimelinePage } from "./pages/TimelinePage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { StateOfArtPage } from "./pages/StateOfArtPage";
@@ -117,6 +118,9 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
     case "pistes":
       page = <LeadsPage />;
       break;
+    case "frise":
+      page = <TimelinePage />;
+      break;
     case "etat-de-l-art":
       page = <StateOfArtPage />;
       break;
@@ -162,6 +166,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
         <nav>
           <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
+          <NavLink href="#/frise" icon="frise" label="Frise" active={p === "frise"} />
           <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau"} />
           <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "etat-de-l-art"} />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
@@ -201,8 +206,8 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
         <button className="capturer-rond" onClick={() => setCapturing(true)} aria-label="Capturer">
           <Icon name="plus" size={26} />
         </button>
-        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures"} />
-        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "tableau", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
+        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes"} />
+        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "frise", "tableau", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
       </nav>
 
       {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}

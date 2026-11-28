@@ -104,6 +104,8 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Frise (0.12.0) : le Gantt de l'ancienne appli porté tel quel (mise en page, export SVG, ses
+      tests) ; glisser pour déplacer ou allonger sur PC ; jauge d'avancement et prochain jalon
 
 ## Questions en attente (posées le 28/11/2026)
 1. Téléphone : iPhone ou Android ?

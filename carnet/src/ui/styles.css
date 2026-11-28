@@ -1782,3 +1782,127 @@ td.succes {
     display: none;
   }
 }
+
+/* ---- Frise (Gantt) ---- */
+.gantt {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  box-shadow: var(--ombre);
+}
+
+.gantt-libelles {
+  flex-shrink: 0;
+  border-right: 1px solid var(--bord);
+  padding-top: 0;
+}
+
+.gantt-defilement {
+  overflow-x: auto;
+  flex: 1;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gantt svg {
+  display: block;
+}
+
+.gantt svg text {
+  font-size: 12px;
+  fill: var(--texte);
+}
+
+.gantt-groupe {
+  font-weight: 600;
+  font-size: 12.5px !important;
+}
+
+.gantt-libelle,
+.gantt-cliquable {
+  cursor: pointer;
+}
+
+.gantt-bande {
+  fill: var(--surface-2);
+}
+
+.gantt-trait {
+  stroke: var(--bord);
+  stroke-width: 1;
+}
+
+.gantt-trait.majeur {
+  stroke: var(--discret);
+}
+
+.gantt-mois {
+  fill: var(--discret) !important;
+  font-size: 11px !important;
+}
+
+.gantt-mois.majeur {
+  font-weight: 700;
+  fill: var(--texte) !important;
+}
+
+.gantt-aujourdhui {
+  stroke: var(--danger);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.gantt-avancement {
+  fill: rgb(255 255 255 / 85%);
+}
+
+.gantt-mobile {
+  cursor: grab;
+  touch-action: none;
+}
+
+.gantt-mobile:active {
+  cursor: grabbing;
+}
+
+.gantt-poignee {
+  fill: transparent;
+  cursor: ew-resize;
+}
+
+.frise-avancement {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.frise-jauge {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.frise-jauge > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.frise-avancement p {
+  margin: 0;
+}
+
+.frise-outils .segments button {
+  white-space: nowrap;
+}
+
+.frise-outils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}

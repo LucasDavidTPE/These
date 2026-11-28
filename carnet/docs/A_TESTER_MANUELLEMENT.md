@@ -121,3 +121,14 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Thème sombre (réglage du système, puis Réglages → Thème).
 - [ ] Après une mise à jour publiée, l'appli installée montre la nouvelle version (numéro en bas des
       Réglages) dès la réouverture en ligne.
+
+## Frise de la thèse
+- [ ] Frise (menu de gauche, ou Plus sur le téléphone) : les phases, tâches et jalons du planning de
+      l'ancienne appli, groupés par catégorie, comme dans son Gantt ; ligne « aujourd'hui ».
+- [ ] Échelle semaines / mois / trimestres / thèse ; au changement, « aujourd'hui » revient à gauche.
+- [ ] PC : glisser une barre la déplace, son bord droit l'allonge ; un clic ouvre l'élément. Sur le
+      téléphone, pas de glisser (le doigt fait défiler) : toucher ouvre l'élément.
+- [ ] « Télécharger (SVG) » : le fichier s'ouvre dans un navigateur ou Inkscape, même rendu que
+      l'export de l'ancienne appli.
+- [ ] Jauge : part du planning écoulée, jours restants, prochain jalon.
+
