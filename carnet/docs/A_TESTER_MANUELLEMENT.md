@@ -101,6 +101,11 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Fiche d'une référence → « Planifier une séance de lecture » : la séance apparaît dans la
       Semaine ; « Ajouter à Outlook » depuis la séance.
 
+## Bilan de la semaine
+- [ ] Vendredi soir : Bilan de la semaine reprend bien ce qui a été fait (tâches, lectures, essais,
+      rédaction) ; « Écrire un mail » ouvre ta messagerie avec le texte ; « Garder » crée
+      `bilans/AAAA-Sxx.md` dans le dépôt.
+
 ## Divers
 - [ ] Touche `n` (capturer) et `/` (rechercher) sur le PC.
 - [ ] Dicter une capture avec le micro du clavier du téléphone.

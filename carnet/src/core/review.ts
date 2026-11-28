@@ -1,0 +1,193 @@
+/**
+ * Weekly review: what was done during a week (tasks, readings, state-of-the-art paragraphs,
+ * test campaigns, figures, manuscript versions and feedback), and what is coming. Computed from
+ * the files only; the Markdown version is ready to paste in an email to the supervisor, and can be
+ * kept in the repository (`bilans/2026-S48.md`).
+ */
+import { campaignFigures, campaignNotes, campaigns } from "./campaigns";
+import { isoWeek, mediumDay, shiftDay, weekOf } from "./dates";
+import { journalPath, notesSection, tasks } from "./journal";
+import { citation } from "./library";
+import { MANUSCRIPTS_DIR, manuscripts, parseState, partVersions, statePath, totals } from "./manuscripts";
+import { deadlines, isMilestone, itemsOnDay } from "./planning";
+import { followUp } from "./requests";
+import { library, paragraphs, planning, requests, type Reader } from "./views";
+
+export const REVIEWS_DIR = "bilans";
+export const reviewPath = (monday: string) => `${REVIEWS_DIR}/${monday.slice(0, 4)}-S${String(isoWeek(monday)).padStart(2, "0")}.md`;
+
+export interface WeekReview {
+  monday: string;
+  sunday: string;
+  week: number;
+  tasksDone: { day: string; text: string }[];
+  tasksOpen: string[];
+  notes: { day: string; text: string }[];
+  readings: { id: string; label: string; title: string }[];
+  paragraphs: { theme: string; text: string; source: string }[];
+  campaignNotes: { campaign: string; title: string; day: string; text: string }[];
+  figures: { campaign: string; title: string; day: string }[];
+  versions: { document: string; part: string; note: string; day: string }[];
+  feedback: { document: string; from: string; part: string; remarks: number; day: string }[];
+  writing: { document: string; words: number; goal: number; analysed: string }[];
+  meetings: { day: string; title: string; time: string }[];
+  requestsSent: { document: string; to: string; followUp: string }[];
+  next: { day: string; title: string }[];
+}
+
+const inWeek = (day: string, monday: string, sunday: string) => !!day && day >= monday && day <= sunday;
+
+/** Received feedback, read without the Word code (only what the review needs). */
+function feedbackRecords(ws: Reader, projet: string): { de: string; recu: string; partie: string | null; remarques: number }[] {
+  return ws
+    .list(`${MANUSCRIPTS_DIR}/${projet}/retours`)
+    .filter((r) => r.path.endsWith("/retour.json"))
+    .flatMap((r) => {
+      try {
+        const b = JSON.parse(r.content) as { de?: unknown; recu?: unknown; partie?: unknown; remarques?: unknown };
+        return [{ de: String(b.de ?? ""), recu: String(b.recu ?? ""), partie: typeof b.partie === "string" ? b.partie : null, remarques: Array.isArray(b.remarques) ? b.remarques.length : 0 }];
+      } catch {
+        return [];
+      }
+    });
+}
+
+export function weekReview(ws: Reader, monday: string): WeekReview {
+  const days = weekOf(monday);
+  const sunday = days[6]!;
+  const r: WeekReview = {
+    monday,
+    sunday,
+    week: isoWeek(monday),
+    tasksDone: [],
+    tasksOpen: [],
+    notes: [],
+    readings: [],
+    paragraphs: [],
+    campaignNotes: [],
+    figures: [],
+    versions: [],
+    feedback: [],
+    writing: [],
+    meetings: [],
+    requestsSent: [],
+    next: [],
+  };
+
+  // Journal: a task counts once, on the first day it is seen done (notes carry tasks over).
+  const seenDone = new Set<string>();
+  let lastNote: string | null = null;
+  for (const day of days) {
+    const md = ws.read(journalPath(day));
+    if (md === null) continue;
+    lastNote = md;
+    for (const t of tasks(md)) {
+      if (t.done && !seenDone.has(t.text)) {
+        seenDone.add(t.text);
+        r.tasksDone.push({ day, text: t.text });
+      }
+    }
+    const n = notesSection(md);
+    if (n) r.notes.push({ day, text: n });
+  }
+  if (lastNote) r.tasksOpen = tasks(lastNote).filter((t) => !t.done).map((t) => t.text);
+
+  const lib = library(ws);
+  for (const ref of lib.refs) {
+    if (ref.statut === "Lu" && inWeek(ref.dateLecture, monday, sunday)) r.readings.push({ id: ref.id, label: citation(ref) || ref.cle, title: ref.titre });
+  }
+  for (const p of paragraphs(ws)) {
+    if (!inWeek(p.date, monday, sunday)) continue;
+    const ref = lib.byId.get(p.reference);
+    r.paragraphs.push({ theme: p.theme, text: p.text, source: ref ? citation(ref) || ref.titre : "" });
+  }
+
+  for (const c of campaigns(ws).campaigns) {
+    for (const n of campaignNotes(ws, c.slug)) if (inWeek(n.date, monday, sunday)) r.campaignNotes.push({ campaign: c.titre, title: n.titre, day: n.date, text: n.text });
+    for (const f of campaignFigures(ws, c.slug)) {
+      const day = f.info?.date.slice(0, 10) ?? "";
+      if (inWeek(day, monday, sunday)) r.figures.push({ campaign: c.titre, title: f.info?.titre || f.name, day });
+    }
+  }
+
+  for (const { projet, m } of manuscripts(ws).docs) {
+    for (const p of m.parties) {
+      for (const v of partVersions(ws, projet, p.id)) {
+        const day = v.date.slice(0, 10);
+        if (inWeek(day, monday, sunday)) r.versions.push({ document: m.titre, part: p.nom, note: v.note, day });
+      }
+    }
+    for (const f of feedbackRecords(ws, projet)) {
+      if (inWeek(f.recu, monday, sunday)) r.feedback.push({ document: m.titre, from: f.de, part: m.parties.find((p) => p.id === f.partie)?.nom ?? "tout le document", remarks: f.remarques, day: f.recu });
+    }
+    const st = parseState(ws.read(statePath(projet)));
+    if (st) {
+      const t = totals(m, st);
+      r.writing.push({ document: m.titre, words: t.mots, goal: t.objectif, analysed: st.date.slice(0, 10) });
+    }
+  }
+
+  const { items, categories } = planning(ws);
+  for (const day of days) {
+    for (const i of itemsOnDay(items, day, categories)) {
+      if (i.heureDebut) r.meetings.push({ day, title: i.titre, time: i.heureDebut });
+    }
+  }
+  const nextMonday = shiftDay(monday, 7);
+  for (const d of deadlines(items, nextMonday, 13)) r.next.push({ day: d.day, title: `${d.kind === "fin" ? "Fin : " : ""}${d.item.titre}` });
+  for (const day of weekOf(nextMonday)) {
+    for (const i of itemsOnDay(items, day, categories)) if (i.heureDebut && !isMilestone(i)) r.next.push({ day, title: `${i.heureDebut} ${i.titre}` });
+  }
+  r.next.sort((a, b) => a.day.localeCompare(b.day));
+
+  for (const d of requests(ws)) {
+    if (inWeek(d.dateEnvoi, monday, sunday)) r.requestsSent.push({ document: d.document, to: d.interlocuteur, followUp: followUp(d, lib.params) });
+  }
+  return r;
+}
+
+export function isEmpty(r: WeekReview): boolean {
+  return !(r.tasksDone.length || r.notes.length || r.readings.length || r.paragraphs.length || r.campaignNotes.length || r.figures.length || r.versions.length || r.feedback.length || r.requestsSent.length);
+}
+
+const short = (s: string, n = 160) => {
+  const flat = s.replace(/\s+/g, " ").trim();
+  return flat.length > n ? `${flat.slice(0, n - 1)}…` : flat;
+};
+
+/** The review as Markdown, in French, ready for an email or the repository. */
+export function reviewMarkdown(r: WeekReview): string {
+  const L: string[] = [`# Point de la semaine ${r.week} (${mediumDay(r.monday)} – ${mediumDay(r.sunday)})`, ""];
+  const section = (title: string, lines: string[]) => {
+    if (!lines.length) return;
+    L.push(`## ${title}`, "", ...lines, "");
+  };
+  section(
+    "Travail fait",
+    r.tasksDone.map((t) => `- ${t.text}`),
+  );
+  section("Lectures", [
+    ...r.readings.map((x) => `- ${x.label} — *${x.title}*`),
+    ...(r.paragraphs.length ? [`- ${r.paragraphs.length} paragraphe${r.paragraphs.length > 1 ? "s" : ""} pour l'état de l'art (${[...new Set(r.paragraphs.map((p) => p.theme))].join(", ")})`] : []),
+  ]);
+  section("Essais", [
+    ...r.campaignNotes.map((n) => `- ${n.campaign} — ${n.title} : ${short(n.text)}`),
+    ...r.figures.map((f) => `- Figure : ${f.title} (${f.campaign})`),
+  ]);
+  section("Rédaction", [
+    ...r.writing.map((w) => `- ${w.document} : ${w.words.toLocaleString("fr-FR")} mots${w.goal ? ` sur ${w.goal.toLocaleString("fr-FR")}` : ""}`),
+    ...r.versions.map((v) => `- Version de « ${v.part} »${v.note ? ` : ${v.note}` : ""}`),
+    ...r.feedback.map((f) => `- Retour de ${f.from || "relecteur"} sur « ${f.part} » : ${f.remarks} remarque${f.remarks > 1 ? "s" : ""}`),
+  ]);
+  section(
+    "Demandes de documents",
+    r.requestsSent.map((d) => `- ${d.document}${d.to ? ` (à ${d.to})` : ""}, relance prévue le ${mediumDay(d.followUp)}`),
+  );
+  section(
+    "Notes",
+    r.notes.map((n) => `- ${mediumDay(n.day)} : ${short(n.text, 240)}`),
+  );
+  section("Semaine prochaine", [...r.next.map((n) => `- ${mediumDay(n.day)} : ${n.title}`), ...r.tasksOpen.map((t) => `- À faire : ${t}`)]);
+  if (isEmpty(r) && !r.next.length) L.push("Rien de noté cette semaine.", "");
+  return L.join("\n").replace(/\n{3,}/g, "\n\n");
+}

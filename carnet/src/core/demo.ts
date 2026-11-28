@@ -30,7 +30,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
 
   // Fictional references (the demo is public: nothing of a real thesis).
   const refs: [string, Record<string, unknown>][] = [
-    ["BIB-001", { cle: "Bernard2017", titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-6), verification: "Vérifié" }],
+    ["BIB-001", { cle: "Bernard2017", titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-2), verification: "Vérifié" }],
     ["BIB-002", { cle: "Martin2019", titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
     ["BIB-003", { cle: "Dubois2021", titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
     ["BIB-004", { cle: "Garcia2018", titre: "Design methods in practice: a survey", auteurs: "Garcia, E.", annee: 2018, support: "International Journal of Engineering Practice", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
@@ -111,8 +111,8 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     },
     ...refs.map(([id, r]) => ({ path: referencePath(id), content: patchReference(id, null, r) })),
     {
-      path: `bibliotheque/paragraphes/BIB-001-${d(-6)}-170000.md`,
-      content: paragraphContent({ reference: "BIB-001", theme: "Modélisation", date: d(-6), text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]" }),
+      path: `bibliotheque/paragraphes/BIB-001-${d(-2)}-170000.md`,
+      content: paragraphContent({ reference: "BIB-001", theme: "Modélisation", date: d(-2), text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]" }),
     },
     note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3."),
     note(d(-1), ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"], "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : la thèse citée par Dubois et al."),

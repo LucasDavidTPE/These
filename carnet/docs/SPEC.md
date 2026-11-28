@@ -85,6 +85,7 @@ carnet/
 | `agenda/outlook.ics` | copie de l'agenda Outlook publié (écrite par la tâche `agenda`, lue seulement) |
 | `.github/workflows/agenda.yml` | la tâche qui relève l'agenda (ajoutée à la main, voir Réglages) |
 | `manuscrits/<projet>/retours/<id>/retour.json` | un retour reçu et ses remarques (format de l'ancienne appli) ; le fichier reçu est dans le dossier « espace » |
+| `bilans/2026-S48.md` | un bilan de la semaine gardé (Markdown) |
 | `carnet.py` | l'outil Python, à la racine du dépôt |
 | `.carnet.json` | marque du dépôt (l'outil Python s'en sert pour trouver la racine) |
 

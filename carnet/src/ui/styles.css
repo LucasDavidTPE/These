@@ -1637,3 +1637,12 @@ code.bloc {
 .demarrage {
   border-color: var(--accent);
 }
+
+.bilan .md h3 {
+  font-size: 1.05rem;
+  margin-top: 1em;
+}
+
+.bilan .md h3:first-child {
+  margin-top: 0;
+}

@@ -88,6 +88,16 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [x] Sauvegarde : tout le carnet en un .zip (mêmes dossiers que le dépôt), depuis Réglages
 - [x] Démo générique et site non indexé par les moteurs de recherche
 
+## Travail de nuit (28–29/11/2026)
+- [x] Retours reçus sur les manuscrits (0.8.0)
+- [x] « Bien démarrer » : les étapes de mise en route restantes, dans Aujourd'hui
+- [x] Bilan de la semaine (0.9.0) : travail fait (tâches cochées, une seule fois), lectures,
+      paragraphes, notes d'essais, figures, versions et retours, mots écrits, demandes envoyées,
+      notes du journal, semaine prochaine ; texte à copier, mail pré-rempli, copie gardée dans
+      `bilans/AAAA-Sxx.md`
+- [ ] Tableau de bord de la thèse (avancement global)
+- [ ] Solidité : tests de bout en bout dans la CI, synchronisation à plusieurs appareils au hasard
+
 ## Questions en attente (posées le 28/11/2026)
 1. Téléphone : iPhone ou Android ?
 2. Outlook : la section « Publier un calendrier » existe-t-elle sur le compte de l'école ?

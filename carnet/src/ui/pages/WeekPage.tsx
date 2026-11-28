@@ -44,6 +44,9 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
           </a>
         ) : null}
         <span className="espace" />
+        <a className="bouton petit" href={`#/bilan/${monday}`}>
+          Bilan
+        </a>
         <button className="bouton principal petit" onClick={() => setOpen({ day: days.includes(today) ? today : monday })}>
           + Ajouter
         </button>
