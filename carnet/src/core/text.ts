@@ -25,3 +25,21 @@ export function excerpt(text: string, query: string, width = 90): string {
   const start = Math.max(0, at - Math.floor(width / 3));
   return (start > 0 ? "…" : "") + flat.slice(start, start + width) + (start + width < flat.length ? "…" : "");
 }
+
+/** « Structure A340 » → « structure-a340 »; same rule as the old app (40 characters at most). */
+export function slugify(title: string): string {
+  const ascii = title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/œ/g, "oe")
+    .replace(/Œ/g, "OE")
+    .replace(/æ/g, "ae")
+    .replace(/Æ/g, "AE")
+    .replace(/ß/g, "ss")
+    .toLowerCase();
+  const slug = ascii.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  if (slug.length <= 40) return slug;
+  const cut = slug.slice(0, 40);
+  const dash = cut.lastIndexOf("-");
+  return (dash > 20 ? cut.slice(0, dash) : cut).replace(/-+$/, "");
+}

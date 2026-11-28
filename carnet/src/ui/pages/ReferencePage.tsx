@@ -48,7 +48,7 @@ export function ReferencePage({ id }: { id: string }) {
   const openPdf = async () => {
     setPdfMessage(null);
     const f = await findFile([`bibliotheque/pdf/${r.fichierPdf}`, `pdf/${r.fichierPdf}`, r.fichierPdf]);
-    if (f === "pas-de-dossier") setPdfMessage("Choisis d'abord le dossier de tes fichiers sur ce PC (Réglages → Fichiers sur ce PC).");
+    if (f === "pas-de-dossier") setPdfMessage("Choisis d'abord le dossier « espace » sur ce PC (Réglages → Dossiers sur ce PC).");
     else if (f === "refuse") setPdfMessage("Accès au dossier refusé.");
     else if (!f) setPdfMessage(`« ${r.fichierPdf} » n'est pas dans le dossier choisi (ni dans bibliotheque/pdf).`);
     else openFile(f);

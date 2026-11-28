@@ -13,6 +13,9 @@
  * written by `carnet.figure(...)` (python/carnet.py) on the PC.
  */
 import { stableJson } from "./store/files";
+import { slugify } from "./text";
+
+export { slugify };
 
 export const CAMPAIGNS_DIR = "campagnes";
 export const MARKER_PATH = ".carnet.json";
@@ -84,24 +87,6 @@ const o = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !
 export function typeOf(id: string): { label: string; color: string } {
   const x = CAMPAIGN_TYPES.find(([i]) => i === id) ?? CAMPAIGN_TYPES[4];
   return { label: x[1], color: x[2] };
-}
-
-/** « Structure A340 » → « structure-a340 »; same rule as the old app (40 characters at most). */
-export function slugify(title: string): string {
-  const ascii = title
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/œ/g, "oe")
-    .replace(/Œ/g, "OE")
-    .replace(/æ/g, "ae")
-    .replace(/Æ/g, "AE")
-    .replace(/ß/g, "ss")
-    .toLowerCase();
-  const slug = ascii.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  if (slug.length <= 40) return slug;
-  const cut = slug.slice(0, 40);
-  const dash = cut.lastIndexOf("-");
-  return (dash > 20 ? cut.slice(0, dash) : cut).replace(/-+$/, "");
 }
 
 export const campaignPath = (slug: string) => `${CAMPAIGNS_DIR}/${slug}/campagne.json`;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { GitHubRemote, parseRepo } from "../../core/store/github";
-import { folderSupported, forgetFolder, pickFolder, savedFolder } from "../../platform/folder";
+import { manuscripts, usedRoots } from "../../core/manuscripts";
+import { folderSupported, forgetFolder, pickFolder, savedRoots } from "../../platform/folder";
 import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
 import { isConfigured, type Theme } from "../../platform/settings";
 import { useApp, useWs } from "../context";
@@ -114,35 +115,47 @@ function Connection() {
   );
 }
 
-/** The folder of PDFs and Word files on this PC (old « Espace », kDrive or OneDrive). */
-function FilesFolder() {
-  const [name, setName] = useState<string | null>(null);
+const ROOT_HELP: Record<string, string> = {
+  espace: "l'ancien dossier « Espace » de la thèse : PDF de la bibliographie, copies des versions, documents générés",
+  onedrive: "ton dossier OneDrive lui-même (« OneDrive - entpe.fr ») : des parties de manuscrit y sont rangées",
+};
+
+/** The folders of large files on this PC, by root name (espace, onedrive, …). */
+function FilesFolders() {
+  const ws = useWs();
+  const roots = [...new Set(["espace", ...usedRoots(manuscripts(ws).docs)])];
+  const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
-    void savedFolder().then((h) => setName(h?.name ?? null));
+    void savedRoots().then(setNames);
   }, []);
   if (!folderSupported())
     return <p className="discret">Sur cet appareil, le Carnet ne peut pas ouvrir de dossier : les PDF et les fichiers Word s'ouvrent depuis le PC (Edge ou Chrome).</p>;
   return (
     <>
       <p>
-        Le dossier où sont tes PDF et tes fichiers Word (l'ancien dossier <strong>Espace</strong>, ou ton dossier kDrive / OneDrive). Le Carnet le lit seulement, pour
-        ouvrir un PDF depuis une référence. Rien n'en est envoyé.
+        Les gros fichiers restent dans leurs dossiers (OneDrive, kDrive) : le Carnet y lit les PDF et les fichiers Word, et y range les copies des versions et les
+        documents générés. Rien n'en est envoyé sur GitHub. Un accès par dossier, donné une fois sur ce PC.
       </p>
-      <p>
-        {name ? (
-          <>
-            Dossier choisi : <strong>{name}</strong>{" "}
-          </>
-        ) : null}
-        <button className="bouton" onClick={() => void pickFolder().then((h) => h && setName(h.name))}>
-          {name ? "Changer de dossier…" : "Choisir le dossier…"}
-        </button>{" "}
-        {name ? (
-          <button className="bouton discret" onClick={() => void forgetFolder().then(() => setName(null))}>
-            Oublier
-          </button>
-        ) : null}
-      </p>
+      <ul className="liste">
+        {roots.map((r) => (
+          <li key={r} className="liste-ligne">
+            <span className="liste-titre">
+              <code>{r}</code> {names[r] ? <>→ {names[r]}</> : <span className="discret">(non choisi)</span>}
+            </span>
+            <span className="discret petit">{ROOT_HELP[r] ?? `dossier « ${r} » des parties de manuscrit`}</span>
+            <span className="actions gauche">
+              <button className="bouton petit" onClick={() => void pickFolder(r).then(() => savedRoots().then(setNames))}>
+                {names[r] ? "Changer…" : "Choisir le dossier…"}
+              </button>
+              {names[r] ? (
+                <button className="bouton petit discret" onClick={() => void forgetFolder(r).then(() => savedRoots().then(setNames))}>
+                  Oublier
+                </button>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
@@ -247,8 +260,8 @@ export function SettingsPage() {
       </section>
 
       <section className="carte">
-        <h2>Fichiers sur ce PC</h2>
-        <FilesFolder />
+        <h2>Dossiers sur ce PC</h2>
+        <FilesFolders />
       </section>
 
       <section className="carte">

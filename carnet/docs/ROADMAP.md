@@ -32,13 +32,24 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [ ] Zotero : ce qui reste utile de « Mettre à jour Zotero » (à préciser avec Lucas)
 - [ ] Demandes de documents et pistes de l'ancienne appli (gardées dans les fichiers, pas affichées)
 
-## C3 — Manuscrits
-- [ ] Plan des documents (`manuscrits/<doc>/manuscrit.json`) repris ; parties `.docx` dans le
-      dossier synchronisé (accès au dossier sur le PC)
-- [ ] Par partie : mots, consignes « À rédiger », commentaires, modifications suivies
-- [ ] Versions nommées (« envoyée au directeur le … ») ; l'historique automatique reste celui de
-      Word / du dossier synchronisé
-- [ ] Fusion Word (portage du cœur de l'ancienne appli, mêmes tests de validité)
+## C3 — Manuscrits ✔ (0.4.0)
+- [x] Cœur Word de l'ancienne appli porté tel quel (`src/core/word/` : lecture .docx, inventaire,
+      fusion, plan, versions) avec ses tests et son manuscrit d'exemple ; seuls les imports changent
+- [x] Plans repris (`manuscrits/<projet>/manuscrit.json`) : ordre, genre, statut, objectif de mots,
+      ajout de parties (fichiers choisis dans un dossier connu), retrait
+- [x] Dossiers sur ce PC par racine (`espace`, `onedrive`, …), accès donné une fois (lecture et
+      écriture) ; fichiers Word jamais modifiés
+- [x] « Analyser les fichiers Word » : mots, « à rédiger », commentaires non résolus, modifications
+      suivies, figures, citations Zotero, plan des titres ; résumé gardé dans `etat.json` (visible
+      sur le téléphone)
+- [x] Versions : copie datée du .docx dans le dossier « espace » (comme l'ancienne appli), fiche
+      dans le dépôt ; « modifié depuis la dernière version » ; ouvrir une version
+- [x] « Générer le document » : fusion (repères du document maître ou à la suite), rapport et
+      avertissements, écrit dans `manuscrits/<projet>/sorties/` ; testé de bout en bout dans un
+      navigateur sur le manuscrit d'exemple
+- [x] Code Word chargé seulement à l'ouverture d'un manuscrit (115 Ko au lieu de 134 Ko au départ)
+- [ ] Retours reçus (.docx relus, PDF annotés) de l'ancienne appli : gardés dans les fichiers, pas
+      encore affichés
 
 ## C4 — Campagnes et scripts Python ✔ (0.3.0)
 - [x] Campagnes de l'ancienne appli reprises (`campagnes/<slug>/campagne.json`, essais, notes) ;

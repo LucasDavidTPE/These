@@ -9,6 +9,7 @@ export function MorePage() {
   const links: [string, string, string, number?][] = [
     ["#/boite", "boite", "Boîte", captures(ws).length],
     ["#/campagnes", "essai", "Campagnes"],
+    ["#/manuscrits", "journal", "Manuscrits"],
     ["#/etat-de-l-art", "note", "État de l'art"],
     ["#/journal", "journal", "Journal"],
     ["#/echeances", "echeances", "Échéances"],

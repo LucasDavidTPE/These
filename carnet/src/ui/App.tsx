@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react";
 import { captures, issueCount } from "../core/views";
 import { useWs } from "./context";
 import { Icon } from "./components/Icon";
@@ -12,6 +12,7 @@ import { DeadlinesPage } from "./pages/DeadlinesPage";
 import { InboxPage } from "./pages/InboxPage";
 import { JournalPage } from "./pages/JournalPage";
 import { LibraryPage } from "./pages/LibraryPage";
+import { ManuscriptsPage } from "./pages/ManuscriptsPage";
 import { ReferencePage } from "./pages/ReferencePage";
 import { StateOfArtPage } from "./pages/StateOfArtPage";
 import { MorePage } from "./pages/MorePage";
@@ -19,6 +20,9 @@ import { ProblemsPage } from "./pages/ProblemsPage";
 import { SearchPage } from "./pages/SearchPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { WeekPage } from "./pages/WeekPage";
+
+// Reading and merging Word files: loaded only when a manuscript is opened (lighter on the phone).
+const ManuscriptPage = lazy(() => import("./pages/ManuscriptPage").then((m) => ({ default: m.ManuscriptPage })));
 
 function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
   return (
@@ -88,6 +92,15 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
     case "campagnes":
       page = route.args[0] ? <CampaignPage key={route.args[0]} slug={route.args[0]} /> : <CampaignsPage />;
       break;
+    case "manuscrits":
+      page = route.args[0] ? (
+        <Suspense fallback={<p className="discret">Chargement…</p>}>
+          <ManuscriptPage key={route.args[0]} projet={route.args[0]} />
+        </Suspense>
+      ) : (
+        <ManuscriptsPage />
+      );
+      break;
     case "etat-de-l-art":
       page = <StateOfArtPage />;
       break;
@@ -136,6 +149,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
           <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures"} />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
+          <NavLink href="#/manuscrits" icon="journal" label="Manuscrits" active={p === "manuscrits"} />
           <NavLink href="#/echeances" icon="echeances" label="Échéances" active={p === "echeances"} />
           <NavLink href="#/journal" icon="journal" label="Journal" active={p === "journal"} />
           <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
@@ -170,7 +184,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
           <Icon name="plus" size={26} />
         </button>
         <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures"} />
-        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "boite", "etat-de-l-art", "campagnes", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
+        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
       </nav>
 
       {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}

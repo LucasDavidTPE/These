@@ -23,9 +23,14 @@
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "noEmit": true, "composite": false
+    "noEmit": true,
+    "composite": false
   },
   "include": [
     "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/tests/**"
   ]
 }

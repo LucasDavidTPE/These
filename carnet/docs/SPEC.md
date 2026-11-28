@@ -78,6 +78,9 @@ carnet/
 | `campagnes/<slug>/notes/2026-11-28_titre.md` | une note du carnet de bord (`# Titre` puis le texte) |
 | `campagnes/<slug>/scripts/<nom>.py` | un script Python de la campagne |
 | `campagnes/<slug>/figures/<nom>.svg` + `.json` | une figure et sa fiche (script, ligne, date, poste, données) |
+| `manuscrits/<projet>/manuscrit.json` | le plan d'un document (format de l'ancienne appli) |
+| `manuscrits/<projet>/etat.json` | résumé de la dernière analyse des fichiers Word (par partie) |
+| `manuscrits/<projet>/versions/<partie>/<date>_<note>.json` | fiche d'une version ; la copie `.docx` est dans le dossier « espace » du PC |
 | `carnet.py` | l'outil Python, à la racine du dépôt |
 | `.carnet.json` | marque du dépôt (l'outil Python s'en sert pour trouver la racine) |
 
@@ -129,6 +132,18 @@ lance rien lui-même. Le lien entre les deux est l'outil `carnet.py` :
 Dans le Carnet : galerie par campagne (figures blanches dans les deux thèmes, comme sur papier),
 fiche de la figure, lien `vscode://file/<dossier du dépôt>/<script>:<ligne>`, commande pour
 relancer. « Nouveau script » écrit un modèle ; « Installer carnet.py » met l'outil à jour.
+
+## 4 quater. Manuscrits (phase C3)
+
+Les fichiers Word restent dans leurs dossiers synchronisés ; le Carnet ne les modifie jamais. Une
+partie est désignée par sa source `racine:chemin` (format de l'ancienne appli) ; sur chaque PC, une
+racine est un dossier choisi une fois (Réglages → Dossiers sur ce PC), lu et écrit par l'API d'accès
+aux fichiers d'Edge et Chrome. Sur le téléphone : plan, statuts, objectifs, dernier état analysé,
+versions ; analyse, versions et fusion se font sur le PC.
+
+Le code de lecture et de fusion est celui de l'ancienne appli (`src/core/word/`, identifiants en
+français conservés), testé avec le même manuscrit d'exemple ; il n'est chargé qu'à l'ouverture d'un
+manuscrit.
 
 ## 5. Reprise de l'ancienne appli
 

@@ -21,6 +21,7 @@ import {
 } from "./library";
 import { CATEGORIES_PATH, PLANNING_DIR, idOfPath, parseCategories, parseItem, type Category, type PlanningItem } from "./planning";
 import { campaignFigures, campaignNotes, campaigns, typeOf } from "./campaigns";
+import { manuscripts, parseState, statePath } from "./manuscripts";
 import type { SearchEntry } from "./search";
 import type { FileRecord } from "./store/files";
 import { CONFLICTS_DIR } from "./store/workspace";
@@ -221,6 +222,14 @@ export function searchEntries(ws: Reader): SearchEntry[] {
     for (const n of campaignNotes(ws, c.slug)) out.push({ id: `kn:${n.path}`, kind: "Note d'essai", title: n.titre, detail: `${c.titre} · ${mediumDay(n.date || "2000-01-01")}`, words: n.text, href: `#/campagnes/${c.slug}` });
     for (const f of campaignFigures(ws, c.slug)) out.push({ id: `kf:${f.path}`, kind: "Figure", title: f.info?.titre || f.name, detail: c.titre, words: `${f.info?.script ?? ""} ${f.name}`, href: `#/campagnes/${c.slug}` });
   }
+  for (const { projet, m } of manuscripts(ws).docs) {
+    out.push({ id: `m:${projet}`, kind: "Manuscrit", title: m.titre, detail: `${m.parties.length} parties`, href: `#/manuscrits/${projet}` });
+    const st = parseState(ws.read(statePath(projet)));
+    for (const p of m.parties) {
+      const s = st?.parties[p.id];
+      out.push({ id: `mp:${projet}/${p.id}`, kind: "Partie", title: s?.titre || p.nom, detail: m.titre, words: s ? s.plan.map((x) => x.texte).join(" ") : p.source, href: `#/manuscrits/${projet}` });
+    }
+  }
   for (const c of captures(ws)) {
     out.push({ id: `c:${c.path}`, kind: "Capture", title: c.title, detail: c.day ? mediumDay(c.day) : undefined, words: c.content, href: "#/boite" });
   }
@@ -229,7 +238,7 @@ export function searchEntries(ws: Reader): SearchEntry[] {
 
 /** Files that cannot be read (planning, library): reported, never lost. */
 export function fileProblems(ws: Reader): FileProblem[] {
-  return [...planning(ws).problems, ...library(ws).problems, ...campaigns(ws).problems];
+  return [...planning(ws).problems, ...library(ws).problems, ...campaigns(ws).problems, ...manuscripts(ws).problems];
 }
 
 /** Number of things needing a decision (badge of « À régler »). */

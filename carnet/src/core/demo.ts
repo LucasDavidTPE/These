@@ -5,6 +5,8 @@
 import { dayTitle, mondayOf, shiftDay } from "./dates";
 import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
 import { paragraphContent, patchReference, referencePath } from "./library";
+import { planPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
+import { ajouterParties, ecrireManuscrit, manuscritVide, modifierPartie } from "./word/plan";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
 
 export function demoFiles(today: string): { path: string; content: string }[] {
@@ -53,7 +55,30 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   const camp = { titre: "TSRST série 2", type: "tsrst", statut: "en cours", materiau: "BBSG 0/10, 35/50", donnees: "essais:tsrst-serie-2", notes: "", prevu: { debut: "", fin: "" } };
   const essai = (debut: string, fin: string, etat: string) => JSON.stringify({ eprouvette: "", debut, fin, etat, validite: "valide" }, null, 2) + "\n";
 
+  // A thesis plan as in the old app, with the summary of a past analysis (visible on the phone).
+  let these = ajouterParties(manuscritVide("Thèse — chaussées aéronautiques"), [
+    { fichier: "00_Document_maitre.docx", source: "espace:manuscrits/these/parties/00_Document_maitre.docx" },
+    { fichier: "01_Chapitre1_Etat_de_l_art.docx", source: "espace:manuscrits/these/parties/01_Chapitre1_Etat_de_l_art.docx" },
+    { fichier: "02_Chapitre2_Cadre_theorique.docx", source: "espace:manuscrits/these/parties/02_Chapitre2_Cadre_theorique.docx" },
+  ]);
+  these = modifierPartie(modifierPartie(these, "chapitre1-etat-de-l-art", { statut: "redaction", objectifMots: 12000 }), "chapitre2-cadre-theorique", { objectifMots: 10000 });
+  const stats = (titre: string, mots: number, aRediger: number, commentaires: number, plan: string[]) => ({
+    titre, mots, aRediger, consignes: aRediger + 1, commentaires, modifications: commentaires ? 2 : 0, figures: 3, tableaux: 1, citations: 14, empreinte: "00000000", modifie: `${d(-1)}T18:02:00Z`,
+    plan: plan.map((t, i) => ({ niveau: i ? 2 : 1, numero: i ? `1.${i}` : "Chapitre 1", texte: t })),
+  });
+  const etat = {
+    date: `${d(-1)}T18:05:00+01:00`, poste: "PC-BUREAU",
+    parties: {
+      "chapitre1-etat-de-l-art": stats("État de l'art", 4870, 3, 1, ["État de l'art", "Chaussées aéronautiques", "Comportement des enrobés à basse température", "Modèles viscoélastiques"]),
+      "chapitre2-cadre-theorique": stats("Cadre théorique", 1210, 5, 0, ["Cadre théorique", "Viscoélasticité linéaire"]),
+    },
+    erreurs: {},
+  };
+
   return [
+    { path: planPath("these"), content: ecrireManuscrit(these) },
+    { path: statePath("these"), content: stateJson(etat) },
+    { path: `${versionsDir("these", "chapitre1-etat-de-l-art")}/${d(-8)}_1015_envoyee-au-directeur.json`, content: versionRecord({ date: `${d(-8)}T10:15:00+01:00`, poste: "PC-BUREAU", note: "Envoyée au directeur", taille: 48211, empreinte: "1a2b3c4d" }) },
     { path: campaignPath("tsrst-serie-2"), content: patchCampaign(null, camp) },
     { path: "campagnes/tsrst-serie-2/essais/E3/essai.json", content: essai(`${d(-3)} 08:30:00`, `${d(-3)} 15:10:00`, "rupture à −24,1 °C") },
     { path: "campagnes/tsrst-serie-2/essais/E4/essai.json", content: essai(`${d(-2)} 08:45:00`, `${d(-2)} 15:40:00`, "rupture à −23,6 °C") },

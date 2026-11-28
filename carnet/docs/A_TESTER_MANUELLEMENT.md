@@ -54,6 +54,19 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       d'un clic.
 - [ ] Une photo HEIC choisie sur le PC donne un message clair (pas de plantage).
 
+## Manuscrits (PC)
+- [ ] Réglages → Dossiers sur ce PC : choisir « espace » (le dossier Espace) et « onedrive » (le
+      dossier OneDrive) si le plan en utilise.
+- [ ] Manuscrits → la thèse → « Analyser les fichiers Word » : mots, « à rédiger », commentaires
+      identiques à ceux de l'ancienne appli pour chaque partie.
+- [ ] « Générer le document » : le .docx s'ouvre dans Word **sans message de réparation**, avec les
+      mêmes titres, sections et en-têtes que celui de l'ancienne appli.
+- [ ] « Enregistrer une version » d'un chapitre : la copie apparaît dans
+      `Espace\manuscrits\<projet>\versions\<partie>\` ; « Ouvrir » la rouvre ; sur le téléphone,
+      la version apparaît dans la liste.
+- [ ] Modifier le chapitre dans Word, réanalyser : « modifié depuis la dernière version ».
+- [ ] « Ajouter des parties… » avec un .docx du dossier OneDrive : la source est `onedrive:…`.
+
 ## Campagnes et scripts Python (PC)
 - [ ] Une campagne → « Installer carnet.py » ; cloner le dépôt de données dans VS Code ; indiquer
       son dossier dans Réglages → Scripts Python.
