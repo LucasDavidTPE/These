@@ -9,6 +9,7 @@
  * The Word files themselves, and the copies of saved versions, stay in the synchronised folder
  * (OneDrive, kDrive): never in the repository.
  */
+import { memo } from "./memo";
 import { stableJson } from "./store/files";
 import { lireManuscrit, type Manuscrit } from "./word/plan";
 import type { Inventaire } from "./word/inventaire";
@@ -30,6 +31,7 @@ export interface ManuscriptDoc {
 }
 
 export function manuscripts(ws: Lister): { docs: ManuscriptDoc[]; problems: { path: string; message: string }[] } {
+  return memo(ws, "manuscripts", () => {
   const docs: ManuscriptDoc[] = [];
   const problems: { path: string; message: string }[] = [];
   for (const r of ws.list(MANUSCRIPTS_DIR)) {
@@ -43,6 +45,7 @@ export function manuscripts(ws: Lister): { docs: ManuscriptDoc[]; problems: { pa
   }
   const order = (d: ManuscriptDoc) => (d.m.type === "these" ? 0 : 1);
   return { docs: docs.sort((a, b) => order(a) - order(b) || a.m.titre.localeCompare(b.m.titre, "fr")), problems };
+  });
 }
 
 // ---- Sources: « racine:chemin » ----------------------------------------------------------

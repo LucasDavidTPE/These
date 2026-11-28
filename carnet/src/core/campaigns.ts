@@ -12,6 +12,7 @@
  *
  * written by `carnet.figure(...)` (python/carnet.py) on the PC.
  */
+import { memo } from "./memo";
 import { stableJson } from "./store/files";
 import { slugify } from "./text";
 
@@ -111,6 +112,7 @@ export interface Campaigns {
 }
 
 export function campaigns(ws: FileLister): Campaigns {
+  return memo(ws, "campaigns", () => {
   const out: Campaign[] = [];
   const problems: { path: string; message: string }[] = [];
   for (const r of ws.list(CAMPAIGNS_DIR)) {
@@ -124,6 +126,7 @@ export function campaigns(ws: FileLister): Campaigns {
   }
   const order = (c: Campaign) => (c.statut === "en cours" ? 0 : c.statut === "prévu" ? 1 : c.statut === "en pause" ? 2 : 3);
   return { campaigns: out.sort((a, b) => order(a) - order(b) || a.titre.localeCompare(b.titre, "fr")), problems };
+  });
 }
 
 export function trials(ws: FileLister, slug: string): Trial[] {

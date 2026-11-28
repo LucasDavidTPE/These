@@ -2,6 +2,7 @@
  * What the pages show, computed from the workspace. Pure functions of the files: the pages stay
  * thin, and all of this is tested under Node.
  */
+import { memo } from "./memo";
 import { dayTitle, mediumDay, shortDay } from "./dates";
 import { INBOX_DIR, captureMoment, captureTitle } from "./inbox";
 import { JOURNAL_DIR, dayOfPath, journalPath, newNote, notesSection, openTasks, previousDay } from "./journal";
@@ -36,11 +37,13 @@ export interface Reader {
 // ---- Journal -----------------------------------------------------------------------------
 
 export function journalDays(ws: Reader): string[] {
+  return memo(ws, "journalDays", () => {
   return ws
     .list(JOURNAL_DIR)
     .map((r) => dayOfPath(r.path))
     .filter((d): d is string => d !== null)
     .sort();
+  });
 }
 
 export interface DayNote {
@@ -69,7 +72,8 @@ export interface JournalEntry {
 }
 
 export function journalEntries(ws: Reader): JournalEntry[] {
-  return journalDays(ws)
+  return memo(ws, "journalEntries", () => {
+  return [...journalDays(ws)]
     .reverse()
     .map((day) => {
       const md = ws.read(journalPath(day)) ?? "";
@@ -77,6 +81,7 @@ export function journalEntries(ws: Reader): JournalEntry[] {
       const all = md.split("\n").filter((l) => /^\s*[-*]\s+\[[ xX]\]/.test(l)).length;
       return { day, open, done: all - open, excerpt: notesSection(md).replace(/\s+/g, " ").slice(0, 140) };
     });
+  });
 }
 
 // ---- Planning ----------------------------------------------------------------------------
@@ -93,6 +98,7 @@ export interface Planning {
 }
 
 export function planning(ws: Reader): Planning {
+  return memo(ws, "planning", () => {
   const items: PlanningItem[] = [];
   const problems: FileProblem[] = [];
   for (const r of ws.list(PLANNING_DIR)) {
@@ -105,6 +111,7 @@ export function planning(ws: Reader): Planning {
     }
   }
   return { items, categories: parseCategories(ws.read(CATEGORIES_PATH)), problems };
+  });
 }
 
 export function categoryOf(categories: readonly Category[], id: string): Category | undefined {
@@ -129,6 +136,7 @@ export interface Library {
 }
 
 export function library(ws: Reader): Library {
+  return memo(ws, "library", () => {
   const refs: Reference[] = [];
   const problems: FileProblem[] = [];
   for (const r of ws.list(REFERENCES_DIR)) {
@@ -141,13 +149,16 @@ export function library(ws: Reader): Library {
     }
   }
   return { refs, byId: new Map(refs.map((r) => [r.id, r])), params: parseParameters(ws.read(PARAMETERS_PATH)), problems };
+  });
 }
 
 export function paragraphs(ws: Reader): Paragraph[] {
+  return memo(ws, "paragraphs", () => {
   return ws
     .list(PARAGRAPHS_DIR)
     .filter((r) => r.path.endsWith(".md"))
     .map((r) => parseParagraph(r.path, r.content));
+  });
 }
 
 /** Photo paths of a reference, oldest first. */
@@ -170,6 +181,7 @@ export interface Capture {
 
 /** Captures, newest first. */
 export function captures(ws: Reader): Capture[] {
+  return memo(ws, "captures", () => {
   return ws
     .list(INBOX_DIR)
     .filter((r) => r.path.endsWith(".md") && r.path.split("/").length === 2)
@@ -178,6 +190,7 @@ export function captures(ws: Reader): Capture[] {
       return { path: r.path, content: r.content, title: captureTitle(r.content), day: m?.day ?? null, time: m?.time ?? null };
     })
     .sort((a, b) => (a.path < b.path ? 1 : -1));
+  });
 }
 
 // ---- Problems ----------------------------------------------------------------------------
@@ -191,16 +204,19 @@ export interface ConflictCopy {
 }
 
 export function conflicts(ws: Reader): ConflictCopy[] {
+  return memo(ws, "conflicts", () => {
   return ws.list(CONFLICTS_DIR).map((r) => {
     const rest = r.path.slice(CONFLICTS_DIR.length + 1);
     const i = rest.indexOf("/");
     return { path: r.path, stamp: rest.slice(0, i), original: rest.slice(i + 1) };
+  });
   });
 }
 
 // ---- Search ------------------------------------------------------------------------------
 
 export function searchEntries(ws: Reader): SearchEntry[] {
+  return memo(ws, "searchEntries", () => {
   const out: SearchEntry[] = [];
   for (const day of journalDays(ws)) {
     const md = ws.read(journalPath(day)) ?? "";
@@ -235,6 +251,7 @@ export function searchEntries(ws: Reader): SearchEntry[] {
     out.push({ id: `c:${c.path}`, kind: "Capture", title: c.title, detail: c.day ? mediumDay(c.day) : undefined, words: c.content, href: "#/boite" });
   }
   return out;
+  });
 }
 
 /** Files that cannot be read (planning, library): reported, never lost. */
@@ -248,6 +265,7 @@ export function issueCount(ws: Reader): number {
 }
 
 export function requests(ws: Reader): DocRequest[] {
+  return memo(ws, "requests", () => {
   const out: DocRequest[] = [];
   for (const r of ws.list(REQUESTS_DIR)) {
     const m = /\/(DEM-\d{3,})\.json$/.exec(r.path);
@@ -259,4 +277,5 @@ export function requests(ws: Reader): DocRequest[] {
     }
   }
   return out;
+  });
 }
