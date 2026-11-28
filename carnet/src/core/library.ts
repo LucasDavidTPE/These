@@ -347,26 +347,34 @@ export function byTheme(paragraphs: readonly Paragraph[]): [string, Paragraph[]]
     .map(([t, ps]) => [t, [...ps].sort((a, b) => a.date.localeCompare(b.date) || a.path.localeCompare(b.path))]);
 }
 
-/**
- * A theme as a Markdown draft for the manuscript: citations `[@BIB-020]` become « Olard &
- * Di Benedetto (2003) », and the references used are listed at the end.
- */
-export function themeDraft(theme: string, paragraphs: readonly Paragraph[], refs: ReadonlyMap<string, Reference>): string {
-  const used = new Set<string>();
+/** A paragraph of the draft: `[@BIB-020]` → « Olard & Di Benedetto (2003) », its reference cited at the end if not already. */
+export function draftText(p: Pick<Paragraph, "text" | "reference">, refs: ReadonlyMap<string, Reference>, used: Set<string>): string {
   const cite = (id: string) => {
     const r = refs.get(id);
     if (!r) return `[@${id}]`;
     used.add(id);
     return citation(r) || r.titre;
   };
-  const body = paragraphs.map((p) => {
-    let text = p.text.replace(/\[@(BIB-\d{3,})\]/g, (_, id: string) => cite(id));
-    if (p.reference && refs.has(p.reference) && !p.text.includes(`[@${p.reference}]`)) text = `${text} (${cite(p.reference)})`;
-    return text;
-  });
-  const biblio = [...used]
-    .map((id) => refs.get(id)!)
-    .sort((a, b) => a.auteurs.localeCompare(b.auteurs, "fr"))
-    .map((r) => `- ${r.auteurs || "?"} (${r.annee ?? "s.d."}). ${r.titre}.${r.support ? ` *${r.support}*.` : ""}${r.doi ? ` https://doi.org/${r.doi}` : ""}`);
+  let text = p.text.replace(/\[@(BIB-\d{3,})\]/g, (_, id: string) => cite(id));
+  if (p.reference && refs.has(p.reference) && !p.text.includes(`[@${p.reference}]`)) text = `${text} (${cite(p.reference)})`;
+  return text;
+}
+
+/** The references cited, in the order of the list at the end (authors). */
+export function citedReferences(used: Iterable<string>, refs: ReadonlyMap<string, Reference>): Reference[] {
+  return [...used]
+    .map((id) => refs.get(id))
+    .filter((r): r is Reference => !!r)
+    .sort((a, b) => a.auteurs.localeCompare(b.auteurs, "fr"));
+}
+
+/**
+ * A theme as a Markdown draft for the manuscript: citations `[@BIB-020]` become « Olard &
+ * Di Benedetto (2003) », and the references used are listed at the end.
+ */
+export function themeDraft(theme: string, paragraphs: readonly Paragraph[], refs: ReadonlyMap<string, Reference>): string {
+  const used = new Set<string>();
+  const body = paragraphs.map((p) => draftText(p, refs, used));
+  const biblio = citedReferences(used, refs).map((r) => `- ${r.auteurs || "?"} (${r.annee ?? "s.d."}). ${r.titre}.${r.support ? ` *${r.support}*.` : ""}${r.doi ? ` https://doi.org/${r.doi}` : ""}`);
   return [`## ${theme}`, "", ...body.flatMap((t) => [t, ""]), ...(biblio.length ? ["### Références", "", ...biblio, ""] : [])].join("\n");
 }

@@ -81,6 +81,10 @@ try {
       await page.click(".imp-outils >> text=Fermer");
       if (await page.isVisible(".impression")) fail("aperçu de la fiche fermé");
       await page.click(".segments >> text=Lu");
+      await page.goto(BASE + "#/etat-de-l-art");
+      await page.waitForTimeout(200);
+      const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click("text=Tout en Word")]);
+      if (!docx.suggestedFilename().endsWith(".docx")) fail("état de l'art en Word");
       await page.goto(BASE + "#/bilan");
       await page.waitForTimeout(300);
       if (!(await page.isVisible("text=Dubois et al. (2021)"))) fail("lecture dans le bilan");

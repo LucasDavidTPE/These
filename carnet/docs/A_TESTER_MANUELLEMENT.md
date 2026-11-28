@@ -142,3 +142,9 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       annotées » (encadré) ; « Ajouter des photos » ouvre l'appareil photo.
 - [ ] Imprimer depuis le téléphone ou l'iPad (l'aperçu reste ouvert, « Fermer » pour revenir).
 
+## État de l'art dans Word
+- [ ] État de l'art → « Tout en Word » : un .docx avec un titre par thème (style Titre 1), les
+      paragraphes (citations lisibles, **gras** et *italique* gardés), les références citées à la
+      fin. S'ouvre dans Word ; coller dans le manuscrit reprend ses styles.
+- [ ] « Word » sur un thème : ce thème seul.
+

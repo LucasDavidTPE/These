@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { byTheme, citation, themeDraft, type Paragraph } from "../../core/library";
 import { library, paragraphs } from "../../core/views";
-import { downloadText } from "../../platform/download";
-import { useWs } from "../context";
+import { downloadBytes, downloadText } from "../../platform/download";
+import { useToday, useWs } from "../context";
+import { mediumDay } from "../../core/dates";
+import { slugify } from "../../core/text";
 import { Markdown } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 
@@ -13,6 +15,15 @@ export function StateOfArtPage() {
   const groups = byTheme(paragraphs(ws));
   const [editing, setEditing] = useState<Paragraph | "new" | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const today = useToday();
+
+  /** Word file of some themes (lazily loaded: zip and XML code only when asked). */
+  const word = async (chosen: [string, Paragraph[]][], name: string) => {
+    const { docxFromBlocks, stateOfArtBlocks } = await import("../../core/docx");
+    const title = chosen.length === 1 ? chosen[0]![0] : "État de l'art";
+    const blocks = stateOfArtBlocks(chosen, byId, title, `Brouillon du Carnet, ${mediumDay(today)} — citations à remplacer par celles de Zotero.`);
+    downloadBytes(`${name}-${today}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docxFromBlocks(blocks, title, new Date().toISOString()));
+  };
 
   const copy = async (theme: string, ps: Paragraph[]) => {
     const md = themeDraft(theme, ps, byId);
@@ -35,6 +46,11 @@ export function StateOfArtPage() {
           </p>
         </div>
         <span className="espace" />
+        {groups.length ? (
+          <button className="bouton petit" onClick={() => void word(groups, "etat-de-l-art")} title="Tous les thèmes dans un document Word : un titre par thème, les paragraphes, puis les références citées">
+            Tout en Word
+          </button>
+        ) : null}
         <button className="bouton principal petit" onClick={() => setEditing("new")}>
           + Paragraphe
         </button>
@@ -51,6 +67,9 @@ export function StateOfArtPage() {
             <span>
               <button className="bouton petit" onClick={() => void copy(theme, ps)} title="Copie le brouillon en Markdown, citations lisibles et liste des références">
                 {copied === theme ? "Copié ✓" : "Copier le brouillon"}
+              </button>{" "}
+              <button className="bouton petit discret" onClick={() => void word([[theme, ps]], slugify(theme) || "theme")} title="Ce thème dans un document Word">
+                Word
               </button>{" "}
               <button className="bouton petit discret" onClick={() => downloadText(`${theme}.md`, "text/markdown", themeDraft(theme, ps, byId))}>
                 .md

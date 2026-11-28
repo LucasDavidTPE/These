@@ -15,3 +15,15 @@ export function downloadText(filename: string, mime: string, text: string): void
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** Hands binary bytes to the user as a file (a .docx, a .zip). */
+export function downloadBytes(filename: string, mime: string, bytes: Uint8Array): void {
+  const url = URL.createObjectURL(new Blob([bytes as unknown as ArrayBuffer], { type: mime }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
