@@ -1543,3 +1543,17 @@ code.bloc {
   gap: 6px 10px;
   margin: 0;
 }
+
+.demande .carte-tete select {
+  width: auto;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.demande > .bouton {
+  align-self: flex-start;
+}
+
+.bouton .compteur {
+  margin-left: 4px;
+}

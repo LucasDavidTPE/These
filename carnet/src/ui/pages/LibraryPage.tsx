@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { currentMonth, monthLabel, onShelf, rank, type RankedReference, type Shelf } from "../../core/library";
 import { normalize } from "../../core/text";
-import { library } from "../../core/views";
+import { isUrgent, requestAlert } from "../../core/requests";
+import { library, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
 
@@ -27,6 +28,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(false);
   const mc = currentMonth(today, params);
+  const urgent = requests(ws).filter((d) => isUrgent(requestAlert(d, params, today))).length;
   const words = normalize(q).split(" ").filter(Boolean);
   const ranked = rank(refs, params, today).filter((r) => onShelf(r.ref, shelf));
   const shown = words.length ? ranked.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle}`).includes(w))) : ranked;
@@ -43,6 +45,9 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
           </p>
         </div>
         <span className="espace" />
+        <a className="bouton petit" href="#/demandes">
+          Demandes{urgent ? <span className="compteur">{urgent}</span> : null}
+        </a>
         <a className="bouton petit" href="#/etat-de-l-art">
           État de l'art
         </a>

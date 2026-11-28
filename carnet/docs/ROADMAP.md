@@ -30,7 +30,9 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [x] Nouvelle référence (clé, numéro BIB suivant) ; commentaire et fiche de lecture
 - [x] PDF : sur le PC, dossier des fichiers choisi une fois (accès en lecture), « Ouvrir le PDF »
 - [ ] Zotero : ce qui reste utile de « Mettre à jour Zotero » (à préciser avec Lucas)
-- [ ] Demandes de documents et pistes de l'ancienne appli (gardées dans les fichiers, pas affichées)
+- [x] Demandes de documents (0.7.0) : date limite d'envoi, relance, alerte (formules de l'ancienne
+      appli, 0 écart sur 20 000 cas) ; « Envoyée aujourd'hui » ; rappel dans Aujourd'hui
+- [ ] Pistes de l'ancienne appli (gardées dans les fichiers, pas affichées)
 
 ## C3 — Manuscrits ✔ (0.4.0)
 - [x] Cœur Word de l'ancienne appli porté tel quel (`src/core/word/` : lecture .docx, inventaire,

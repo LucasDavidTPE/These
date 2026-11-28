@@ -88,6 +88,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       aux bonnes heures (vérifier une réunion récurrente et une réunion déplacée).
 - [ ] Relancer *Run workflow* sans changer l'agenda : pas de nouveau commit.
 
+## Demandes de documents
+- [ ] Lectures → Demandes : les demandes de l'ancienne appli, mêmes dates limites et relances que
+      dans son onglet Demandes ; « Envoyée aujourd'hui » ; le rappel disparaît d'Aujourd'hui.
+
 ## Sauvegarde et séances de lecture
 - [ ] Réglages → Sauvegarde : le .zip s'ouvre dans l'Explorateur, mêmes dossiers que le dépôt.
 - [ ] Fiche d'une référence → « Planifier une séance de lecture » : la séance apparaît dans la

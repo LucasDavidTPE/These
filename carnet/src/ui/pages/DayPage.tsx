@@ -4,7 +4,8 @@ import { journalPath, notesSection, setNotesSection } from "../../core/journal";
 import { deadlines, itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
 import { AGENDA_PATH, agendaBetween } from "../../core/agenda";
 import { onShelf, rank } from "../../core/library";
-import { captures, categoryOf, library, noteFor, planning } from "../../core/views";
+import { isUrgent, requestAlert } from "../../core/requests";
+import { captures, categoryOf, library, noteFor, planning, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
@@ -26,6 +27,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
   const inbox = isToday ? captures(ws).length : 0;
   const lib = isToday ? library(ws) : null;
   const ranked = lib ? rank(lib.refs, lib.params, today) : [];
+  const urgentRequests = lib ? requests(ws).filter((d) => isUrgent(requestAlert(d, lib.params, today))) : [];
   const reading = [...ranked.filter((r) => r.ref.statut === "En cours"), ...ranked.filter((r) => onShelf(r.ref, "a-lire")).slice(0, 3)];
   const [open, setOpen] = useState<PlanningItem | "new" | null>(null);
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
@@ -135,6 +137,11 @@ export function DayPage({ day: wanted }: { day?: string }) {
                   </li>
                 ))}
               </ul>
+              {urgentRequests.length ? (
+                <a href="#/demandes" className="petit attention">
+                  {urgentRequests.length} demande{urgentRequests.length > 1 ? "s" : ""} de document à envoyer ou relancer →
+                </a>
+              ) : null}
               <a href="#/lectures" className="petit">
                 Toutes les lectures →
               </a>

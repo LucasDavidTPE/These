@@ -89,6 +89,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   ].join("\r\n");
 
   return [
+    { path: "bibliotheque/demandes/DEM-001.json", content: JSON.stringify({ id: "DEM-001", cles: "Garcia2018", references: "Garcia (2018)", interlocuteur: "Bibliothèque universitaire", document: "Rapport technique cité par Garcia", pourquoi: "Chapitre 1", delaiMaxSemaines: 3, moisUsage: 2, dateEnvoi: "", statut: "À envoyer", commentaire: "" }, null, 2) + "\n" },
     { path: "agenda/outlook.ics", content: outlook },
     { path: planPath("these"), content: ecrireManuscrit(these) },
     { path: statePath("these"), content: stateJson(etat) },

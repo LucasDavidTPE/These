@@ -22,6 +22,7 @@ import {
 import { CATEGORIES_PATH, PLANNING_DIR, idOfPath, parseCategories, parseItem, type Category, type PlanningItem } from "./planning";
 import { campaignFigures, campaignNotes, campaigns, typeOf } from "./campaigns";
 import { manuscripts, parseState, statePath } from "./manuscripts";
+import { REQUESTS_DIR, parseRequest, type DocRequest } from "./requests";
 import type { SearchEntry } from "./search";
 import type { FileRecord } from "./store/files";
 import { CONFLICTS_DIR } from "./store/workspace";
@@ -244,4 +245,18 @@ export function fileProblems(ws: Reader): FileProblem[] {
 /** Number of things needing a decision (badge of « À régler »). */
 export function issueCount(ws: Reader): number {
   return conflicts(ws).length + fileProblems(ws).length;
+}
+
+export function requests(ws: Reader): DocRequest[] {
+  const out: DocRequest[] = [];
+  for (const r of ws.list(REQUESTS_DIR)) {
+    const m = /\/(DEM-\d{3,})\.json$/.exec(r.path);
+    if (!m) continue;
+    try {
+      out.push(parseRequest(m[1]!, r.content));
+    } catch {
+      // unreadable: left as is
+    }
+  }
+  return out;
 }

@@ -71,6 +71,7 @@ carnet/
 | `boite/2026-11-28-143005.md` | une capture |
 | `.conflits/<date>/<chemin>` | autre version d'un fichier modifié sur deux appareils |
 | `bibliotheque/references/BIB-001.json` | une référence (format de l'ancienne appli ; le Carnet ne modifie que statut, date de lecture, priorité, mois, commentaire, fiche) |
+| `bibliotheque/demandes/DEM-001.json` | une demande de document (format de l'ancienne appli) |
 | `bibliotheque/parametres.json` | plan de lecture (début, nombre de mois, barème) |
 | `bibliotheque/photos/BIB-001/2026-11-28-143005.jpg` | une page annotée (JPEG ≤ 1600 px) |
 | `bibliotheque/paragraphes/BIB-001-2026-11-28-143005.md` | un paragraphe d'état de l'art (en-tête `reference`, `theme`, `date`, puis le texte) |
