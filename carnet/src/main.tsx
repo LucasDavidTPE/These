@@ -1,7 +1,6 @@
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { dayOf } from "./core/dates";
-import { demoFiles } from "./core/demo";
 import { GitHubRemote } from "./core/store/github";
 import { MemoryLocalStore } from "./core/store/local";
 import { Workspace } from "./core/store/workspace";
@@ -77,7 +76,10 @@ async function start() {
   }
   const ws = await Workspace.open(local, { device: settings.device, autoSyncDelay: SYNC_AFTER_CHANGE_MS });
   if (demo) {
-    if (!ws.list("").length) await ws.writeMany(demoFiles(dayOf(new Date())));
+    if (!ws.list("").length) {
+      const { demoFiles } = await import("./core/demo");
+      await ws.writeMany(demoFiles(dayOf(new Date())));
+    }
   } else {
     await attachRemote(ws, settings);
   }

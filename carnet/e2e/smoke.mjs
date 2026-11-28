@@ -77,6 +77,7 @@ try {
       await page.goto(BASE + "#/lectures/BIB-003");
       await page.waitForTimeout(200);
       await page.click("text=Imprimer la fiche");
+      await page.waitForSelector(".impression .imp-page svg path", { timeout: 5000 }).catch(() => null);
       if ((await page.locator(".impression .imp-page svg path").count()) !== 1) fail("fiche à imprimer");
       await page.click(".imp-outils >> text=Fermer");
       if (await page.isVisible(".impression")) fail("aperçu de la fiche fermé");

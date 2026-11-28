@@ -5,29 +5,30 @@ import { Icon } from "./components/Icon";
 import { CaptureDialog } from "./components/CaptureDialog";
 import { SyncBadge } from "./components/SyncBadge";
 import { useRoute } from "./router";
-import { CampaignPage } from "./pages/CampaignPage";
-import { CampaignsPage } from "./pages/CampaignsPage";
-import { DashboardPage } from "./pages/DashboardPage";
 import { DayPage } from "./pages/DayPage";
 import { DeadlinesPage } from "./pages/DeadlinesPage";
 import { InboxPage } from "./pages/InboxPage";
 import { JournalPage } from "./pages/JournalPage";
 import { LibraryPage } from "./pages/LibraryPage";
-import { ManuscriptsPage } from "./pages/ManuscriptsPage";
-import { ReferencePage } from "./pages/ReferencePage";
-import { LeadsPage } from "./pages/LeadsPage";
-import { TimelinePage } from "./pages/TimelinePage";
-import { RequestsPage } from "./pages/RequestsPage";
-import { ReviewPage } from "./pages/ReviewPage";
-import { StateOfArtPage } from "./pages/StateOfArtPage";
 import { MorePage } from "./pages/MorePage";
-import { ProblemsPage } from "./pages/ProblemsPage";
 import { SearchPage } from "./pages/SearchPage";
-import { SettingsPage } from "./pages/SettingsPage";
 import { WeekPage } from "./pages/WeekPage";
 
-// Reading and merging Word files: loaded only when a manuscript is opened (lighter on the phone).
+// Pages of everyday use are in the main file; the others are loaded when opened (a lighter start
+// on the phone). All are downloaded at installation by the service worker, so they open offline.
 const ManuscriptPage = lazy(() => import("./pages/ManuscriptPage").then((m) => ({ default: m.ManuscriptPage })));
+const CampaignPage = lazy(() => import("./pages/CampaignPage").then((m) => ({ default: m.CampaignPage })));
+const CampaignsPage = lazy(() => import("./pages/CampaignsPage").then((m) => ({ default: m.CampaignsPage })));
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const LeadsPage = lazy(() => import("./pages/LeadsPage").then((m) => ({ default: m.LeadsPage })));
+const ManuscriptsPage = lazy(() => import("./pages/ManuscriptsPage").then((m) => ({ default: m.ManuscriptsPage })));
+const ProblemsPage = lazy(() => import("./pages/ProblemsPage").then((m) => ({ default: m.ProblemsPage })));
+const ReferencePage = lazy(() => import("./pages/ReferencePage").then((m) => ({ default: m.ReferencePage })));
+const RequestsPage = lazy(() => import("./pages/RequestsPage").then((m) => ({ default: m.RequestsPage })));
+const ReviewPage = lazy(() => import("./pages/ReviewPage").then((m) => ({ default: m.ReviewPage })));
+const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const StateOfArtPage = lazy(() => import("./pages/StateOfArtPage").then((m) => ({ default: m.StateOfArtPage })));
+const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 
 function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
   return (
@@ -99,9 +100,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
       break;
     case "manuscrits":
       page = route.args[0] ? (
-        <Suspense fallback={<p className="discret">Chargement…</p>}>
-          <ManuscriptPage key={route.args[0]} projet={route.args[0]} />
-        </Suspense>
+        <ManuscriptPage key={route.args[0]} projet={route.args[0]} />
       ) : (
         <ManuscriptsPage />
       );
@@ -198,7 +197,9 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
       </header>
 
       {!online ? <div className="hors-ligne">Hors ligne : tout est enregistré sur l'appareil et partira au retour du réseau.</div> : null}
-      <main>{page}</main>
+      <main>
+        <Suspense fallback={<p className="discret chargement">Chargement…</p>}>{page}</Suspense>
+      </main>
 
       <nav className="bas" aria-label="Navigation">
         <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />

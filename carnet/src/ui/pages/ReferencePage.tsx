@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
 import { FICHE_FIELDS, PRIORITIES, STATUSES, citation, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
@@ -10,9 +10,11 @@ import { ItemDialog } from "../components/ItemDialog";
 import { Markdown } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { Photos } from "../components/Photos";
-import { PrintSheets } from "../components/PrintSheets";
 import { readingSheet } from "../../core/sheets";
 import { StateBadge } from "./LibraryPage";
+
+// The QR code and the sheets: loaded when printing.
+const PrintSheets = lazy(() => import("../components/PrintSheets").then((m) => ({ default: m.PrintSheets })));
 
 /** A text area saved when leaving it (no « Save » button to forget). */
 function AutoText({ value, onSave, rows = 3, placeholder }: { value: string; onSave: (v: string) => void; rows?: number; placeholder?: string }) {
@@ -228,7 +230,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
         />
       ) : null}
       {editing ? <ParagraphEditor reference={id} paragraph={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
-      {printing ? <PrintSheets sheets={[readingSheet(r, params, today, window.location.href)]} onDone={endPrint} /> : null}
+      {printing ? <Suspense fallback={null}><PrintSheets sheets={[readingSheet(r, params, today, window.location.href)]} onDone={endPrint} /></Suspense> : null}
     </div>
   );
 }

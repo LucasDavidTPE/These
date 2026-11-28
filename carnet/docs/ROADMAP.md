@@ -104,6 +104,8 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Démarrage plus léger (0.14.2) : pages peu fréquentes, fiches imprimées et données de
+      démonstration chargées à l'ouverture ; fichier principal 433 → 332 Ko (137 → 105 Ko compressé)
 - [x] Hors connexion complet (0.14.1) : le service worker est écrit à la construction avec la liste
       des fichiers de la version (téléchargés à l'installation : les pages jamais ouvertes marchent
       hors connexion), les caches des anciennes versions sont supprimés ; testé en CI (mode avion)
