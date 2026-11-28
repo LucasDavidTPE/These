@@ -1646,3 +1646,127 @@ code.bloc {
 .bilan .md h3:first-child {
   margin-top: 0;
 }
+
+/* ---- Dashboard ------------------------------------------------------------------------ */
+
+.prochaine {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-color: var(--accent);
+}
+
+.tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.tuile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  color: var(--texte);
+  text-decoration: none;
+}
+
+a.tuile:hover {
+  border-color: var(--accent);
+}
+
+.tuile-valeur {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.tuile-valeur.attention {
+  color: var(--attente);
+}
+
+.tuile-libelle {
+  font-size: 0.85rem;
+  color: var(--discret);
+}
+
+.lignes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lignes li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.barre-h {
+  display: inline-block;
+  width: 100%;
+  max-width: 320px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+td .barre-h {
+  width: 120px;
+}
+
+.barre-h > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.barre-h.attention > span {
+  background: var(--attente);
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tableau th,
+.tableau td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.tableau th {
+  color: var(--discret);
+  font-weight: 600;
+}
+
+.tableau tr.courant {
+  background: var(--accent-doux);
+}
+
+td.attention {
+  color: var(--attente);
+  font-weight: 600;
+}
+
+td.succes {
+  color: var(--succes);
+}
+
+@media (max-width: 600px) {
+  .tableau td:nth-child(3) .barre-h {
+    display: none;
+  }
+}

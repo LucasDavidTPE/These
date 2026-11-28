@@ -7,6 +7,7 @@ import { SyncBadge } from "./components/SyncBadge";
 import { useRoute } from "./router";
 import { CampaignPage } from "./pages/CampaignPage";
 import { CampaignsPage } from "./pages/CampaignsPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { DayPage } from "./pages/DayPage";
 import { DeadlinesPage } from "./pages/DeadlinesPage";
 import { InboxPage } from "./pages/InboxPage";
@@ -103,6 +104,9 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
         <ManuscriptsPage />
       );
       break;
+    case "tableau":
+      page = <DashboardPage />;
+      break;
     case "bilan":
       page = <ReviewPage key={route.args[0]} start={route.args[0]} />;
       break;
@@ -154,6 +158,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
         <nav>
           <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
+          <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau"} />
           <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes"} />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
@@ -193,7 +198,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
           <Icon name="plus" size={26} />
         </button>
         <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures"} />
-        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
+        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "tableau", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
       </nav>
 
       {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}

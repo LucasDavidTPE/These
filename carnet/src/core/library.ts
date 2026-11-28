@@ -58,6 +58,8 @@ export interface LibraryParameters {
   nbMois: number;
   /** Days before following up a sent request. */
   delaiRelanceJours: number;
+  /** Reading hours available per month. */
+  capaciteHeures: number;
   bareme: { priorites: Record<string, number>; parMoisDAvance: number; retard: number; tfe: number; verification: number; pdfLibre: number };
   tempsHeures: Record<string, number>;
 }
@@ -66,6 +68,7 @@ export const DEFAULT_PARAMETERS: LibraryParameters = {
   debutPlan: "2026-10-01",
   nbMois: 6,
   delaiRelanceJours: 21,
+  capaciteHeures: 65,
   bareme: { priorites: { INCONTOURNABLE: 100, Important: 60, "A consulter": 30 }, parMoisDAvance: 5, retard: 40, tfe: 10, verification: 15, pdfLibre: 5 },
   tempsHeures: { INCONTOURNABLE: 6, Important: 3, "A consulter": 1 },
 };
@@ -164,6 +167,7 @@ export function parseParameters(text: string | null): LibraryParameters {
     debutPlan: isDay(txt(b.debutPlan)) ? txt(b.debutPlan) : d.debutPlan,
     nbMois: num(b.nbMois) ?? d.nbMois,
     delaiRelanceJours: num(b.delaiRelanceJours) ?? d.delaiRelanceJours,
+    capaciteHeures: num(b.capaciteHeures) ?? d.capaciteHeures,
     bareme: {
       priorites: numbers(bar.priorites, d.bareme.priorites),
       parMoisDAvance: num(bar.parMoisDAvance) ?? d.bareme.parMoisDAvance,

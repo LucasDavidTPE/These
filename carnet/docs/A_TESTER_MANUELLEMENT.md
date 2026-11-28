@@ -101,6 +101,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Fiche d'une référence → « Planifier une séance de lecture » : la séance apparaît dans la
       Semaine ; « Ajouter à Outlook » depuis la séance.
 
+## Tableau de bord
+- [ ] Avec tes vraies données : taux de lecture, retards et plan mois par mois identiques au
+      tableau de bord de l'ancienne appli ; la « prochaine action » est la même.
+
 ## Bilan de la semaine
 - [ ] Vendredi soir : Bilan de la semaine reprend bien ce qui a été fait (tâches, lectures, essais,
       rédaction) ; « Écrire un mail » ouvre ta messagerie avec le texte ; « Garder » crée

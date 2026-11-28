@@ -95,7 +95,9 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       paragraphes, notes d'essais, figures, versions et retours, mots écrits, demandes envoyées,
       notes du journal, semaine prochaine ; texte à copier, mail pré-rempli, copie gardée dans
       `bilans/AAAA-Sxx.md`
-- [ ] Tableau de bord de la thèse (avancement global)
+- [x] Tableau de bord (0.10.0) : prochaine action, avancement de la rédaction, plan de lecture mois
+      par mois avec la charge, campagnes, échéances à 3 mois ; formules du tableau de bord de
+      l'ancien classeur (0 écart sur 2 000 bibliothèques tirées au hasard)
 - [ ] Solidité : tests de bout en bout dans la CI, synchronisation à plusieurs appareils au hasard
 
 ## Questions en attente (posées le 28/11/2026)
