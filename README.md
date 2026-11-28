@@ -4,6 +4,9 @@ L'application de bureau de ma thèse : un seul logiciel Windows pour les figures
 le dépouillement 2S2P1D, les campagnes d'essais, la bibliographie et le planning,
 partagé entre deux PC par OneDrive.
 
+Pour le suivi au jour le jour (journal, semaine, captures), sur le PC comme sur le téléphone :
+le **[Carnet](carnet/README.md)**, application web installable, dans `carnet/`.
+
 - [Cahier des charges](docs/SPEC.md)
 - [Feuille de route](docs/ROADMAP.md)
 - [Questions ouvertes](docs/QUESTIONS.md)

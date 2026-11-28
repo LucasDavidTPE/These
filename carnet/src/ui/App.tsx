@@ -1,0 +1,162 @@
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { captures, conflicts, planning } from "../core/views";
+import { useWs } from "./context";
+import { Icon } from "./components/Icon";
+import { CaptureDialog } from "./components/CaptureDialog";
+import { SyncBadge } from "./components/SyncBadge";
+import { useRoute } from "./router";
+import { DayPage } from "./pages/DayPage";
+import { DeadlinesPage } from "./pages/DeadlinesPage";
+import { InboxPage } from "./pages/InboxPage";
+import { JournalPage } from "./pages/JournalPage";
+import { MorePage } from "./pages/MorePage";
+import { ProblemsPage } from "./pages/ProblemsPage";
+import { SearchPage } from "./pages/SearchPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { WeekPage } from "./pages/WeekPage";
+
+function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
+  return (
+    <a href={href} className={active ? "nav-lien actif" : "nav-lien"} aria-current={active ? "page" : undefined}>
+      <Icon name={icon} />
+      <span>{label}</span>
+      {count ? <span className="compteur">{count}</span> : null}
+    </a>
+  );
+}
+
+export function App({ capturing, setCapturing }: { capturing: boolean; setCapturing: (v: boolean) => void }) {
+  const ws = useWs();
+  const route = useRoute();
+  const inbox = captures(ws).length;
+  const issues = conflicts(ws).length + planning(ws).problems.length;
+  const p = route.page;
+  const [online, setOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    const on = () => setOnline(navigator.onLine);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", on);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", on);
+    };
+  }, []);
+
+  // Keyboard: « n » captures, « / » searches (outside text fields).
+  const onKey = useCallback(
+    (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+      if (e.key === "n") {
+        e.preventDefault();
+        setCapturing(true);
+      } else if (e.key === "/") {
+        e.preventDefault();
+        window.location.hash = "/recherche";
+      }
+    },
+    [setCapturing],
+  );
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onKey]);
+
+  let page: ReactNode;
+  switch (p) {
+    case "":
+      page = <DayPage />;
+      break;
+    case "jour":
+      page = <DayPage key={route.args[0]} day={route.args[0]} />;
+      break;
+    case "semaine":
+      page = <WeekPage key={`${route.args[0]}?${route.query.get("element")}`} start={route.args[0]} focus={route.query.get("element") ?? undefined} />;
+      break;
+    case "journal":
+      page = <JournalPage />;
+      break;
+    case "echeances":
+      page = <DeadlinesPage />;
+      break;
+    case "boite":
+      page = <InboxPage />;
+      break;
+    case "recherche":
+      page = <SearchPage initial={route.query.get("q") ?? ""} />;
+      break;
+    case "reglages":
+      page = <SettingsPage />;
+      break;
+    case "a-regler":
+      page = <ProblemsPage />;
+      break;
+    case "plus":
+      page = <MorePage />;
+      break;
+    default:
+      page = (
+        <div className="page">
+          <p>
+            Page introuvable. <a href="#/">Retour à aujourd'hui</a>
+          </p>
+        </div>
+      );
+  }
+
+  const today = p === "" || p === "jour";
+  return (
+    <div className="coquille">
+      <aside className="barre">
+        <div className="marque">
+          <img src="./icone.svg" alt="" width={28} height={28} />
+          <span>Carnet</span>
+        </div>
+        <button className="bouton principal capturer" onClick={() => setCapturing(true)} title="Raccourci : n">
+          <Icon name="plus" /> Capturer
+        </button>
+        <nav>
+          <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
+          <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
+          <NavLink href="#/echeances" icon="echeances" label="Échéances" active={p === "echeances"} />
+          <NavLink href="#/journal" icon="journal" label="Journal" active={p === "journal"} />
+          <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
+          <NavLink href="#/recherche" icon="recherche" label="Recherche" active={p === "recherche"} />
+        </nav>
+        <div className="barre-pied">
+          {issues ? <NavLink href="#/a-regler" icon="alerte" label="À régler" active={p === "a-regler"} count={issues} /> : null}
+          <NavLink href="#/reglages" icon="reglages" label="Réglages" active={p === "reglages"} />
+          <SyncBadge />
+        </div>
+      </aside>
+
+      <header className="haut">
+        <a href="#/" className="marque">
+          <img src="./icone.svg" alt="" width={24} height={24} />
+          <span>Carnet</span>
+        </a>
+        <span className="espace" />
+        <SyncBadge />
+        <a className="icone" href="#/recherche" aria-label="Rechercher">
+          <Icon name="recherche" />
+        </a>
+      </header>
+
+      {!online ? <div className="hors-ligne">Hors ligne : tout est enregistré sur l'appareil et partira au retour du réseau.</div> : null}
+      <main>{page}</main>
+
+      <nav className="bas" aria-label="Navigation">
+        <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
+        <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
+        <button className="capturer-rond" onClick={() => setCapturing(true)} aria-label="Capturer">
+          <Icon name="plus" size={26} />
+        </button>
+        <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
+        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={issues} />
+      </nav>
+
+      {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
+    </div>
+  );
+}

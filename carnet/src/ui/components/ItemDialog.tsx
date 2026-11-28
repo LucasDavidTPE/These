@@ -1,0 +1,162 @@
+import { useState } from "react";
+import { dayOf } from "../../core/dates";
+import { toIcs } from "../../core/ics";
+import { deletedPath, emptyItem, itemJson, itemPath, nextId, validate, type PlanningItem } from "../../core/planning";
+import { planning } from "../../core/views";
+import { downloadText } from "../../platform/download";
+import { useApp } from "../context";
+import { Dialog } from "./Dialog";
+
+type Kind = "periode" | "jalon" | "rdv";
+
+function kindOf(i: PlanningItem): Kind {
+  if (!i.fin) return "jalon";
+  if (i.heureDebut) return "rdv";
+  return "periode";
+}
+
+export function exportToOutlook(item: PlanningItem): void {
+  const ics = toIcs(
+    [{ uid: `${item.id}@carnet-these`, title: item.titre, start: item.debut, end: item.fin || item.debut, startTime: item.heureDebut, endTime: item.heureFin, description: item.notes }],
+    new Date(),
+  );
+  downloadText(`${item.titre.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || item.id}.ics`, "text/calendar", ics);
+}
+
+/** Create or edit a planning item (period, milestone or timed appointment). */
+export function ItemDialog({ item, day, onClose }: { item?: PlanningItem; day?: string; onClose: () => void }) {
+  const { ws } = useApp();
+  const [{ items, categories }] = useState(() => planning(ws));
+  const creating = !item;
+  const [v, setV] = useState<PlanningItem>(() => item ?? emptyItem("", day ?? dayOf(new Date()), { categorie: categories[0]?.id ?? "" }));
+  const [kind, setKind] = useState<Kind>(() => (item ? kindOf(item) : "periode"));
+  const [error, setError] = useState<string | null>(null);
+  const set = (m: Partial<PlanningItem>) => setV((x) => ({ ...x, ...m }));
+
+  const shaped = (): PlanningItem => {
+    if (kind === "jalon") return { ...v, fin: "", heureDebut: "", heureFin: "" };
+    if (kind === "rdv") return { ...v, fin: v.debut, heureDebut: v.heureDebut || "09:00", heureFin: v.heureFin || "10:00" };
+    return { ...v, fin: v.fin && v.fin >= v.debut ? v.fin : v.debut, heureDebut: "", heureFin: "" };
+  };
+
+  const save = async () => {
+    const out = shaped();
+    const id = out.id || nextId(items.map((i) => i.id));
+    const final = { ...out, id, titre: out.titre.trim() };
+    const msg = validate(final);
+    if (msg) {
+      setError(msg);
+      return;
+    }
+    await ws.write(itemPath(id), itemJson(final));
+    onClose();
+  };
+
+  const remove = async () => {
+    if (!item || !window.confirm(`Supprimer « ${item.titre} » ? (rangé dans planning/.supprimes, rien n'est effacé)`)) return;
+    await ws.move(itemPath(item.id), deletedPath(item.id));
+    onClose();
+  };
+
+  return (
+    <Dialog
+      title={creating ? "Nouvel élément" : "Élément du planning"}
+      onClose={onClose}
+      footer={
+        <>
+          {!creating ? (
+            <button className="bouton danger" onClick={() => void remove()}>
+              Supprimer
+            </button>
+          ) : null}
+          {!creating ? (
+            <button className="bouton" onClick={() => exportToOutlook(shaped())} title="Télécharger un fichier .ics qui s'ouvre dans Outlook ou le calendrier du téléphone">
+              Ajouter à Outlook
+            </button>
+          ) : null}
+          <span className="espace" />
+          <button className="bouton principal" onClick={() => void save()}>
+            Enregistrer
+          </button>
+        </>
+      }
+    >
+      <form
+        className="formulaire"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <label>
+          Titre
+          <input autoFocus value={v.titre} onChange={(e) => set({ titre: e.target.value })} placeholder="Comité de suivi, rendu d'article…" />
+        </label>
+        <div className="segments" role="radiogroup" aria-label="Type">
+          {(
+            [
+              ["periode", "Période"],
+              ["rdv", "Rendez-vous"],
+              ["jalon", "Échéance"],
+            ] as const
+          ).map(([k, label]) => (
+            <button type="button" key={k} role="radio" aria-checked={kind === k} className={kind === k ? "actif" : ""} onClick={() => setKind(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="ligne">
+          <label>
+            {kind === "periode" ? "Début" : "Date"}
+            <input type="date" value={v.debut} onChange={(e) => set({ debut: e.target.value })} required />
+          </label>
+          {kind === "periode" ? (
+            <label>
+              Fin
+              <input type="date" value={v.fin || v.debut} min={v.debut} onChange={(e) => set({ fin: e.target.value })} />
+            </label>
+          ) : null}
+          {kind === "rdv" ? (
+            <>
+              <label>
+                De
+                <input type="time" step={900} value={v.heureDebut || "09:00"} onChange={(e) => set({ heureDebut: e.target.value })} />
+              </label>
+              <label>
+                À
+                <input type="time" step={900} value={v.heureFin || "10:00"} onChange={(e) => set({ heureFin: e.target.value })} />
+              </label>
+            </>
+          ) : null}
+        </div>
+        <label>
+          Catégorie
+          <select value={v.categorie} onChange={(e) => set({ categorie: e.target.value })}>
+            <option value="">—</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+        {kind === "periode" ? (
+          <label>
+            Avancement : {v.avancement} %
+            <input type="range" min={0} max={100} step={5} value={v.avancement} onChange={(e) => set({ avancement: Number(e.target.value) })} />
+          </label>
+        ) : null}
+        <label>
+          Notes
+          <textarea rows={3} value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
+        </label>
+        <label className="case">
+          <input type="checkbox" checked={v.actif} onChange={(e) => set({ actif: e.target.checked })} />
+          Affiché (décoché : masqué partout, sans être supprimé)
+        </label>
+        {error ? <p className="erreur">{error}</p> : null}
+        <button type="submit" hidden />
+      </form>
+    </Dialog>
+  );
+}

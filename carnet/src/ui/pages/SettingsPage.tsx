@@ -1,0 +1,215 @@
+import { useEffect, useState } from "react";
+import { GitHubRemote, parseRepo } from "../../core/store/github";
+import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
+import { isConfigured, type Theme } from "../../platform/settings";
+import { useApp, useWs } from "../context";
+import { ImportPanel } from "../components/ImportPanel";
+import { SyncBadge } from "../components/SyncBadge";
+
+function Connection() {
+  const { settings, updateSettings, demo } = useApp();
+  const ws = useWs();
+  const [repo, setRepo] = useState(settings.owner ? `${settings.owner}/${settings.repo}` : "");
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const connected = isConfigured(settings);
+
+  if (demo) return <p>Mode démonstration : rien n'est envoyé, les données restent dans ce navigateur. Ouvre l'adresse sans « ?demo » pour ton vrai carnet.</p>;
+
+  const connect = async () => {
+    setError(null);
+    const r = parseRepo(repo);
+    if (!r) return setError("Écris le dépôt sous la forme « nom-github/nom-du-depot ».");
+    const t = token.trim() || settings.token;
+    if (!t) return setError("Colle le jeton créé sur GitHub.");
+    setBusy(true);
+    try {
+      const info = await new GitHubRemote({ ...r, branch: "", token: t }).info();
+      if (!info.isPrivate) throw new Error("Ce dépôt est public : tes notes seraient visibles par tout le monde. Rends-le privé (Settings → Danger Zone → Change visibility) ou crée un dépôt privé.");
+      if (!info.canPush) throw new Error("Ce jeton peut lire le dépôt mais pas y écrire : donne-lui « Contents : Read and write ».");
+      await updateSettings({ ...settings, ...r, branch: info.defaultBranch, token: t });
+      setToken("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {connected ? (
+        <p>
+          Relié à <strong>{`${settings.owner}/${settings.repo}`}</strong> (branche {settings.branch}). <SyncBadge long />
+        </p>
+      ) : (
+        <p>
+          Pour l'instant, tout reste <strong>sur cet appareil</strong> ({ws.pending()} fichier{ws.pending() > 1 ? "s" : ""}). Relie le carnet à un dépôt GitHub privé pour le
+          retrouver sur tes autres appareils : ce qui est déjà écrit ici y sera envoyé.
+        </p>
+      )}
+      {ws.state.kind === "error" ? <p className="erreur">{ws.state.message}</p> : null}
+
+      <details className="guide" open={!connected}>
+        <summary>Comment faire (une fois, environ 3 minutes)</summary>
+        <ol>
+          <li>
+            Sur <strong>github.com</strong> : bouton <em>New repository</em>, nom par exemple <code>these-carnet</code>, cocher <strong>Private</strong>, puis{" "}
+            <em>Create repository</em>.
+          </li>
+          <li>
+            Créer un <strong>jeton</strong> : ta photo en haut à droite → <em>Settings</em> → <em>Developer settings</em> → <em>Personal access tokens</em> →{" "}
+            <em>Fine-grained tokens</em> → <em>Generate new token</em>.
+            <ul>
+              <li>Nom : « Carnet – PC bureau » (un jeton par appareil : si tu perds ton téléphone, tu révoques le sien seulement) ;</li>
+              <li>Expiration : la plus longue proposée ;</li>
+              <li>
+                <em>Repository access</em> : <em>Only select repositories</em> → le dépôt du carnet, et lui seul ;
+              </li>
+              <li>
+                <em>Permissions</em> → <em>Repository permissions</em> → <strong>Contents : Read and write</strong> (rien d'autre) ;
+              </li>
+              <li>
+                <em>Generate token</em>, puis copier le jeton (il commence par <code>github_pat_</code>).
+              </li>
+            </ul>
+          </li>
+          <li>Ici : écrire le dépôt, coller le jeton, « Relier ». Le jeton reste sur cet appareil et n'est envoyé qu'à GitHub.</li>
+        </ol>
+      </details>
+
+      <form
+        className="formulaire"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void connect();
+        }}
+      >
+        <label>
+          Dépôt
+          <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="nom-github/these-carnet" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+        </label>
+        <label>
+          Jeton
+          <input
+            type="password"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            placeholder={connected ? "(inchangé)" : "github_pat_…"}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+          />
+        </label>
+        {error ? <p className="erreur">{error}</p> : null}
+        <div className="actions">
+          <button className="bouton principal" type="submit" disabled={busy}>
+            {busy ? "Vérification…" : connected ? "Mettre à jour" : "Relier"}
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+function Install() {
+  const [, force] = useState(0);
+  useEffect(() => onInstallChange(() => force((n) => n + 1)), []);
+  if (isStandalone()) return <p>Le carnet est installé comme une application sur cet appareil.</p>;
+  return (
+    <>
+      {canPromptInstall() ? (
+        <p>
+          <button className="bouton principal" onClick={() => void promptInstall()}>
+            Installer le carnet sur cet appareil
+          </button>
+        </p>
+      ) : null}
+      <ul className="petit">
+        <li>
+          <strong>PC (Edge ou Chrome)</strong> : menu ⋯ → <em>Applications</em> → <em>Installer cette application</em>. Le carnet a alors sa fenêtre et son icône
+          dans le menu Démarrer.
+        </li>
+        <li>
+          <strong>iPhone / iPad (Safari)</strong> : bouton Partager → <em>Sur l'écran d'accueil</em>.
+        </li>
+        <li>
+          <strong>Android (Chrome)</strong> : menu ⋮ → <em>Installer l'application</em>.
+        </li>
+      </ul>
+    </>
+  );
+}
+
+export function SettingsPage() {
+  const { settings, updateSettings, ws, demo } = useApp();
+  const [device, setDevice] = useState(settings.device);
+
+  const disconnect = async () => {
+    const erase = window.confirm(
+      "Délier cet appareil du dépôt ?\n\nOK : délier ET effacer les données de cet appareil (elles restent dans le dépôt).\nAnnuler : ne rien faire.",
+    );
+    if (!erase) return;
+    await ws.reset();
+    await updateSettings({ ...settings, owner: "", repo: "", branch: "", token: "" });
+  };
+
+  return (
+    <div className="page">
+      <header className="page-tete">
+        <div className="page-titre">
+          <h1>Réglages</h1>
+          <p className="discret">Propres à cet appareil</p>
+        </div>
+      </header>
+
+      <section className="carte">
+        <h2>Dépôt de données</h2>
+        <Connection />
+      </section>
+
+      <section className="carte">
+        <h2>Cet appareil</h2>
+        <div className="formulaire">
+          <label>
+            Nom (dans l'historique des modifications)
+            <input value={device} onChange={(e) => setDevice(e.target.value)} onBlur={() => void updateSettings({ ...settings, device: device.trim() || settings.device })} />
+          </label>
+          <label>
+            Thème
+            <select value={settings.theme} onChange={(e) => void updateSettings({ ...settings, theme: e.target.value as Theme })}>
+              <option value="auto">Comme le système</option>
+              <option value="clair">Clair</option>
+              <option value="sombre">Sombre</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="carte">
+        <h2>Installer l'application</h2>
+        <Install />
+      </section>
+
+      {!demo ? (
+        <section className="carte">
+          <h2>Reprendre les données de l'ancienne appli</h2>
+          <ImportPanel />
+        </section>
+      ) : null}
+
+      {isConfigured(settings) ? (
+        <section className="carte">
+          <h2>Délier cet appareil</h2>
+          <p className="discret">Par exemple avant de prêter ou de changer d'appareil. Tes données restent dans le dépôt.</p>
+          <button className="bouton danger" onClick={() => void disconnect()}>
+            Délier et effacer les données de cet appareil
+          </button>
+        </section>
+      ) : null}
+
+      <p className="discret petit">Carnet {__APP_VERSION__}</p>
+    </div>
+  );
+}

@@ -1,0 +1,106 @@
+# Carnet — cahier des charges
+
+Version 0.1 — 28/11/2026. Décisions prises avec Lucas le 28/11/2026.
+
+## 1. Objectif
+
+L'appli Windows « Thèse » faisait beaucoup, mais seulement sur le PC où elle était installée. Le
+Carnet garde le **strict minimum pour travailler au jour le jour** et marche **partout** : les deux
+PC, le téléphone, la tablette, en ligne comme hors connexion. Il sert à répondre vite à trois
+questions : *qu'est-ce que je fais aujourd'hui ? où j'en suis ? où est ce truc ?*
+
+## 2. Décisions
+
+| Sujet | Décision |
+|---|---|
+| Forme | Application web installable (PWA) : une adresse, « Installer » dans Edge sur le PC, « Sur l'écran d'accueil » sur le téléphone. Pas d'installeur, mises à jour automatiques. |
+| Données légères | Dépôt GitHub **privé** (refusé s'il est public), fichiers texte, un par objet, historique de chaque modification. |
+| Formats | Ceux de l'ancienne appli (journal `journal/AAAA-MM-JJ.md`, planning `planning/PH-0001.json`, bibliothèque `bibliotheque/references/BIB-001.json`…) : ses données se reprennent telles quelles, l'ancienne appli peut encore les lire. |
+| Gros fichiers | PDF, Word, données brutes, images : dans un dossier synchronisé (kDrive avec l'offre étudiante Infomaniak, ou OneDrive), **jamais** dans le dépôt. Sur le PC, le Carnet y accède directement (accès au dossier donné une fois) — à partir de la phase C2. |
+| Agenda | Outlook reste l'agenda. Niveau 1 (fait) : « Ajouter à Outlook » (.ics) sur un élément. Niveau 2 (C5) : afficher le calendrier Outlook publié. Niveau 3 (synchro dans les deux sens) : seulement si l'école autorise l'accès d'une appli au calendrier. |
+| Gardé | Journal, Planning (semaine, échéances), Bibliothèque, Manuscrits **avec la fusion Word**, Campagnes refaites autour des scripts Python (graphes SVG). |
+| Retiré du Carnet | Figures / atelier COMSOL, Traitement 2S2P1D, ChaussSpec, Numériseur, Présentations, Gantt : outils ponctuels, ils restent dans l'ancienne appli. |
+| Réseau | Seulement `api.github.com`, une fois le dépôt relié par l'utilisateur. Politique CSP du site : aucune autre destination possible. |
+
+## 3. Architecture
+
+```
+carnet/
+├─ src/core/          TypeScript pur, testé sous Node
+│  ├─ store/          fichiers, cache local, dépôt distant (GitHub), synchronisation
+│  ├─ journal.ts      notes du jour et tâches
+│  ├─ planning.ts     éléments du planning, échéances
+│  ├─ inbox.ts        captures rapides
+│  ├─ views.ts        ce que montrent les pages, calculé depuis les fichiers
+│  ├─ search.ts       recherche globale
+│  ├─ ics.ts          export vers Outlook
+│  ├─ importer.ts     reprise de l'espace de l'ancienne appli
+│  └─ markdown.ts     petit Markdown, sans HTML injecté
+├─ src/platform/      navigateur : IndexedDB, réglages de l'appareil, PWA, téléchargement
+├─ src/ui/            React : coquille, pages, composants
+└─ public/            icônes, manifeste, service worker (cache hors ligne de l'appli)
+```
+
+### 3.1 Stockage et synchronisation (`src/core/store`)
+
+- **Tout vit dans le cache local** (IndexedDB) : l'appli marche entièrement hors connexion ; le dépôt
+  n'est qu'un point de rencontre entre appareils.
+- Chaque fichier garde le SHA git de sa version distante à la dernière synchro (`base`) et un drapeau
+  « modifié ici » (`dirty`).
+- **Synchronisation = récupérer puis envoyer.** Récupérer coûte une requête quand rien n'a changé
+  (la tête de la branche) ; sinon seuls les fichiers modifiés sont téléchargés (comparaison des SHA).
+  Envoyer : toutes les modifications en attente en **un seul commit** (API Git Data), par paquets de
+  300 fichiers au plus. Si un autre appareil a envoyé entre-temps, on récupère et on recommence.
+- **Conflit** (même fichier modifié sur deux appareils) : la version de cet appareil est gardée,
+  l'autre est rangée dans `.conflits/<date>/<chemin>` et signalée dans « À régler ». Rien n'est perdu.
+  Une modification l'emporte sur une suppression.
+- Déclencheurs : 2,5 s après une modification, au retour sur l'appli, au retour du réseau, toutes
+  les 2 minutes.
+- Un dépôt vide est initialisé (`.carnet.json`). Relier l'appareil à un autre dépôt renvoie tout.
+- Réglages de l'appareil (dépôt, jeton, nom de l'appareil, thème) : `localStorage`, jamais envoyés.
+  Un jeton *fine-grained* par appareil, limité au dépôt du carnet, permission « Contents » seule.
+
+### 3.2 Formats
+
+| Chemin | Contenu |
+|---|---|
+| `journal/2026-11-28.md` | `# samedi 28 novembre 2026`, `## À faire` (tâches `- [ ]`), `## Notes` |
+| `planning/PH-0001.json` | élément : titre, catégorie, début, fin (vide = échéance), heures, avancement, notes, actif |
+| `planning/categories.json` | catégories (sinon les catégories par défaut) |
+| `planning/.supprimes/` | éléments supprimés (jamais effacés) |
+| `boite/2026-11-28-143005.md` | une capture |
+| `.conflits/<date>/<chemin>` | autre version d'un fichier modifié sur deux appareils |
+| `.carnet.json` | marque du dépôt |
+
+## 4. Pages (phase C1)
+
+- **Aujourd'hui** : tâches du jour (cocher, modifier, supprimer, ajouter), éléments du planning du
+  jour, échéances des 30 prochains jours, notes (Markdown), captures à trier. La note du jour est
+  créée à la première modification et reprend les tâches non faites de la dernière note ; la note
+  précédente n'est pas modifiée. Navigation jour par jour.
+- **Semaine** : sept jours ; périodes et échéances en haut de chaque jour, rendez-vous ensuite ;
+  créer, modifier, supprimer ; « Ajouter à Outlook ».
+- **Échéances** : échéances et fins de périodes des douze prochains mois ; tout le planning en liste.
+- **Journal** : les jours notés, avec tâches ouvertes et début des notes.
+- **Capturer** (bouton +, touche `n`) et **Boîte** : noter en quelques secondes (taper ou dicter),
+  trier ensuite en tâche du jour ou en note du jour.
+- **Recherche** (touche `/`) : journal, planning, captures ; sans accents ni majuscules.
+- **Réglages** : relier le dépôt (guide pas à pas), nom de l'appareil, thème, installer l'appli,
+  reprendre les données de l'ancienne appli, délier l'appareil.
+- **À régler** : conflits (comparer, supprimer la copie), fichiers illisibles.
+- **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
+
+## 5. Reprise de l'ancienne appli
+
+« Réglages → Reprendre les données » : choisir le dossier `Espace` (dans OneDrive). Sont copiés les
+fichiers `.md`, `.json`, `.txt`, `.toml` de moins de 1 Mo des dossiers `journal`, `planning`,
+`bibliotheque`, `manuscrits`, `campagnes`, `etudes`, `cartes` et `espace.json`, sauf les dossiers
+cachés et `pdf`, `apercus`, `images`, `sorties`, `donnees`, `figures`. L'ancien dossier n'est pas
+modifié. Relançable : les fichiers identiques sont ignorés, les fichiers différents ne sont
+remplacés que sur demande.
+
+## 6. Publication
+
+Site statique construit par GitHub Actions (`.github/workflows/carnet.yml`) et publié sur la branche
+`gh-pages` du dépôt public `LucasDavidTPE/These-versions` (le code reste dans le dépôt privé ; le
+site ne contient aucune donnée). Adresse : `https://lucasdavidtpe.github.io/These-versions/`.

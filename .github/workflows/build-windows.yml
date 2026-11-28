@@ -8,6 +8,8 @@ on:
   push:
     branches: ["**"]
     tags: ["v*"]
+    # Le Carnet (carnet/) a son propre workflow : pas d'installeur Windows pour lui.
+    paths-ignore: ["carnet/**", ".github/workflows/carnet.yml"]
   # « Run workflow » dans l'onglet Actions, case « publier » cochée : publie la version
   # écrite dans l'application (npm run version -- x.y.z) comme mise à jour.
   workflow_dispatch:
