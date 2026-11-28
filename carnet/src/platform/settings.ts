@@ -13,6 +13,8 @@ export interface Settings {
   theme: Theme;
   /** Folder of the data repository cloned on this PC (VS Code links to scripts); empty elsewhere. */
   repoFolder: string;
+  /** Outlook account for « Ajouter à Outlook »: school (Microsoft 365) or personal (outlook.com). */
+  outlook: "ecole" | "perso";
 }
 
 const KEY = "carnet.reglages";
@@ -24,7 +26,7 @@ function guessDevice(): string {
   return "PC";
 }
 
-export const DEFAULT_SETTINGS: Settings = { owner: "", repo: "", branch: "", token: "", device: guessDevice(), theme: "auto", repoFolder: "" };
+export const DEFAULT_SETTINGS: Settings = { owner: "", repo: "", branch: "", token: "", device: guessDevice(), theme: "auto", repoFolder: "", outlook: "ecole" };
 
 export function loadSettings(): Settings {
   try {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dayOf } from "../../core/dates";
-import { toIcs } from "../../core/ics";
+import { outlookComposeLink, toIcs, type CalendarEvent } from "../../core/ics";
 import { deletedPath, emptyItem, itemJson, itemPath, nextId, validate, type PlanningItem } from "../../core/planning";
 import { planning } from "../../core/views";
 import { downloadText } from "../../platform/download";
@@ -15,17 +15,24 @@ function kindOf(i: PlanningItem): Kind {
   return "periode";
 }
 
-export function exportToOutlook(item: PlanningItem): void {
-  const ics = toIcs(
-    [{ uid: `${item.id}@carnet-these`, title: item.titre, start: item.debut, end: item.fin || item.debut, startTime: item.heureDebut, endTime: item.heureFin, description: item.notes }],
-    new Date(),
-  );
-  downloadText(`${item.titre.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || item.id}.ics`, "text/calendar", ics);
+const asEvent = (item: PlanningItem): CalendarEvent => ({
+  uid: `${item.id}@carnet-these`,
+  title: item.titre,
+  start: item.debut,
+  end: item.fin || item.debut,
+  startTime: item.heureDebut,
+  endTime: item.heureFin,
+  description: item.notes,
+});
+
+/** .ics file, for a calendar other than Outlook on the web. */
+export function exportIcs(item: PlanningItem): void {
+  downloadText(`${item.titre.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || item.id}.ics`, "text/calendar", toIcs([asEvent(item)], new Date()));
 }
 
 /** Create or edit a planning item (period, milestone or timed appointment). */
 export function ItemDialog({ item, day, onClose }: { item?: PlanningItem; day?: string; onClose: () => void }) {
-  const { ws } = useApp();
+  const { ws, settings } = useApp();
   const [{ items, categories }] = useState(() => planning(ws));
   const creating = !item;
   const [v, setV] = useState<PlanningItem>(() => item ?? emptyItem("", day ?? dayOf(new Date()), { categorie: categories[0]?.id ?? "" }));
@@ -70,8 +77,19 @@ export function ItemDialog({ item, day, onClose }: { item?: PlanningItem; day?: 
             </button>
           ) : null}
           {!creating ? (
-            <button className="bouton" onClick={() => exportToOutlook(shaped())} title="Télécharger un fichier .ics qui s'ouvre dans Outlook ou le calendrier du téléphone">
+            <a
+              className="bouton"
+              href={outlookComposeLink(asEvent(shaped()), settings.outlook)}
+              target="_blank"
+              rel="noreferrer noopener"
+              title="Ouvre Outlook sur un nouvel évènement déjà rempli : il ne reste qu'à l'enregistrer"
+            >
               Ajouter à Outlook
+            </a>
+          ) : null}
+          {!creating ? (
+            <button className="bouton discret petit" onClick={() => exportIcs(shaped())} title="Fichier .ics, pour un autre calendrier">
+              .ics
             </button>
           ) : null}
           <span className="espace" />

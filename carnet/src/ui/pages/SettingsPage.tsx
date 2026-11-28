@@ -302,6 +302,13 @@ export function SettingsPage() {
             <input value={device} onChange={(e) => setDevice(e.target.value)} onBlur={() => void updateSettings({ ...settings, device: device.trim() || settings.device })} />
           </label>
           <label>
+            Compte Outlook (« Ajouter à Outlook »)
+            <select value={settings.outlook} onChange={(e) => void updateSettings({ ...settings, outlook: e.target.value as "ecole" | "perso" })}>
+              <option value="ecole">École / travail (Microsoft 365)</option>
+              <option value="perso">Personnel (outlook.com)</option>
+            </select>
+          </label>
+          <label>
             Thème
             <select value={settings.theme} onChange={(e) => void updateSettings({ ...settings, theme: e.target.value as Theme })}>
               <option value="auto">Comme le système</option>

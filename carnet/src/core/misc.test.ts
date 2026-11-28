@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayTitle, isoWeek, mondayOf, relativeDay, shiftDay, weekOf } from "./dates";
 import { captureMoment, capturePath, captureTitle } from "./inbox";
-import { toIcs } from "./ics";
+import { outlookComposeLink, toIcs } from "./ics";
 import { countByRoot, planImport, relativeToWorkspace, skipReason } from "./importer";
 import { inline, parseMarkdown } from "./markdown";
 import { search } from "./search";
@@ -148,5 +148,19 @@ describe("importer", () => {
       ["journal", 2],
       ["planning", 1],
     ]);
+  });
+});
+
+describe("outlook link", () => {
+  it("opens a filled-in event in Outlook on the web", () => {
+    const u = new URL(outlookComposeLink({ uid: "x", title: "Comité de suivi", start: "2026-12-03", end: "2026-12-03", startTime: "14:00", endTime: "16:00", description: "Salle B12" }));
+    expect(u.origin).toBe("https://outlook.office.com");
+    expect(u.searchParams.get("subject")).toBe("Comité de suivi");
+    expect(u.searchParams.get("startdt")).toBe(new Date(2026, 11, 3, 14, 0).toISOString().replace(/\.\d{3}Z$/, "Z"));
+    expect(u.searchParams.get("allday")).toBe("false");
+    expect(u.searchParams.get("body")).toBe("Salle B12");
+    const all = new URL(outlookComposeLink({ uid: "y", title: "Congrès", start: "2026-12-01", end: "2026-12-03" }, "perso"));
+    expect(all.origin).toBe("https://outlook.live.com");
+    expect([all.searchParams.get("startdt"), all.searchParams.get("enddt"), all.searchParams.get("allday")]).toEqual(["2026-12-01", "2026-12-04", "true"]);
   });
 });

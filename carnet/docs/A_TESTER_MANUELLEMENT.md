@@ -36,8 +36,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 ## Planning et Outlook
 - [ ] Créer une période, un rendez-vous, une échéance ; les retrouver dans Semaine, Aujourd'hui,
       Échéances ; modifier ; supprimer (le fichier va dans `planning/.supprimes/`).
-- [ ] « Ajouter à Outlook » sur le PC : Outlook propose l'évènement, à la bonne heure.
-- [ ] « Ajouter à Outlook » sur le téléphone : le calendrier propose d'ajouter l'évènement.
+- [ ] « Ajouter à Outlook » sur le PC : Outlook sur le web s'ouvre sur l'évènement déjà rempli, à la
+      bonne heure ; un clic sur Enregistrer suffit (compte école ou personnel : Réglages).
+- [ ] Même chose sur le téléphone (navigateur ou appli Outlook) ; « .ics » reste possible pour un
+      autre calendrier.
 
 ## Bibliothèque
 - [ ] Après l'import : Lectures montre tes références, l'étagère « À lire » dans le même ordre que

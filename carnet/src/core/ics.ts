@@ -63,3 +63,30 @@ export function toIcs(events: readonly CalendarEvent[], now: Date): string {
   lines.push("END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";
 }
+
+export type OutlookAccount = "ecole" | "perso";
+
+/**
+ * Link that opens a new event in Outlook on the web, already filled in: one click on « Save »,
+ * no file to download and import. « ecole » = Microsoft 365 (school account), « perso » =
+ * outlook.com. Times are sent in UTC so Outlook shows them in the user's own time zone.
+ */
+export function outlookComposeLink(e: CalendarEvent, account: OutlookAccount = "ecole"): string {
+  const host = account === "perso" ? "https://outlook.live.com" : "https://outlook.office.com";
+  const allDay = !(e.startTime && e.endTime);
+  const utc = (day: string, time: string) => {
+    const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+    const [h, min] = time.split(":").map(Number) as [number, number];
+    return new Date(y, m - 1, d, h, min).toISOString().replace(/\.\d{3}Z$/, "Z");
+  };
+  const q = new URLSearchParams({
+    path: "/calendar/action/compose",
+    rru: "addevent",
+    subject: e.title,
+    startdt: allDay ? e.start : utc(e.start, e.startTime!),
+    enddt: allDay ? shiftDay(e.end || e.start, 1) : utc(e.start, e.endTime!),
+    allday: allDay ? "true" : "false",
+  });
+  if (e.description?.trim()) q.set("body", e.description.trim());
+  return `${host}/calendar/0/action/compose?${q.toString()}`;
+}
