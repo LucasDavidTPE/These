@@ -1,11 +1,11 @@
 """Carnet : l'outil Python des scripts de la thèse (un seul fichier, sans dépendance).
 
 Dans un script rangé dans le dépôt du Carnet (par exemple
-``campagnes/tsrst-lucas/scripts/sigma_T.py``) ::
+``campagnes/ma-campagne/scripts/sigma_T.py``) ::
 
     import carnet
 
-    chemin = carnet.donnees("essais:tsrst-lucas/E3/E3.steps.tracking.csv")
+    chemin = carnet.donnees("essais:ma-campagne/E3/E3.steps.tracking.csv")
     # ... lire, calculer, tracer avec matplotlib ...
     carnet.figure(fig, "sigma-T", titre="σ(T), essais 3 et 4")
     carnet.envoyer()   # les figures partent vers le Carnet (git add, commit, push)
@@ -19,7 +19,7 @@ Les données brutes restent où elles sont (clé USB, disque) : une « racine »
 À faire une fois sur chaque PC ::
 
     python carnet.py racine essais "E:\\"
-    python carnet.py racine recherche "C:\\Users\\DAVID\\Desktop\\Recherche"
+    python carnet.py racine recherche "C:\\Users\\moi\\Recherche"
     python carnet.py racines          # voir les racines de ce PC
     python carnet.py verifier         # dépôt trouvé ? racines présentes ?
 """
@@ -156,7 +156,7 @@ def _campagne_du_script(script: Path, racine: Path) -> str | None:
 def figure(fig, nom: str, titre: str = "", campagne: str | None = None, png: bool = False) -> Path:
     """Enregistre une figure matplotlib (ou tout objet qui a ``savefig``) en SVG, pour le Carnet.
 
-    ``campagne`` : le dossier de la campagne (``tsrst-lucas``) ; par défaut, celle du script.
+    ``campagne`` : le dossier de la campagne (``ma-campagne``) ; par défaut, celle du script.
     ``png`` : enregistre aussi un PNG (pour une présentation).
     """
     script = _fichier_appelant()

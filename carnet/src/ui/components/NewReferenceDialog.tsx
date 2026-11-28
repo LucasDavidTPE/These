@@ -60,7 +60,7 @@ export function NewReferenceDialog({ onClose }: { onClose: () => void }) {
         </label>
         <label>
           Auteurs (« Nom, P.; Nom, P. »)
-          <input value={v.auteurs} onChange={(e) => set({ auteurs: e.target.value })} placeholder="Olard, F.; Di Benedetto, H." />
+          <input value={v.auteurs} onChange={(e) => set({ auteurs: e.target.value })} placeholder="Martin, A.; Bernard, C." />
         </label>
         <div className="ligne">
           <label>

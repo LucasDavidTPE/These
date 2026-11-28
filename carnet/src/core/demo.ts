@@ -20,22 +20,23 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   });
 
   const items: PlanningItem[] = [
-    emptyItem("PH-0001", w(0), { titre: "Campagne TSRST — série 2", categorie: "essais", fin: w(11), avancement: 40, notes: "Éprouvettes E5 à E10, enceinte climatique du LGCB." }),
-    emptyItem("PH-0002", w(2), { titre: "Point avec le directeur", categorie: "reunion", heureDebut: "10:00", heureFin: "11:00", notes: "Apporter les courbes σ(T) des essais 3 et 4." }),
-    emptyItem("PH-0003", w(3), { titre: "Lecture : Di Benedetto et al. (2004)", categorie: "biblio", heureDebut: "14:00", heureFin: "15:30" }),
+    emptyItem("PH-0001", w(0), { titre: "Campagne d'essais — série A", categorie: "essais", fin: w(11), avancement: 40, notes: "Éprouvettes E5 à E10, enceinte climatique du laboratoire." }),
+    emptyItem("PH-0002", w(2), { titre: "Point avec le directeur", categorie: "reunion", heureDebut: "10:00", heureFin: "11:00", notes: "Apporter les courbes des essais 3 et 4." }),
+    emptyItem("PH-0003", w(3), { titre: "Lecture : Martin et al. (2019)", categorie: "biblio", heureDebut: "14:00", heureFin: "15:30" }),
     emptyItem("PH-0004", w(9), { titre: "Rendu du résumé de congrès", categorie: "congres", fin: "" }),
     emptyItem("PH-0005", w(4), { titre: "Séminaire doctorants", categorie: "formation", heureDebut: "13:30", heureFin: "15:00" }),
     emptyItem("PH-0006", w(0), { titre: "Rédaction chapitre 2", categorie: "redaction", fin: w(25), avancement: 15 }),
   ];
 
+  // Fictional references (the demo is public: nothing of a real thesis).
   const refs: [string, Record<string, unknown>][] = [
-    ["BIB-001", { cle: "Olard2003", titre: "General 2S2P1D model and relation between the linear viscoelastic behaviours of bituminous binders and mixes", auteurs: "Olard, F.; Di Benedetto, H.", annee: 2003, support: "Road Materials and Pavement Design", doi: "10.1080/14680629.2003.9689948", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-6), verification: "Vérifié" }],
-    ["BIB-002", { cle: "DiBenedetto2004", titre: "Linear viscoelastic behaviour of bituminous materials: from binders to mixes", auteurs: "Di Benedetto, H.; Olard, F.; Sauzéat, C.; Delaporte, B.", annee: 2004, support: "Road Materials and Pavement Design", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
-    ["BIB-003", { cle: "Pham2015", titre: "Thermal stress restrained specimen test and complex modulus of bituminous mixtures", auteurs: "Pham, N. H.; Sauzéat, C.; Di Benedetto, H.", annee: 2015, support: "Construction and Building Materials", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
-    ["BIB-004", { cle: "White2018", titre: "Airfield pavement design: a review of current practice", auteurs: "White, G.", annee: 2018, support: "International Journal of Pavement Engineering", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
+    ["BIB-001", { cle: "Bernard2017", titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-6), verification: "Vérifié" }],
+    ["BIB-002", { cle: "Martin2019", titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
+    ["BIB-003", { cle: "Dubois2021", titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
+    ["BIB-004", { cle: "Garcia2018", titre: "Design methods in practice: a survey", auteurs: "Garcia, E.", annee: 2018, support: "International Journal of Engineering Practice", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
   ];
 
-  // A figure as carnet.figure would leave it: σ(T) of two TSRST tests.
+  // A figure as carnet.figure would leave it: σ(T) of two tests.
   const curve = (k: number) =>
     Array.from({ length: 41 }, (_, i) => {
       const T = 10 - i;
@@ -52,11 +53,11 @@ export function demoFiles(today: string): { path: string; content: string }[] {
 <text x="330" y="40" fill="#1f77b4">E3</text><text x="330" y="58" fill="#ff7f0e">E4</text>
 </svg>
 `;
-  const camp = { titre: "TSRST série 2", type: "tsrst", statut: "en cours", materiau: "BBSG 0/10, 35/50", donnees: "essais:tsrst-serie-2", notes: "", prevu: { debut: "", fin: "" } };
+  const camp = { titre: "Série A", type: "autre", statut: "en cours", materiau: "Matériau A", donnees: "essais:serie-a", notes: "", prevu: { debut: "", fin: "" } };
   const essai = (debut: string, fin: string, etat: string) => JSON.stringify({ eprouvette: "", debut, fin, etat, validite: "valide" }, null, 2) + "\n";
 
   // A thesis plan as in the old app, with the summary of a past analysis (visible on the phone).
-  let these = ajouterParties(manuscritVide("Thèse — chaussées aéronautiques"), [
+  let these = ajouterParties(manuscritVide("Thèse (démonstration)"), [
     { fichier: "00_Document_maitre.docx", source: "espace:manuscrits/these/parties/00_Document_maitre.docx" },
     { fichier: "01_Chapitre1_Etat_de_l_art.docx", source: "espace:manuscrits/these/parties/01_Chapitre1_Etat_de_l_art.docx" },
     { fichier: "02_Chapitre2_Cadre_theorique.docx", source: "espace:manuscrits/these/parties/02_Chapitre2_Cadre_theorique.docx" },
@@ -69,8 +70,8 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   const etat = {
     date: `${d(-1)}T18:05:00+01:00`, poste: "PC-BUREAU",
     parties: {
-      "chapitre1-etat-de-l-art": stats("État de l'art", 4870, 3, 1, ["État de l'art", "Chaussées aéronautiques", "Comportement des enrobés à basse température", "Modèles viscoélastiques"]),
-      "chapitre2-cadre-theorique": stats("Cadre théorique", 1210, 5, 0, ["Cadre théorique", "Viscoélasticité linéaire"]),
+      "chapitre1-etat-de-l-art": stats("État de l'art", 4870, 3, 1, ["État de l'art", "Contexte", "Comportement à basse température", "Modèles"]),
+      "chapitre2-cadre-theorique": stats("Cadre théorique", 1210, 5, 0, ["Cadre théorique", "Hypothèses"]),
     },
     erreurs: {},
   };
@@ -79,10 +80,10 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   const ics = (day: string) => day.replace(/-/g, "");
   const outlook = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:Microsoft Exchange Server 2010",
-    "BEGIN:VEVENT", "UID:demo-labo", "SUMMARY:Réunion d'équipe LGCB", "LOCATION:Salle B12",
+    "BEGIN:VEVENT", "UID:demo-labo", "SUMMARY:Réunion d'équipe", "LOCATION:Salle B12",
     `DTSTART;TZID=Romance Standard Time:${ics(w(0))}T093000`, `DTEND;TZID=Romance Standard Time:${ics(w(0))}T103000`,
     "RRULE:FREQ=WEEKLY;BYDAY=MO", "END:VEVENT",
-    "BEGIN:VEVENT", "UID:demo-cours", "SUMMARY:TD Mécanique des chaussées",
+    "BEGIN:VEVENT", "UID:demo-cours", "SUMMARY:TD de mécanique",
     `DTSTART;TZID=Romance Standard Time:${ics(today)}T140000`, `DTEND;TZID=Romance Standard Time:${ics(today)}T160000`, "END:VEVENT",
     "END:VCALENDAR", "",
   ].join("\r\n");
@@ -92,17 +93,17 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     { path: planPath("these"), content: ecrireManuscrit(these) },
     { path: statePath("these"), content: stateJson(etat) },
     { path: `${versionsDir("these", "chapitre1-etat-de-l-art")}/${d(-8)}_1015_envoyee-au-directeur.json`, content: versionRecord({ date: `${d(-8)}T10:15:00+01:00`, poste: "PC-BUREAU", note: "Envoyée au directeur", taille: 48211, empreinte: "1a2b3c4d" }) },
-    { path: campaignPath("tsrst-serie-2"), content: patchCampaign(null, camp) },
-    { path: "campagnes/tsrst-serie-2/essais/E3/essai.json", content: essai(`${d(-3)} 08:30:00`, `${d(-3)} 15:10:00`, "rupture à −24,1 °C") },
-    { path: "campagnes/tsrst-serie-2/essais/E4/essai.json", content: essai(`${d(-2)} 08:45:00`, `${d(-2)} 15:40:00`, "rupture à −23,6 °C") },
-    { path: `campagnes/tsrst-serie-2/notes/${d(-3)}_capteur-de-temperature.md`, content: noteContent("Capteur de température", "Le thermocouple de surface s'est décollé à −15 °C ; recollé avant E4.") },
-    { path: "campagnes/tsrst-serie-2/scripts/sigma_t.py", content: scriptTemplate(camp, "σ(T) des essais 3 et 4") },
-    { path: "campagnes/tsrst-serie-2/figures/sigma-t.svg", content: svg },
+    { path: campaignPath("serie-a"), content: patchCampaign(null, camp) },
+    { path: "campagnes/serie-a/essais/E3/essai.json", content: essai(`${d(-3)} 08:30:00`, `${d(-3)} 15:10:00`, "rupture à −24,1 °C") },
+    { path: "campagnes/serie-a/essais/E4/essai.json", content: essai(`${d(-2)} 08:45:00`, `${d(-2)} 15:40:00`, "rupture à −23,6 °C") },
+    { path: `campagnes/serie-a/notes/${d(-3)}_capteur-de-temperature.md`, content: noteContent("Capteur de température", "Le thermocouple de surface s'est décollé à −15 °C ; recollé avant E4.") },
+    { path: "campagnes/serie-a/scripts/sigma_t.py", content: scriptTemplate(camp, "σ(T) des essais 3 et 4") },
+    { path: "campagnes/serie-a/figures/sigma-t.svg", content: svg },
     {
-      path: "campagnes/tsrst-serie-2/figures/sigma-t.json",
+      path: "campagnes/serie-a/figures/sigma-t.json",
       content:
         JSON.stringify(
-          { titre: "σ(T), essais 3 et 4", script: "campagnes/tsrst-serie-2/scripts/sigma_t.py", ligne: 21, date: `${d(-2)}T17:12:40`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:tsrst-serie-2/E3/E3.steps.tracking.csv", "essais:tsrst-serie-2/E4/E4.steps.tracking.csv"], commande: "python campagnes/tsrst-serie-2/scripts/sigma_t.py" },
+          { titre: "σ(T), essais 3 et 4", script: "campagnes/serie-a/scripts/sigma_t.py", ligne: 21, date: `${d(-2)}T17:12:40`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"], commande: "python campagnes/serie-a/scripts/sigma_t.py" },
           null,
           2,
         ) + "\n",
@@ -110,12 +111,12 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     ...refs.map(([id, r]) => ({ path: referencePath(id), content: patchReference(id, null, r) })),
     {
       path: `bibliotheque/paragraphes/BIB-001-${d(-6)}-170000.md`,
-      content: paragraphContent({ reference: "BIB-001", theme: "Modélisation viscoélastique", date: d(-6), text: "Le modèle 2S2P1D décrit avec un seul jeu de paramètres le comportement viscoélastique linéaire des liants et des enrobés, la courbe maîtresse de l'enrobé se déduisant de celle du liant. [@BIB-001]" }),
+      content: paragraphContent({ reference: "BIB-001", theme: "Modélisation", date: d(-6), text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]" }),
     },
-    note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports WaveMatrix", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3."),
-    note(d(-1), ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du STAC"], "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : thèse de Pham sur le TSRST."),
+    note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3."),
+    note(d(-1), ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"], "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : la thèse citée par Dubois et al."),
     { path: `boite/${d(0)}-081200.md`, content: "Vérifier l'étalonnage du capteur de température de l'enceinte" },
-    { path: `boite/${d(-1)}-183045.md`, content: "Paragraphe état de l'art : le TSRST mesure la contrainte thermique induite en empêchant le retrait — à relier à l'AASHTO TP10." },
+    { path: `boite/${d(-1)}-183045.md`, content: "Paragraphe état de l'art : l'essai à retrait empêché mesure la contrainte induite par le froid — à relier à la norme d'essai." },
     ...items.map((i) => ({ path: itemPath(i.id), content: itemJson(i) })),
   ];
 }

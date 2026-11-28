@@ -118,7 +118,7 @@ function Connection() {
 
 const ROOT_HELP: Record<string, string> = {
   espace: "l'ancien dossier « Espace » de la thèse : PDF de la bibliographie, copies des versions, documents générés",
-  onedrive: "ton dossier OneDrive lui-même (« OneDrive - entpe.fr ») : des parties de manuscrit y sont rangées",
+  onedrive: "ton dossier OneDrive lui-même (« OneDrive - école… ») : des parties de manuscrit y sont rangées",
 };
 
 /** The folders of large files on this PC, by root name (espace, onedrive, …). */
@@ -168,7 +168,7 @@ function PythonScripts() {
   return (
     <div className="formulaire">
       <p>
-        Si tu lances tes scripts Python sur ce PC, indique le dossier où le dépôt de données est cloné (par exemple <code>C:\Users\DAVID\these-carnet</code>) : les
+        Si tu lances tes scripts Python sur ce PC, indique le dossier où le dépôt de données est cloné (par exemple <code>C:\Users\moi\these-carnet</code>) : les
         figures et les scripts d'une campagne s'ouvriront dans VS Code d'un clic.
       </p>
       <label>

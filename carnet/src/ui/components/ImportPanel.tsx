@@ -60,7 +60,7 @@ export function ImportPanel() {
   return (
     <div className="import">
       <p>
-        Choisis le dossier <strong>Espace</strong> de l'ancienne appli (dans OneDrive, par exemple <code>OneDrive - entpe.fr\Thèse\Espace</code>). Seuls les fichiers
+        Choisis le dossier <strong>Espace</strong> de l'ancienne appli (dans OneDrive, par exemple <code>OneDrive\Thèse\Espace</code>). Seuls les fichiers
         texte légers sont copiés : journal, planning, fiches de la bibliothèque, plans des manuscrits, fiches de campagne. Les PDF, les Word et les données brutes
         restent où ils sont. L'ancien dossier n'est pas modifié, et l'import peut être relancé.
       </p>

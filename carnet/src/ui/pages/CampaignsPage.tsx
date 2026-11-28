@@ -34,7 +34,7 @@ function NewCampaign({ onClose }: { onClose: () => void }) {
       <div className="formulaire">
         <label>
           Titre
-          <input autoFocus value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="TSRST série 2" />
+          <input autoFocus value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Série B" />
         </label>
         <div className="ligne">
           <label>
