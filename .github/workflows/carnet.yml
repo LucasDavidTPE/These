@@ -1,7 +1,8 @@
 name: carnet
 
 # Le Carnet (carnet/) : vérifié et construit à chaque push qui le touche ; publié sur la branche
-# gh-pages du dépôt public These-versions à chaque push sur main ou sur sa branche de travail.
+# gh-pages du dépôt public These-versions à chaque push sur la branche principale ou sur sa branche
+# de travail.
 # Le site publié ne contient aucune donnée : elles sont dans le dépôt privé de l'utilisateur.
 
 on:
@@ -44,9 +45,11 @@ jobs:
 
   publier:
     needs: verifier
-    # Publié à chaque push sur main ou sur la branche de travail du Carnet ; « Run workflow » n'existe
-    # que lorsque ce fichier est sur la branche principale du dépôt (règle de GitHub).
-    if: (github.event_name == 'workflow_dispatch' && inputs.publier) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/laughing-clarke-jf5wav'))
+    # Publié à chaque push sur la branche principale du dépôt ou sur la branche de travail du Carnet ;
+    # « Run workflow » n'existe que lorsque ce fichier est sur la branche principale (règle de GitHub).
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.publier) ||
+      (github.event_name == 'push' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/claude/laughing-clarke-jf5wav'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -68,5 +71,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "Carnet ${GITHUB_SHA::7}"
-          git push -q -f "https://x-access-token:${TOKEN}@github.com/LucasDavidTPE/These-versions.git" gh-pages
+          if ! git push -q -f "https://x-access-token:${TOKEN}@github.com/LucasDavidTPE/These-versions.git" gh-pages; then
+            echo "::error::GitHub refuse le jeton RELEASES_TOKEN (expiré ou révoqué ?). Crée un nouveau jeton (Contents : Read and write sur These-versions) et remplace le secret : voir carnet/README.md, « Publier »."
+            exit 1
+          fi
           echo "Publié : https://lucasdavidtpe.github.io/These-versions/ (activer Pages sur gh-pages la première fois)." >> "$GITHUB_STEP_SUMMARY"

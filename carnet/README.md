@@ -23,13 +23,17 @@ sur la branche `gh-pages` du dépôt public `These-versions`.
 
 Une fois :
 1. Le secret `RELEASES_TOKEN` du dépôt `These` (déjà utilisé pour les mises à jour de l'ancienne
-   appli) doit avoir *Contents : Read and write* sur `These-versions`. Sinon, voir
-   `docs/MISES_A_JOUR.md` à la racine.
+   appli) doit être un jeton **valide** avec *Contents : Read and write* sur `These-versions`.
+   S'il a expiré : github.com → photo → *Settings* → *Developer settings* → *Personal access
+   tokens* → *Fine-grained tokens* → *Generate new token* (dépôt `These-versions` seulement,
+   *Contents : Read and write*), puis dépôt `These` → *Settings* → *Secrets and variables* →
+   *Actions* → `RELEASES_TOKEN` → *Update*. Relancer ensuite le job (*Re-run jobs*).
 2. Après la première publication réussie (onglet *Actions* → **carnet** → job **publier** vert),
    dans `These-versions` : *Settings → Pages → Build and deployment → Source : Deploy from a branch
    → gh-pages / (root) → Save*.
 
-Ensuite, chaque push qui touche `carnet/` sur `main` ou sur la branche de travail du Carnet publie
+Ensuite, chaque push qui touche `carnet/` sur la branche principale du dépôt ou sur la branche de
+travail du Carnet publie
 la nouvelle version : rien à cliquer. (Le bouton *Run workflow* n'apparaît sur GitHub que lorsque le
 workflow est sur la branche principale.) Les appareils prennent la nouvelle version à la réouverture
 suivante, en ligne.
