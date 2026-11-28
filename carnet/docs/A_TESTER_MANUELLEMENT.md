@@ -96,6 +96,11 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Lectures → Demandes : les demandes de l'ancienne appli, mêmes dates limites et relances que
       dans son onglet Demandes ; « Envoyée aujourd'hui » ; le rappel disparaît d'Aujourd'hui.
 
+## Pistes
+- [ ] Lectures → Pistes : les pistes non couvertes de l'ancienne appli (sujet, axe, constat,
+      suite) ; statut modifiable ; « Trouvé : ajouter la référence » crée la référence et la relie.
+- [ ] Recherche : une piste ou une demande se retrouve par un mot de son constat ou de son document.
+
 ## Sauvegarde et séances de lecture
 - [ ] Réglages → Sauvegarde : le .zip s'ouvre dans l'Explorateur, mêmes dossiers que le dépôt.
 - [ ] Fiche d'une référence → « Planifier une séance de lecture » : la séance apparaît dans la

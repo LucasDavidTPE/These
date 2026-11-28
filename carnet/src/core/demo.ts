@@ -90,6 +90,8 @@ export function demoFiles(today: string): { path: string; content: string }[] {
 
   return [
     { path: "bibliotheque/demandes/DEM-001.json", content: JSON.stringify({ id: "DEM-001", cles: "Garcia2018", references: "Garcia (2018)", interlocuteur: "Bibliothèque universitaire", document: "Rapport technique cité par Garcia", pourquoi: "Chapitre 1", delaiMaxSemaines: 3, moisUsage: 2, dateEnvoi: "", statut: "À envoyer", commentaire: "" }, null, 2) + "\n" },
+    { path: "bibliotheque/pistes/PIS-001.json", content: JSON.stringify({ sujet: "Vieillissement du liant sur piste aéronautique", axe: 1, constat: "Les références lues traitent des chaussées routières ; rien sur les plateformes peu circulées.", suite: "Chercher dans les rapports de l'administration de l'aviation civile.", statut: "En cours", referenceTrouvee: "" }, null, 2) + "\n" },
+    { path: "bibliotheque/pistes/PIS-002.json", content: JSON.stringify({ sujet: "Effet du carburant sur l'enrobé", axe: 2, constat: "Cité par Garcia sans source.", suite: "Demander le rapport technique.", statut: "À chercher", referenceTrouvee: "" }, null, 2) + "\n" },
     { path: "agenda/outlook.ics", content: outlook },
     { path: planPath("these"), content: ecrireManuscrit(these) },
     { path: statePath("these"), content: stateJson(etat) },

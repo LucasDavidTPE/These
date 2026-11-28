@@ -6,7 +6,8 @@ import { useWs } from "../context";
 import { Dialog } from "./Dialog";
 
 /** A new reference, with the fields that matter; the rest can be completed in the old app or by hand. */
-export function NewReferenceDialog({ onClose }: { onClose: () => void }) {
+/** `onCreated`: called with the new reference instead of opening its page. */
+export function NewReferenceDialog({ onClose, onCreated }: { onClose: () => void; onCreated?: (ref: { id: string; cle: string }) => void | Promise<void> }) {
   const ws = useWs();
   const [v, setV] = useState({ titre: "", auteurs: "", annee: "", support: "", doi: "", url: "", priorite: "Important" });
   const [error, setError] = useState<string | null>(null);
@@ -19,10 +20,11 @@ export function NewReferenceDialog({ onClose }: { onClose: () => void }) {
     const annee = /^\d{4}$/.test(v.annee.trim()) ? Number(v.annee.trim()) : null;
     const keys = new Set(refs.map((r) => r.cle));
     const doi = v.doi.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
+    const cle = makeKey(v.auteurs, annee, (k) => keys.has(k));
     await ws.write(
       referencePath(id),
       patchReference(id, null, {
-        cle: makeKey(v.auteurs, annee, (k) => keys.has(k)),
+        cle,
         titre: v.titre.trim(),
         auteurs: v.auteurs.trim(),
         annee,
@@ -34,7 +36,8 @@ export function NewReferenceDialog({ onClose }: { onClose: () => void }) {
       }),
     );
     onClose();
-    go(`/lectures/${id}`);
+    if (onCreated) await onCreated({ id, cle });
+    else go(`/lectures/${id}`);
   };
 
   return (

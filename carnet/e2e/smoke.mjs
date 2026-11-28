@@ -8,9 +8,9 @@ import { chromium, devices } from "playwright";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
-const PAGES = ["#/", "#/semaine", "#/tableau", "#/lectures", "#/lectures/BIB-003", "#/etat-de-l-art", "#/demandes", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+const PAGES = ["#/", "#/semaine", "#/tableau", "#/lectures", "#/lectures/BIB-003", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore", detached: true });
 const failures = [];
 const fail = (m) => failures.push(m);
 
@@ -90,7 +90,7 @@ try {
 } catch (e) {
   fail(String(e));
 } finally {
-  server.kill();
+  process.kill(-server.pid); // the whole group: npx and the vite it started
 }
 
 if (failures.length) {

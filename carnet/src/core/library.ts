@@ -212,6 +212,9 @@ export function citation(r: Pick<Reference, "auteurs" | "annee" | "cle">): strin
   return `${name(authors[0] ?? "")}${rest} (${r.annee ?? ""})`;
 }
 
+/** How a reference is named in lists: its citation, or its title when it has no author yet. */
+export const referenceLabel = (r: Pick<Reference, "auteurs" | "annee" | "cle" | "titre">): string => (r.auteurs.trim() ? citation(r) : "") || r.titre || r.cle;
+
 export type State = "Lu" | "Écarté" | "EN RETARD" | "Ce mois-ci" | "Mois prochain" | "À venir" | "";
 
 export function state(r: Reference, mc: number): State {

@@ -1544,7 +1544,19 @@ code.bloc {
   margin: 0;
 }
 
-.demande .carte-tete select {
+.piste p {
+  margin: 0;
+}
+
+.lien-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+}
+
+.demande .carte-tete select,
+.piste .carte-tete select {
   width: auto;
   min-height: 34px;
   padding: 4px 8px;

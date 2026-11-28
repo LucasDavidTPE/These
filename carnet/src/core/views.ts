@@ -23,6 +23,7 @@ import {
 import { CATEGORIES_PATH, PLANNING_DIR, idOfPath, parseCategories, parseItem, type Category, type PlanningItem } from "./planning";
 import { campaignFigures, campaignNotes, campaigns, typeOf } from "./campaigns";
 import { manuscripts, parseState, statePath } from "./manuscripts";
+import { LEADS_DIR, parseLead, type Lead } from "./leads";
 import { REQUESTS_DIR, parseRequest, type DocRequest } from "./requests";
 import type { SearchEntry } from "./search";
 import type { FileRecord } from "./store/files";
@@ -247,6 +248,12 @@ export function searchEntries(ws: Reader): SearchEntry[] {
       out.push({ id: `mp:${projet}/${p.id}`, kind: "Partie", title: s?.titre || p.nom, detail: m.titre, words: s ? s.plan.map((x) => x.texte).join(" ") : p.source, href: `#/manuscrits/${projet}` });
     }
   }
+  for (const d of requests(ws)) {
+    out.push({ id: `d:${d.id}`, kind: "Demande", title: d.document, detail: [d.interlocuteur, d.statut].filter(Boolean).join(" · "), words: `${d.references} ${d.pourquoi} ${d.commentaire}`, href: "#/demandes" });
+  }
+  for (const l of leads(ws)) {
+    out.push({ id: `l:${l.id}`, kind: "Piste", title: l.sujet, detail: l.statut, words: `${l.constat} ${l.suite} ${l.referenceTrouvee}`, href: "#/pistes" });
+  }
   for (const c of captures(ws)) {
     out.push({ id: `c:${c.path}`, kind: "Capture", title: c.title, detail: c.day ? mediumDay(c.day) : undefined, words: c.content, href: "#/boite" });
   }
@@ -277,5 +284,21 @@ export function requests(ws: Reader): DocRequest[] {
     }
   }
   return out;
+  });
+}
+
+export function leads(ws: Reader): Lead[] {
+  return memo(ws, "leads", () => {
+    const out: Lead[] = [];
+    for (const r of ws.list(LEADS_DIR)) {
+      const m = /\/(PIS-\d{3,})\.json$/.exec(r.path);
+      if (!m) continue;
+      try {
+        out.push(parseLead(m[1]!, r.content));
+      } catch {
+        // unreadable: left as is
+      }
+    }
+    return out;
   });
 }

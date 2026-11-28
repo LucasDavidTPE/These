@@ -32,7 +32,8 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [ ] Zotero : ce qui reste utile de « Mettre à jour Zotero » (à préciser avec Lucas)
 - [x] Demandes de documents (0.7.0) : date limite d'envoi, relance, alerte (formules de l'ancienne
       appli, 0 écart sur 20 000 cas) ; « Envoyée aujourd'hui » ; rappel dans Aujourd'hui
-- [ ] Pistes de l'ancienne appli (gardées dans les fichiers, pas affichées)
+- [x] Pistes de l'ancienne appli (0.11.0) : liste, statut, « Trouvé : ajouter la référence » qui crée
+      la référence et la relie ; pistes et demandes dans la recherche
 
 ## C3 — Manuscrits ✔ (0.4.0)
 - [x] Cœur Word de l'ancienne appli porté tel quel (`src/core/word/` : lecture .docx, inventaire,
@@ -100,7 +101,9 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       l'ancien classeur (0 écart sur 2 000 bibliothèques tirées au hasard)
 - [x] Solidité : synchronisation à trois appareils au hasard (40 scénarios : tous convergent, aucune
       écriture perdue) ; test dans un navigateur à chaque envoi (19 pages × téléphone et PC, sans
-      erreur ; cocher, capturer, planifier, lire, garder le bilan)
+      erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
+      que rien ne change (une page qui se redessine ne relit plus les fichiers)
+- [x] Pistes (0.11.0)
 
 ## Questions en attente (posées le 28/11/2026)
 1. Téléphone : iPhone ou Android ?

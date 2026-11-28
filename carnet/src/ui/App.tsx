@@ -15,6 +15,7 @@ import { JournalPage } from "./pages/JournalPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { ManuscriptsPage } from "./pages/ManuscriptsPage";
 import { ReferencePage } from "./pages/ReferencePage";
+import { LeadsPage } from "./pages/LeadsPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { StateOfArtPage } from "./pages/StateOfArtPage";
@@ -113,6 +114,9 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
     case "demandes":
       page = <RequestsPage />;
       break;
+    case "pistes":
+      page = <LeadsPage />;
+      break;
     case "etat-de-l-art":
       page = <StateOfArtPage />;
       break;
@@ -159,7 +163,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
           <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
           <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau"} />
-          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes"} />
+          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "etat-de-l-art"} />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
           <NavLink href="#/manuscrits" icon="journal" label="Manuscrits" active={p === "manuscrits"} />
