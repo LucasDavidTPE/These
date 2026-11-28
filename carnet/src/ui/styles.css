@@ -1906,3 +1906,182 @@ td.succes {
   align-items: center;
   margin-bottom: 12px;
 }
+
+.carte.surbrillance {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Printed reading sheets: paper preview on screen, A4 pages on paper ---- */
+.impression {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: auto;
+  background: #5b5d62;
+  padding: 0 16px 24px;
+  color: #000;
+  font-family: "Segoe UI", system-ui, Arial, sans-serif;
+}
+
+body.imprimer {
+  overflow: hidden;
+}
+
+.imp-outils {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 -16px 16px;
+  padding: 10px 16px;
+  background: var(--surface);
+  color: var(--texte);
+  border-bottom: 1px solid var(--bord);
+}
+
+.imp-page {
+  zoom: var(--imp-zoom, 1);
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  padding: 12mm 14mm;
+  margin: 0 auto 16px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 35%);
+  display: flex;
+  flex-direction: column;
+}
+
+.imp-tete {
+  display: flex;
+  gap: 8mm;
+  align-items: flex-start;
+  border-bottom: 1.5pt solid #000;
+  padding-bottom: 4mm;
+}
+
+.imp-tete > div {
+  flex: 1;
+}
+
+.imp-cite {
+  margin: 0;
+  font-size: 11pt;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.imp-page h1 {
+  margin: 1.5mm 0 2mm;
+  font-size: 15pt;
+  line-height: 1.25;
+}
+
+.imp-detail {
+  margin: 0.6mm 0;
+  font-size: 9.5pt;
+  color: #333;
+}
+
+.imp-page figure {
+  margin: 0;
+  width: 32mm;
+  text-align: center;
+}
+
+.imp-qr {
+  width: 32mm;
+  height: 32mm;
+  display: block;
+}
+
+.imp-page figcaption {
+  font-size: 7pt;
+  line-height: 1.25;
+  color: #333;
+}
+
+.imp-champ {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 0.5pt solid #999;
+  padding-top: 3mm;
+}
+
+.imp-champ h2 {
+  margin: 0 0 1mm;
+  font-size: 10.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.imp-deja {
+  margin: 0;
+  font-size: 9.5pt;
+  font-style: italic;
+  color: #333;
+}
+
+.imp-lignes {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.imp-lignes span {
+  display: block;
+  height: 8mm;
+  border-bottom: 0.5pt dotted #9a9a9a;
+}
+
+.imp-page footer {
+  padding-top: 2mm;
+  font-size: 8pt;
+  color: #555;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 14mm;
+  }
+
+  body.imprimer {
+    background: #fff;
+    overflow: visible;
+  }
+
+  body.imprimer > :not(.impression),
+  .imp-outils {
+    display: none !important;
+  }
+
+  body.imprimer .impression {
+    position: static;
+    overflow: visible;
+    background: none;
+    padding: 0;
+  }
+
+  .imp-page {
+    zoom: 1;
+    width: auto;
+    height: 271mm;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .imp-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
 import { FICHE_FIELDS, PRIORITIES, STATUSES, citation, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
@@ -10,6 +10,8 @@ import { ItemDialog } from "../components/ItemDialog";
 import { Markdown } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { Photos } from "../components/Photos";
+import { PrintSheets } from "../components/PrintSheets";
+import { readingSheet } from "../../core/sheets";
 import { StateBadge } from "./LibraryPage";
 
 /** A text area saved when leaving it (no « Save » button to forget). */
@@ -24,7 +26,8 @@ function AutoText({ value, onSave, rows = 3, placeholder }: { value: string; onS
   return <textarea rows={rows} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />;
 }
 
-export function ReferencePage({ id }: { id: string }) {
+/** `toPhotos`: opened from the QR code of a printed sheet, straight to the photos. */
+export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?: boolean }) {
   const ws = useWs();
   const today = useToday();
   const { byId, params } = library(ws);
@@ -32,6 +35,15 @@ export function ReferencePage({ id }: { id: string }) {
   const [editing, setEditing] = useState<Paragraph | "new" | null>(null);
   const [pdfMessage, setPdfMessage] = useState<string | null>(null);
   const [planning_, setPlanning] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const endPrint = useCallback(() => setPrinting(false), []);
+  const photosRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!toPhotos) return;
+    // After the router's scroll to the top and the page's layout.
+    const t = window.setTimeout(() => photosRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 150);
+    return () => window.clearTimeout(t);
+  }, [toPhotos]);
 
   if (!r) {
     return (
@@ -86,6 +98,9 @@ export function ReferencePage({ id }: { id: string }) {
           <a href={scholar} target="_blank" rel="noreferrer noopener">
             Scholar
           </a>
+          <button className="lien-texte" onClick={() => setPrinting(true)} title="Une page à agrafer sur l'article imprimé, avec un code QR pour photographier ensuite les pages annotées">
+            Imprimer la fiche
+          </button>
           {r.fichierPdf ? (
             folderSupported() ? (
               <button className="lien-texte" onClick={() => void openPdf()}>
@@ -182,7 +197,7 @@ export function ReferencePage({ id }: { id: string }) {
         </ul>
       </section>
 
-      <section className="carte">
+      <section className={`carte${toPhotos ? " surbrillance" : ""}`} ref={photosRef}>
         <h2>Pages annotées</h2>
         <Photos id={id} />
       </section>
@@ -213,6 +228,7 @@ export function ReferencePage({ id }: { id: string }) {
         />
       ) : null}
       {editing ? <ParagraphEditor reference={id} paragraph={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
+      {printing ? <PrintSheets sheets={[readingSheet(r, params, today, window.location.href)]} onDone={endPrint} /> : null}
     </div>
   );
 }

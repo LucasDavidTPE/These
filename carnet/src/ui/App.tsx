@@ -92,7 +92,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
       page = <JournalPage />;
       break;
     case "lectures":
-      page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} />;
+      page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} toPhotos={route.query.has("photos")} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} />;
       break;
     case "campagnes":
       page = route.args[0] ? <CampaignPage key={route.args[0]} slug={route.args[0]} /> : <CampaignsPage />;

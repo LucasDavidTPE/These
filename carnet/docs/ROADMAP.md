@@ -104,6 +104,10 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Fiches de lecture imprimées (0.13.0) : une page A4 par référence à agrafer sur l'article,
+      avec un code QR qui ouvre la référence sur le téléphone, aux photos des pages annotées ;
+      une référence ou toute l'étagère. Code QR fait maison (pas de dépendance), identique module
+      par module à la bibliothèque Python « qrcode » (56 cas), 300 liens au hasard tous relus
 - [x] Frise (0.12.0) : le Gantt de l'ancienne appli porté tel quel (mise en page, export SVG, ses
       tests) ; glisser pour déplacer ou allonger sur PC ; jauge d'avancement et prochain jalon
 

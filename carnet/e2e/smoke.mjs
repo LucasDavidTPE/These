@@ -10,7 +10,7 @@ const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
 const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/lectures", "#/lectures/BIB-003", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore", detached: true });
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--bypass-lock"], { stdio: "ignore", detached: true });
 const failures = [];
 const fail = (m) => failures.push(m);
 
@@ -76,6 +76,10 @@ try {
 
       await page.goto(BASE + "#/lectures/BIB-003");
       await page.waitForTimeout(200);
+      await page.click("text=Imprimer la fiche");
+      if ((await page.locator(".impression .imp-page svg path").count()) !== 1) fail("fiche à imprimer");
+      await page.click(".imp-outils >> text=Fermer");
+      if (await page.isVisible(".impression")) fail("aperçu de la fiche fermé");
       await page.click(".segments >> text=Lu");
       await page.goto(BASE + "#/bilan");
       await page.waitForTimeout(300);
@@ -90,7 +94,11 @@ try {
 } catch (e) {
   fail(String(e));
 } finally {
-  process.kill(-server.pid); // the whole group: npx and the vite it started
+  try {
+    process.kill(-server.pid); // the whole group: npx and the vite it started
+  } catch {
+    // already stopped
+  }
 }
 
 if (failures.length) {

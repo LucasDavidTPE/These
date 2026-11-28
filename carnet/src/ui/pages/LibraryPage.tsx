@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { currentMonth, monthLabel, onShelf, rank, type RankedReference, type Shelf } from "../../core/library";
 import { normalize } from "../../core/text";
 import { isOpenLead } from "../../core/leads";
@@ -6,6 +6,8 @@ import { isUrgent, requestAlert } from "../../core/requests";
 import { leads, library, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
+import { PrintSheets } from "../components/PrintSheets";
+import { readingSheet } from "../../core/sheets";
 
 const SHELVES: [Shelf, string][] = [
   ["a-lire", "À lire"],
@@ -28,6 +30,8 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const shelf: Shelf = SHELVES.some(([s]) => s === wanted) ? (wanted as Shelf) : "a-lire";
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const endPrint = useCallback(() => setPrinting(false), []);
   const mc = currentMonth(today, params);
   const urgent = requests(ws).filter((d) => isUrgent(requestAlert(d, params, today))).length;
   const openLeads = leads(ws).filter(isOpenLead).length;
@@ -77,6 +81,16 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         </p>
       ) : sorted.length === 0 ? (
         <p className="discret">Rien ici.</p>
+      ) : shelf === "a-lire" || shelf === "en-cours" ? (
+        <p className="petit discret ligne-outils">
+          <button
+            className="lien-texte"
+            onClick={() => (sorted.length <= 20 || window.confirm(`Imprimer ${sorted.length} fiches ? (filtre la liste pour en imprimer moins)`)) && setPrinting(true)}
+            title="Une page par référence, à agrafer sur l'article : en-têtes de la fiche de lecture à remplir à la main, et un code QR pour photographier les pages annotées"
+          >
+            Imprimer les fiches de lecture ({sorted.length})
+          </button>
+        </p>
       ) : null}
 
       <ul className="liste">
@@ -97,6 +111,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         ))}
       </ul>
       {creating ? <NewReferenceDialog onClose={() => setCreating(false)} /> : null}
+      {printing ? <PrintSheets sheets={sorted.map((r) => readingSheet(r.ref, params, today, window.location.href))} onDone={endPrint} /> : null}
     </div>
   );
 }

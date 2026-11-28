@@ -132,3 +132,13 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       l'export de l'ancienne appli.
 - [ ] Jauge : part du planning écoulée, jours restants, prochain jalon.
 
+## Fiches de lecture imprimées
+- [ ] Une référence → « Imprimer la fiche » : aperçu sur papier, « Imprimer » donne une page A4
+      (référence, code QR, Objectif / Méthode / Résultats / Limites / Pour la thèse avec des lignes
+      pour écrire à la main ; ce qui est déjà rempli est rappelé en italique).
+- [ ] Lectures, étagère « À lire » ou « En cours » → « Imprimer les fiches de lecture (n) » : une page
+      par référence de la liste (filtrer la liste pour en imprimer moins).
+- [ ] Scanner le code QR avec le téléphone : le Carnet s'ouvre sur la référence, à « Pages
+      annotées » (encadré) ; « Ajouter des photos » ouvre l'appareil photo.
+- [ ] Imprimer depuis le téléphone ou l'iPad (l'aperçu reste ouvert, « Fermer » pour revenir).
+
