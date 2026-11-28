@@ -3,6 +3,7 @@
  * Lives in a separate local database, never sent anywhere.
  */
 import { dayTitle, mondayOf, shiftDay } from "./dates";
+import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
 import { paragraphContent, patchReference, referencePath } from "./library";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
 
@@ -32,7 +33,42 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     ["BIB-004", { cle: "White2018", titre: "Airfield pavement design: a review of current practice", auteurs: "White, G.", annee: 2018, support: "International Journal of Pavement Engineering", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
   ];
 
+  // A figure as carnet.figure would leave it: σ(T) of two TSRST tests.
+  const curve = (k: number) =>
+    Array.from({ length: 41 }, (_, i) => {
+      const T = 10 - i;
+      const sigma = Math.max(0, 0.004 * (12 - T) ** 2 * k);
+      return `${(60 + i * 9).toFixed(1)},${(250 - sigma * 40).toFixed(1)}`;
+    }).join(" ");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 300" font-family="sans-serif" font-size="12">
+<rect width="460" height="300" fill="#fff"/>
+<path d="M60 20V250H430" fill="none" stroke="#333"/>
+<polyline points="${curve(1)}" fill="none" stroke="#1f77b4" stroke-width="2"/>
+<polyline points="${curve(0.9)}" fill="none" stroke="#ff7f0e" stroke-width="2"/>
+<text x="245" y="285" text-anchor="middle">T (°C)</text>
+<text x="18" y="135" transform="rotate(-90 18 135)" text-anchor="middle">σ (MPa)</text>
+<text x="330" y="40" fill="#1f77b4">E3</text><text x="330" y="58" fill="#ff7f0e">E4</text>
+</svg>
+`;
+  const camp = { titre: "TSRST série 2", type: "tsrst", statut: "en cours", materiau: "BBSG 0/10, 35/50", donnees: "essais:tsrst-serie-2", notes: "", prevu: { debut: "", fin: "" } };
+  const essai = (debut: string, fin: string, etat: string) => JSON.stringify({ eprouvette: "", debut, fin, etat, validite: "valide" }, null, 2) + "\n";
+
   return [
+    { path: campaignPath("tsrst-serie-2"), content: patchCampaign(null, camp) },
+    { path: "campagnes/tsrst-serie-2/essais/E3/essai.json", content: essai(`${d(-3)} 08:30:00`, `${d(-3)} 15:10:00`, "rupture à −24,1 °C") },
+    { path: "campagnes/tsrst-serie-2/essais/E4/essai.json", content: essai(`${d(-2)} 08:45:00`, `${d(-2)} 15:40:00`, "rupture à −23,6 °C") },
+    { path: `campagnes/tsrst-serie-2/notes/${d(-3)}_capteur-de-temperature.md`, content: noteContent("Capteur de température", "Le thermocouple de surface s'est décollé à −15 °C ; recollé avant E4.") },
+    { path: "campagnes/tsrst-serie-2/scripts/sigma_t.py", content: scriptTemplate(camp, "σ(T) des essais 3 et 4") },
+    { path: "campagnes/tsrst-serie-2/figures/sigma-t.svg", content: svg },
+    {
+      path: "campagnes/tsrst-serie-2/figures/sigma-t.json",
+      content:
+        JSON.stringify(
+          { titre: "σ(T), essais 3 et 4", script: "campagnes/tsrst-serie-2/scripts/sigma_t.py", ligne: 21, date: `${d(-2)}T17:12:40`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:tsrst-serie-2/E3/E3.steps.tracking.csv", "essais:tsrst-serie-2/E4/E4.steps.tracking.csv"], commande: "python campagnes/tsrst-serie-2/scripts/sigma_t.py" },
+          null,
+          2,
+        ) + "\n",
+    },
     ...refs.map(([id, r]) => ({ path: referencePath(id), content: patchReference(id, null, r) })),
     {
       path: `bibliotheque/paragraphes/BIB-001-${d(-6)}-170000.md`,

@@ -1,7 +1,7 @@
 name: carnet
 
 # Le Carnet (carnet/) : vérifié et construit à chaque push qui le touche ; publié sur la branche
-# gh-pages du dépôt public These-versions sur demande (« Run workflow ») ou depuis main.
+# gh-pages du dépôt public These-versions à chaque push sur main ou sur sa branche de travail.
 # Le site publié ne contient aucune donnée : elles sont dans le dépôt privé de l'utilisateur.
 
 on:
@@ -34,6 +34,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
+      - run: npm run test:python
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
@@ -43,7 +44,9 @@ jobs:
 
   publier:
     needs: verifier
-    if: (github.event_name == 'workflow_dispatch' && inputs.publier) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    # Publié à chaque push sur main ou sur la branche de travail du Carnet ; « Run workflow » n'existe
+    # que lorsque ce fichier est sur la branche principale du dépôt (règle de GitHub).
+    if: (github.event_name == 'workflow_dispatch' && inputs.publier) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/laughing-clarke-jf5wav'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

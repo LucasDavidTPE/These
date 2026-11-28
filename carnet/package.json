@@ -1,7 +1,7 @@
 {
   "name": "carnet",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Carnet de thèse : application web installable (PC et téléphone), données dans un dépôt GitHub privé.",
   "scripts": {
@@ -11,6 +11,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:python": "python3 -m unittest discover -s python",
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {

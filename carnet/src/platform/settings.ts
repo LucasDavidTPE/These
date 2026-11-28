@@ -11,6 +11,8 @@ export interface Settings {
   token: string;
   device: string;
   theme: Theme;
+  /** Folder of the data repository cloned on this PC (VS Code links to scripts); empty elsewhere. */
+  repoFolder: string;
 }
 
 const KEY = "carnet.reglages";
@@ -22,7 +24,7 @@ function guessDevice(): string {
   return "PC";
 }
 
-export const DEFAULT_SETTINGS: Settings = { owner: "", repo: "", branch: "", token: "", device: guessDevice(), theme: "auto" };
+export const DEFAULT_SETTINGS: Settings = { owner: "", repo: "", branch: "", token: "", device: guessDevice(), theme: "auto", repoFolder: "" };
 
 export function loadSettings(): Settings {
   try {

@@ -74,7 +74,12 @@ carnet/
 | `bibliotheque/parametres.json` | plan de lecture (début, nombre de mois, barème) |
 | `bibliotheque/photos/BIB-001/2026-11-28-143005.jpg` | une page annotée (JPEG ≤ 1600 px) |
 | `bibliotheque/paragraphes/BIB-001-2026-11-28-143005.md` | un paragraphe d'état de l'art (en-tête `reference`, `theme`, `date`, puis le texte) |
-| `.carnet.json` | marque du dépôt |
+| `campagnes/<slug>/campagne.json` | une campagne (format de l'ancienne appli ; le Carnet ne modifie que le statut) |
+| `campagnes/<slug>/notes/2026-11-28_titre.md` | une note du carnet de bord (`# Titre` puis le texte) |
+| `campagnes/<slug>/scripts/<nom>.py` | un script Python de la campagne |
+| `campagnes/<slug>/figures/<nom>.svg` + `.json` | une figure et sa fiche (script, ligne, date, poste, données) |
+| `carnet.py` | l'outil Python, à la racine du dépôt |
+| `.carnet.json` | marque du dépôt (l'outil Python s'en sert pour trouver la racine) |
 
 ## 4. Pages (phase C1)
 
@@ -107,6 +112,23 @@ carnet/
   `[@BIB-020]` remplacé par « Olard & Di Benedetto (2003) », références listées à la fin.
 - **Photos** : réduites sur l'appareil (1600 px, JPEG 0,8) ; un appareil ne télécharge une photo que
   lorsqu'il l'affiche, puis la garde (synchronisation légère).
+
+## 4 ter. Campagnes et scripts Python (phase C4)
+
+Les scripts tournent sur le PC, dans le dépôt de données cloné (VS Code ou autre) ; le Carnet ne
+lance rien lui-même. Le lien entre les deux est l'outil `carnet.py` :
+
+- `carnet.donnees("essais:tsrst/E3/E3.csv")` : chemin du fichier sur ce PC, d'après les racines
+  déclarées une fois par PC (`python carnet.py racine essais "E:\"`, fichier
+  `~/.carnet/racines.json`, jamais dans le dépôt). Message clair si la racine est inconnue ou si la
+  clé n'est pas branchée.
+- `carnet.figure(fig, "nom", titre=…)` : SVG dans `campagnes/<slug>/figures/` (la campagne est celle
+  du script), métadonnées dans le SVG et fiche `.json` à côté ; avertit si le SVG dépasse 2 Mo.
+- `carnet.envoyer()` : `git add` des figures et du script, commit, `pull --rebase`, `push`.
+
+Dans le Carnet : galerie par campagne (figures blanches dans les deux thèmes, comme sur papier),
+fiche de la figure, lien `vscode://file/<dossier du dépôt>/<script>:<ligne>`, commande pour
+relancer. « Nouveau script » écrit un modèle ; « Installer carnet.py » met l'outil à jour.
 
 ## 5. Reprise de l'ancienne appli
 

@@ -40,12 +40,18 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       Word / du dossier synchronisé
 - [ ] Fusion Word (portage du cœur de l'ancienne appli, mêmes tests de validité)
 
-## C4 — Campagnes et scripts Python
-- [ ] Fiches de campagne et notes reprises
-- [ ] Petit module Python : `carnet.figure(fig, "nom")` enregistre le SVG dans la campagne, avec le
-      script, la date et les données utilisées dans le fichier
-- [ ] Galerie des graphes d'une campagne ; ouvrir le script dans VS Code ; données brutes trouvées
-      par racine (clé USB ou disque, réglée une fois par PC)
+## C4 — Campagnes et scripts Python ✔ (0.3.0)
+- [x] Campagnes de l'ancienne appli reprises (`campagnes/<slug>/campagne.json`, essais, notes) ;
+      statut modifiable (champs inconnus gardés) ; nouvelle campagne
+- [x] Carnet de bord : notes datées (même format que l'ancienne appli), tapées ou dictées
+- [x] Outil Python `carnet.py` (un fichier, sans dépendance) : `carnet.donnees("racine:chemin")`
+      (racines par PC : clé USB, disque), `carnet.figure(fig, "nom")` (SVG + fiche : script, ligne,
+      date, poste, données), `carnet.envoyer()` (git add/commit/push, ne fait jamais échouer le
+      script) ; installé dans le dépôt d'un clic depuis le Carnet ; testé (unittest, matplotlib réel)
+- [x] Galerie des figures d'une campagne, fiche de la figure, « Ouvrir le script dans VS Code » à
+      la bonne ligne (dossier du dépôt indiqué dans Réglages), « Copier la commande »
+- [x] « Nouveau script » : modèle prêt (outil trouvé, données par racine, figure, envoi)
+- [x] Recherche : campagnes, notes d'essais, figures
 
 ## C5 — Outlook
 - [ ] Lire le calendrier Outlook publié (lien ICS) via un petit relais, l'afficher dans Aujourd'hui

@@ -1314,3 +1314,97 @@ details.carte > summary h2 {
   text-decoration: none;
   border-bottom: 1px solid var(--surface-2);
 }
+
+/* ---- Campaigns ------------------------------------------------------------------------ */
+
+.pastille.grande {
+  width: 14px;
+  height: 14px;
+  vertical-align: 2px;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+}
+
+.figure img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  /* Figures are drawn for paper: white in both themes. */
+  background: #ffffff;
+  border-radius: 4px;
+}
+
+.figure-titre {
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.figure-grande {
+  display: block;
+  width: 100%;
+  max-height: 60dvh;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 6px;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+  font-size: 0.9rem;
+}
+
+.meta dt {
+  color: var(--discret);
+}
+
+.meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+code.bloc {
+  display: block;
+}
+
+.note-campagne {
+  border-left: 3px solid var(--couleur, var(--accent));
+  padding: 4px 0 4px 12px;
+}
+
+.essais {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px 14px;
+}
+
+.essais li {
+  display: flex;
+  flex-direction: column;
+}
+
+.statut-campagne {
+  max-width: 260px;
+}

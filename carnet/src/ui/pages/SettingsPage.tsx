@@ -147,6 +147,31 @@ function FilesFolder() {
   );
 }
 
+/** Where the data repository is cloned on this PC: lets the Carnet open scripts in VS Code. */
+function PythonScripts() {
+  const { settings, updateSettings } = useApp();
+  const [folder, setFolder] = useState(settings.repoFolder);
+  return (
+    <div className="formulaire">
+      <p>
+        Si tu lances tes scripts Python sur ce PC, indique le dossier où le dépôt de données est cloné (par exemple <code>C:\Users\DAVID\these-carnet</code>) : les
+        figures et les scripts d'une campagne s'ouvriront dans VS Code d'un clic.
+      </p>
+      <label>
+        Dossier du dépôt sur ce PC
+        <input
+          value={folder}
+          onChange={(e) => setFolder(e.target.value)}
+          onBlur={() => void updateSettings({ ...settings, repoFolder: folder.trim() })}
+          placeholder="C:\Users\…\these-carnet"
+          autoCapitalize="off"
+          spellCheck={false}
+        />
+      </label>
+    </div>
+  );
+}
+
 function Install() {
   const [, force] = useState(0);
   useEffect(() => onInstallChange(() => force((n) => n + 1)), []);
@@ -224,6 +249,11 @@ export function SettingsPage() {
       <section className="carte">
         <h2>Fichiers sur ce PC</h2>
         <FilesFolder />
+      </section>
+
+      <section className="carte">
+        <h2>Scripts Python</h2>
+        <PythonScripts />
       </section>
 
       <section className="carte">

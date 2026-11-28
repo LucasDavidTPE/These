@@ -20,6 +20,7 @@ import {
   type Reference,
 } from "./library";
 import { CATEGORIES_PATH, PLANNING_DIR, idOfPath, parseCategories, parseItem, type Category, type PlanningItem } from "./planning";
+import { campaignFigures, campaignNotes, campaigns, typeOf } from "./campaigns";
 import type { SearchEntry } from "./search";
 import type { FileRecord } from "./store/files";
 import { CONFLICTS_DIR } from "./store/workspace";
@@ -215,6 +216,11 @@ export function searchEntries(ws: Reader): SearchEntry[] {
     const r = lib.byId.get(p.reference);
     out.push({ id: `a:${p.path}`, kind: "État de l'art", title: p.theme, detail: r ? citation(r) : undefined, words: p.text, href: r ? `#/lectures/${r.id}` : "#/etat-de-l-art" });
   }
+  for (const c of campaigns(ws).campaigns) {
+    out.push({ id: `k:${c.slug}`, kind: "Campagne", title: c.titre, detail: [typeOf(c.type).label, c.materiau, c.statut].filter(Boolean).join(" · "), words: c.notes, href: `#/campagnes/${c.slug}` });
+    for (const n of campaignNotes(ws, c.slug)) out.push({ id: `kn:${n.path}`, kind: "Note d'essai", title: n.titre, detail: `${c.titre} · ${mediumDay(n.date || "2000-01-01")}`, words: n.text, href: `#/campagnes/${c.slug}` });
+    for (const f of campaignFigures(ws, c.slug)) out.push({ id: `kf:${f.path}`, kind: "Figure", title: f.info?.titre || f.name, detail: c.titre, words: `${f.info?.script ?? ""} ${f.name}`, href: `#/campagnes/${c.slug}` });
+  }
   for (const c of captures(ws)) {
     out.push({ id: `c:${c.path}`, kind: "Capture", title: c.title, detail: c.day ? mediumDay(c.day) : undefined, words: c.content, href: "#/boite" });
   }
@@ -223,7 +229,7 @@ export function searchEntries(ws: Reader): SearchEntry[] {
 
 /** Files that cannot be read (planning, library): reported, never lost. */
 export function fileProblems(ws: Reader): FileProblem[] {
-  return [...planning(ws).problems, ...library(ws).problems];
+  return [...planning(ws).problems, ...library(ws).problems, ...campaigns(ws).problems];
 }
 
 /** Number of things needing a decision (badge of « À régler »). */

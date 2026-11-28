@@ -42,8 +42,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 ## Bibliothèque
 - [ ] Après l'import : Lectures montre tes références, l'étagère « À lire » dans le même ordre que
       le tableau de bord de l'ancienne appli (score), les états (en retard, ce mois-ci) identiques.
-- [ ] Passer une référence en « Lu » : la date du jour est notée ; l'ancienne appli la voit « Lu »
-      après synchronisation… (seulement si tu relis le dépôt avec elle : sinon, rien à vérifier).
+- [ ] Passer une référence en « Lu » : la date du jour est notée ; sur github.com, le fichier
+      `BIB-…json` n'a changé que sur `statut` et `dateLecture`.
 - [ ] Sur le téléphone : « Ajouter des photos » ouvre l'appareil photo ; deux pages photographiées
       apparaissent en vignettes ; sur le PC, elles s'affichent après synchronisation (téléchargées
       à ce moment-là).
@@ -53,6 +53,18 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       référence qui a un PDF l'ouvre dans un onglet. Au redémarrage d'Edge, l'accès est redemandé
       d'un clic.
 - [ ] Une photo HEIC choisie sur le PC donne un message clair (pas de plantage).
+
+## Campagnes et scripts Python (PC)
+- [ ] Une campagne → « Installer carnet.py » ; cloner le dépôt de données dans VS Code ; indiquer
+      son dossier dans Réglages → Scripts Python.
+- [ ] `python carnet.py racine essais "E:\"` (clé USB des essais) ; `python carnet.py verifier`.
+- [ ] « Nouveau script » dans la campagne ; dans VS Code, Synchroniser, compléter le script avec un
+      vrai fichier d'essai, le lancer : la figure apparaît dans `figures/`, `carnet.envoyer()` la
+      pousse ; dans le Carnet (PC puis téléphone), elle apparaît dans la campagne.
+- [ ] Fiche de la figure → « Ouvrir le script dans VS Code » ouvre le script à la ligne de
+      `carnet.figure`.
+- [ ] Clé USB débranchée : le script s'arrête avec « la clé USB est-elle branchée ? ».
+- [ ] Ajouter une note au carnet de bord depuis le téléphone (dictée) ; elle apparaît sur le PC.
 
 ## Divers
 - [ ] Touche `n` (capturer) et `/` (rechercher) sur le PC.
