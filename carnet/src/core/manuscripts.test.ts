@@ -82,3 +82,19 @@ describe("writing progress", () => {
     expect(progressPath("these")).toBe("manuscrits/these/progression.json");
   });
 });
+
+describe("writing pace", () => {
+  it("words per working day to the end of the writing phase", async () => {
+    const { workingDays, writingPace } = await import("./manuscripts");
+    expect(workingDays("2026-11-23", "2026-11-29")).toBe(5);
+    expect(workingDays("2026-11-28", "2026-11-29")).toBe(0);
+    const items = [
+      { categorie: "redaction", fin: "2026-12-04", actif: true },
+      { categorie: "redaction", fin: "2027-01-29", actif: false },
+      { categorie: "essais", fin: "2027-06-01", actif: true },
+    ];
+    expect(writingPace({ mots: 6000, objectif: 8000 }, items, "2026-11-30")).toEqual({ end: "2026-12-04", days: 5, left: 2000, perDay: 400 });
+    expect(writingPace({ mots: 9000, objectif: 8000 }, items, "2026-11-30")).toBeNull();
+    expect(writingPace({ mots: 1, objectif: 8000 }, items, "2026-12-05")).toBeNull();
+  });
+});

@@ -220,3 +220,35 @@ export function addProgress(text: string | null, point: ProgressPoint): string {
   points.sort((a, b) => a.date.localeCompare(b.date));
   return stableJson({ points });
 }
+
+/** Working days (Monday to Friday) from `from` (included) to `to` (included). */
+export function workingDays(from: string, to: string): number {
+  if (to < from) return 0;
+  let n = 0;
+  for (let d = new Date(`${from}T12:00:00Z`); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) {
+    const w = d.getUTCDay();
+    if (w !== 0 && w !== 6) n++;
+  }
+  return n;
+}
+
+/**
+ * The pace to reach the goal by the end of the writing phase of the planning (the latest end
+ * of an active « Rédaction » period still to come): words per working day, or null.
+ */
+export function writingPace(
+  t: Pick<Totals, "mots" | "objectif">,
+  items: readonly { categorie: string; fin: string; actif: boolean }[],
+  today: string,
+): { end: string; perDay: number; days: number; left: number } | null {
+  if (!t.objectif || t.mots >= t.objectif) return null;
+  const end = items
+    .filter((i) => i.actif && i.categorie === "redaction" && i.fin >= today)
+    .map((i) => i.fin)
+    .sort()
+    .at(-1);
+  if (!end) return null;
+  const days = workingDays(today, end);
+  const left = t.objectif - t.mots;
+  return { end, days, left, perDay: days ? Math.ceil(left / days) : left };
+}

@@ -255,4 +255,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] PC : Semaine → glisser un rendez-vous ou une période sur un autre jour (le jour visé
       s'entoure) ; une période garde sa durée.
 - [ ] Téléphone : toucher un élément → « −1 jour », « +1 jour », « +1 semaine », puis Enregistrer.
+- [ ] Tableau de bord → Rédaction : sous la courbe, « N mots par jour ouvré » pour finir à la fin de la
+      dernière période « Rédaction » du planning (rien si l'objectif est atteint ou sans période).
 

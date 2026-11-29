@@ -1,7 +1,7 @@
 import { campaignFigures, campaignNotes, campaigns, typeOf } from "../../core/campaigns";
 import { readingDashboard } from "../../core/dashboard";
 import { mediumDay, relativeDay, shortDay } from "../../core/dates";
-import { manuscripts, parseProgress, parseState, progressPath, statePath, totals } from "../../core/manuscripts";
+import { manuscripts, parseProgress, parseState, progressPath, statePath, totals, writingPace } from "../../core/manuscripts";
 import { deadlines } from "../../core/planning";
 import { library, planning, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
@@ -94,6 +94,14 @@ export function DashboardPage() {
                   {analysed ? ` · analysé le ${mediumDay(analysed.slice(0, 10))}` : " · pas encore analysé"}
                 </span>
                 <WritingChart points={parseProgress(ws.read(progressPath(projet)))} title={m.titre} />
+                {(() => {
+                  const pace = writingPace(t, items, today);
+                  return pace ? (
+                    <span className="petit">
+                      Pour finir d'ici le {mediumDay(pace.end)} (fin de la rédaction au planning) : <strong>{fr(pace.perDay)} mots par jour ouvré</strong> ({fr(pace.left)} mots en {fr(pace.days)} jours).
+                    </span>
+                  ) : null;
+                })()}
               </li>
             ))}
           </ul>
