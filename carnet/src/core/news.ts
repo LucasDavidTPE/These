@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.26.0", title: "Le classeur Excel de bibliographie", detail: "Réglages → Reprendre les données : le classeur se lit directement (références, demandes, pistes, paramètres), sans écraser ce qui a changé depuis.", href: "#/reglages" },
   { version: "0.25.0", title: "Quoi de neuf", detail: "Après chaque mise à jour, ce qui a changé s'affiche ici, une fois ; tout l'historique est dans Réglages → Nouveautés.", href: "#/reglages" },
   { version: "0.24.0", title: "Comptes rendus de réunion", detail: "Dans les notes d'un rendez-vous, une action par ligne (« → … ») : un geste les ajoute aux tâches du jour.", href: "#/semaine" },
   { version: "0.23.0", title: "Rapport d'avancement", detail: "Pour le comité de suivi ou le directeur : la période tirée de tes notes, en Word, avec la frise en annexe.", href: "#/rapport" },

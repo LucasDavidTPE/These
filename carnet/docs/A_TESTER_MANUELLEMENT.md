@@ -230,3 +230,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       nouveautés, « Voir les autres », un lien « Essayer » chacune) ; « Vu » le fait disparaître.
       Réglages → Nouveautés : tout l'historique.
 
+## Classeur Excel de bibliographie
+- [ ] Réglages → Reprendre les données de l'ancienne appli → « Choisir le classeur (.xlsx) » avec
+      Biblio_These_…_MAITRE.xlsx : résumé (179 références, demandes, corrections, pistes…) ;
+      « Importer » ; Lectures montre les références avec le plan de lecture du classeur.
+- [ ] Le refaire plus tard : seuls les nouveaux fichiers sont ajoutés ; ceux qui ont changé depuis ne
+      sont remplacés que si la case est cochée.
+

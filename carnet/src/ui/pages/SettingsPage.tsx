@@ -10,6 +10,7 @@ import { useApp, useWs } from "../context";
 import { ImportPanel } from "../components/ImportPanel";
 import { SyncBadge } from "../components/SyncBadge";
 import { NEWS } from "../../core/news";
+import { WorkbookImport } from "../components/WorkbookImport";
 
 function Connection() {
   const { settings, updateSettings, demo } = useApp();
@@ -391,6 +392,7 @@ export function SettingsPage() {
         <section className="carte">
           <h2>Reprendre les données de l'ancienne appli</h2>
           <ImportPanel />
+          <WorkbookImport />
         </section>
       ) : null}
 
