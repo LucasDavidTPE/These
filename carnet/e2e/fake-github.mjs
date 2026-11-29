@@ -3,6 +3,13 @@
  * Carnet uses (branch, commits, trees, blobs, history), with real commit semantics, so that the
  * connected mode can be tested in a browser without the network.
  */
+import { createHash } from "node:crypto";
+
+/** The real git blob id, as the Carnet computes it (so that « same content » is recognised). */
+const blobSha = (s) => {
+  const bytes = Buffer.from(s, "utf8");
+  return createHash("sha1").update(Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), bytes])).digest("hex");
+};
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
 const hash = (s) => {
@@ -36,7 +43,7 @@ export class FakeGitHub {
 
   addCommit(files, message, date = new Date().toISOString()) {
     const sha = `c${++this.n}${hash(message + this.n)}`;
-    for (const c of files.values()) this.blobs.set(`b${hash(c)}`, c);
+    for (const c of files.values()) this.blobs.set(blobSha(c), c);
     this.trees.set(`t${sha}`, files);
     this.commits.push({ sha, parent: this.head?.sha ?? null, message, date, files });
     return sha;
@@ -50,8 +57,9 @@ export class FakeGitHub {
     return this.commits.find((c) => c.sha === sha);
   }
 
-  /** Playwright route handler. */
+  /** Playwright route handler. `down`: the network is cut (every request fails). */
   async handle(route) {
+    if (this.down) return route.abort("internetdisconnected");
     const req = route.request();
     const url = new URL(req.url());
     const path = url.pathname.replace(new URL(this.base).pathname, "");
@@ -68,19 +76,23 @@ export class FakeGitHub {
     if (method === "GET" && (m = /^\/git\/commits\/(\w+)$/.exec(path))) return this.byCommit(m[1]) ? [200, { tree: { sha: `t${m[1]}` } }] : [404, { message: "Not Found" }];
     if (method === "GET" && (m = /^\/git\/trees\/(\w+)$/.exec(path))) {
       const files = this.trees.get(m[1]);
-      return files ? [200, { truncated: false, tree: [...files].map(([p, c]) => ({ path: p, type: "blob", sha: `b${hash(c)}` })) }] : [404, { message: "Not Found" }];
+      return files ? [200, { truncated: false, tree: [...files].map(([p, c]) => ({ path: p, type: "blob", sha: blobSha(c) })) }] : [404, { message: "Not Found" }];
     }
     if (method === "GET" && (m = /^\/git\/blobs\/(\w+)$/.exec(path))) return this.blobs.has(m[1]) ? [200, { content: b64(this.blobs.get(m[1])), encoding: "base64" }] : [404, { message: "Not Found" }];
     if (method === "POST" && path === "/git/blobs") {
       const c = unb64(body.content);
-      this.blobs.set(`b${hash(c)}`, c);
-      return [201, { sha: `b${hash(c)}` }];
+      this.blobs.set(blobSha(c), c);
+      return [201, { sha: blobSha(c) }];
     }
     if (method === "POST" && path === "/git/trees") {
       const files = new Map(this.trees.get(body.base_tree) ?? []);
       for (const e of body.tree) {
         if (e.sha === null) files.delete(e.path);
-        else files.set(e.path, e.content ?? this.blobs.get(e.sha));
+        else {
+          const c = e.content ?? this.blobs.get(e.sha);
+          this.blobs.set(blobSha(c), c);
+          files.set(e.path, c);
+        }
       }
       const sha = `t${hash(JSON.stringify([...files]))}${++this.n}`;
       this.trees.set(sha, files);
@@ -122,7 +134,7 @@ export class FakeGitHub {
       const c = this.byCommit(q.get("ref"));
       const p = decodeURIComponent(m[1]);
       const content = c?.files.get(p);
-      return content === undefined ? [404, { message: "Not Found" }] : [200, { sha: `b${hash(content)}`, content: b64(content) }];
+      return content === undefined ? [404, { message: "Not Found" }] : [200, { sha: blobSha(content), content: b64(content) }];
     }
     return [404, { message: `Not Found (${method} ${path})` }];
   }

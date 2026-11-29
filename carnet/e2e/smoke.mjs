@@ -166,6 +166,53 @@ try {
     if (gh.content("boite/2026-11-20-100000.md") !== "Capture à ne pas perdre\n") fail("dépôt relié : fichier supprimé non remis");
     await ctx.close();
   }
+
+  // Two devices change the same note before syncing: one version kept, the other set aside
+  // in « À régler », nothing lost.
+  {
+    const gh = new FakeGitHub();
+    const day = "2026-11-21";
+    const note = (t) => `# samedi 21 novembre 2026\n\n## À faire\n\n## Notes\n\n${t}\n`;
+    gh.push({ ".carnet.json": "{}\n", [`journal/${day}.md`]: note("Base.") }, "Carnet : journal", "2026-11-21T09:00:00Z");
+    const device = async (name, size) => {
+      const ctx = await browser.newContext({ ...size, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block" });
+      await ctx.addInitScript((d) => localStorage.setItem("carnet.reglages", JSON.stringify({ owner: "lucas", repo: "donnees", branch: "main", token: "jeton-de-test", device: d })), name);
+      await ctx.route("https://api.github.com/**", (r) => gh.handle(r));
+      const page = await ctx.newPage();
+      page.on("pageerror", (e) => fail(`deux appareils (${name}) : ${e}`));
+      await page.goto(`http://localhost:${PORT}/#/jour/${day}`);
+      if (!(await page.waitForSelector("text=Base.", { timeout: 8000 }).catch(() => null))) fail(`deux appareils (${name}) : première synchronisation`);
+      return { ctx, page };
+    };
+    const pc = await device("PC", { viewport: { width: 1280, height: 860 } });
+    const tel = await device("TEL", devices["iPhone 13"]);
+    gh.down = true;
+    for (const [d, text] of [
+      [pc, "Version écrite sur le PC."],
+      [tel, "Version écrite sur le téléphone."],
+    ]) {
+      await d.page.click(".zone-notes >> text=Écrire");
+      await d.page.fill(".zone-notes textarea", text);
+      await d.page.click(".zone-notes >> text=Enregistrer");
+    }
+    await pc.page.waitForTimeout(3000); // their automatic sync fails: no network
+    gh.down = false;
+    const syncNow = (d) => d.page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await syncNow(pc);
+    for (let i = 0; i < 50 && !gh.content(`journal/${day}.md`)?.includes("PC"); i++) await pc.page.waitForTimeout(200);
+    await syncNow(tel);
+    const copy = () => [...(gh.head?.files.keys() ?? [])].find((p) => p.startsWith(".conflits/"));
+    for (let i = 0; i < 50 && !copy(); i++) await tel.page.waitForTimeout(200);
+    const kept = gh.content(`journal/${day}.md`) ?? "";
+    const other = copy() ? gh.content(copy()) : "";
+    if (!(kept.includes("téléphone") && other.includes("PC"))) fail(`deux appareils : attendu la version du téléphone gardée et celle du PC mise de côté (gardée : ${JSON.stringify(kept.slice(-40))}, copie : ${copy() ?? "aucune"})`);
+    await tel.page.goto(`http://localhost:${PORT}/#/a-regler`);
+    if (!(await tel.page.waitForSelector("text=Deux versions d'un même fichier", { timeout: 5000 }).catch(() => null))) fail("deux appareils : la copie n'apparaît pas dans « À régler »");
+    await syncNow(pc);
+    if (!(await pc.page.waitForSelector("text=Version écrite sur le téléphone.", { timeout: 8000 }).catch(() => null))) fail("deux appareils : le PC ne reçoit pas la version gardée");
+    await pc.ctx.close();
+    await tel.ctx.close();
+  }
   await browser.close();
 } catch (e) {
   fail(String(e));
@@ -181,4 +228,4 @@ if (failures.length) {
   console.error(`✗ ${failures.length} problème(s) :\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion et un dépôt relié (historique), sans erreur`);
+console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion, un dépôt relié (historique) et deux appareils en conflit, sans erreur`);
