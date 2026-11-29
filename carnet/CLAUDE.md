@@ -40,4 +40,6 @@ npm run build          # site statique dans dist/
 
 ## Définition de « terminé »
 Tests verts, lint et typage propres, `docs/A_TESTER_MANUELLEMENT.md` à jour, case cochée dans
-`docs/ROADMAP.md`, vérifié dans un navigateur (taille téléphone et PC, thème sombre).
+`docs/ROADMAP.md`, vérifié dans un navigateur (taille téléphone et PC, thème sombre). Une fonction
+visible pour l'utilisateur : version de `package.json` relevée et une phrase dans
+`src/core/news.ts` (« Quoi de neuf »).
