@@ -102,6 +102,8 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
   **état de l'art en Word**.
 - *Planning* : la **Frise** de toute la thèse (le Gantt de l'ancienne appli), « **Aller à…** » (Ctrl+K),
   **comptes rendus de réunion** dont les actions vont aux tâches du jour.
+- *Téléphone* : **partager** un article depuis le navigateur (Android) → capture → référence en
+  deux gestes ; raccourcis de l'icône.
 - *Labo* : les **essais** se notent depuis le téléphone (démarré, terminé, valide/écarté), ou
   depuis un script Python (`carnet.essai`, `carnet.note`).
 - *Suivi* : bilan de la semaine pour le directeur, tableau de bord avec **une année de travail**
@@ -110,8 +112,9 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - *Sûreté* : **versions précédentes** et **fichiers supprimés** à remettre, conflits entre appareils
   **fusionnés** d'un geste, **hors connexion complet**, rapide avec **trois ans de données** (mesuré),
   accessibilité vérifiée.
-- *Vérifié* : 307 tests, et à chaque envoi un navigateur qui ouvre 22 pages sur téléphone et PC
-  (clair/sombre, accessibilité), coupe le réseau, et simule GitHub avec deux appareils en conflit.
+- *Vérifié* : 323 tests, et à chaque envoi un navigateur qui ouvre 23 pages sur téléphone et PC
+  (clair/sombre, accessibilité), coupe le réseau, charge trois ans de données, et simule GitHub
+  (historique, deux appareils en conflit, import du vrai classeur de bibliographie).
 
 À essayer en premier : ouvrir le Carnet (la carte « Quoi de neuf » d'Aujourd'hui fait le tour), `?demo` sur le site, puis `docs/A_TESTER_MANUELLEMENT.md` (sections
 du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à ta décision).
