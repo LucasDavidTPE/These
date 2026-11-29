@@ -190,3 +190,9 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] À régler (ou Réglages → Sauvegarde → « fichiers supprimés récemment ») → « Chercher dans les 30
       derniers envois » : ce qui a été supprimé (capture, note, référence…) ; « Remettre ».
 
+## Deux versions d'un même fichier (À régler)
+- [ ] Modifier la même note du jour sur le PC et le téléphone sans réseau, puis reconnecter les deux :
+      « À régler » montre la copie ; « Comparer » surligne les lignes différentes ; « Fusionner »
+      réunit les tâches (cochées si cochées sur l'un) et les deux textes ; « Garder l'autre version »
+      remplace la version gardée.
+

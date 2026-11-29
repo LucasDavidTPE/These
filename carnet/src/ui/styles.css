@@ -893,17 +893,7 @@ button.liste-ligne:hover {
   flex-wrap: wrap;
 }
 
-.comparaison {
-  display: grid;
-  gap: 10px;
-  margin-top: 8px;
-}
 
-@media (min-width: 700px) {
-  .comparaison {
-    grid-template-columns: 1fr 1fr;
-  }
-}
 
 /* ---- Markdown ------------------------------------------------------------------------- */
 
@@ -2336,4 +2326,37 @@ body.imprimer {
 .versions-liste .liste-ligne {
   width: 100%;
   text-align: left;
+}
+
+/* ---- Conflict diff ---- */
+.diff pre {
+  margin: 8px 0 0;
+  padding: 8px 0;
+  max-height: 50vh;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff pre > div {
+  padding: 0 10px;
+}
+
+.diff-del {
+  color: var(--danger);
+}
+
+.diff-add {
+  color: var(--succes);
+}
+
+.diff pre > .diff-del {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.diff pre > .diff-add {
+  background: color-mix(in srgb, var(--succes) 12%, transparent);
 }

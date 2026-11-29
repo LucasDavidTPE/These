@@ -208,8 +208,14 @@ try {
     if (!(kept.includes("téléphone") && other.includes("PC"))) fail(`deux appareils : attendu la version du téléphone gardée et celle du PC mise de côté (gardée : ${JSON.stringify(kept.slice(-40))}, copie : ${copy() ?? "aucune"})`);
     await tel.page.goto(`http://localhost:${PORT}/#/a-regler`);
     if (!(await tel.page.waitForSelector("text=Deux versions d'un même fichier", { timeout: 5000 }).catch(() => null))) fail("deux appareils : la copie n'apparaît pas dans « À régler »");
+    await tel.page.click("button:has-text(\"Comparer\")");
+    if (!(await tel.page.isVisible(".diff-add >> text=Version écrite sur le PC."))) fail("deux appareils : différences");
+    await tel.page.click("button:has-text(\"Fusionner\")");
+    for (let i = 0; i < 50 && copy(); i++) await tel.page.waitForTimeout(200);
+    const merged = gh.content(`journal/${day}.md`) ?? "";
+    if (copy() || !(merged.includes("téléphone") && merged.includes("PC"))) fail(`deux appareils : fusion (${JSON.stringify(merged.slice(-80))})`);
     await syncNow(pc);
-    if (!(await pc.page.waitForSelector("text=Version écrite sur le téléphone.", { timeout: 8000 }).catch(() => null))) fail("deux appareils : le PC ne reçoit pas la version gardée");
+    if (!(await pc.page.waitForSelector("text=Version écrite sur le téléphone.", { timeout: 8000 }).catch(() => null))) fail("deux appareils : le PC ne reçoit pas la version fusionnée");
     await pc.ctx.close();
     await tel.ctx.close();
   }

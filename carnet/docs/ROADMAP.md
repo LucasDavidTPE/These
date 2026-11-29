@@ -107,6 +107,8 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Régler un conflit (0.20.0) : différences ligne à ligne, « Fusionner » pour une note du jour
+      (tâches des deux, cochées si cochées sur l'un ; les deux textes), « Garder l'autre version »
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
 - [x] Historique (0.19.0) : versions précédentes d'une note ou d'une référence, fichiers supprimés

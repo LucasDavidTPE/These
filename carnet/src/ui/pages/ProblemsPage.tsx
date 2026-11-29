@@ -2,6 +2,8 @@ import { useState } from "react";
 import { encodingFor } from "../../core/store/files";
 import type { RemovedFile } from "../../core/store/remote";
 import { describePath, restorable } from "../../core/trash";
+import { dayOfPath } from "../../core/journal";
+import { diffLines, mergeJournal } from "../../core/merge";
 import { conflicts, fileProblems } from "../../core/views";
 import { useWs } from "../context";
 
@@ -99,32 +101,50 @@ export function ProblemsPage() {
           <h2>Deux versions d'un même fichier</h2>
           <p className="discret">
             Le même fichier a été modifié sur deux appareils avant qu'ils se synchronisent. La version de l'appareil qui a synchronisé en dernier est gardée ; l'autre est
-            rangée ici. Recopie ce qui manque, puis supprime la copie.
+            rangée ici. « Comparer » montre les différences ; pour une note du jour, « Fusionner » réunit les deux ; sinon recopie ce qui manque, puis supprime la copie.
           </p>
           <ul className="liste">
             {copies.map((c) => (
               <li key={c.path}>
                 <div className="liste-ligne">
-                  <span className="liste-titre">{c.original}</span>
+                  <span className="liste-titre">{describePath(c.original)}</span>
                   <span className="discret petit">autre version du {c.stamp.replace("T", " à ").replace(/-(\d\d)-(\d\d)$/, "h$1")}</span>
                   <div className="actions">
                     <button className="bouton petit" onClick={() => setShown(shown === c.path ? null : c.path)}>
                       {shown === c.path ? "Masquer" : "Comparer"}
+                    </button>
+                    {dayOfPath(c.original) && ws.read(c.original) !== null ? (
+                      <button
+                        className="bouton petit principal"
+                        title="Toutes les tâches des deux versions (cochées si cochées dans l'une), et les deux textes"
+                        onClick={() => void ws.writeMany([{ path: c.original, content: mergeJournal(ws.read(c.original) ?? "", ws.read(c.path) ?? "") }]).then(() => ws.remove(c.path))}
+                      >
+                        Fusionner
+                      </button>
+                    ) : null}
+                    <button
+                      className="bouton petit"
+                      onClick={() => window.confirm("Remplacer la version gardée par l'autre ? (elle reste dans l'historique)") && void ws.writeMany([{ path: c.original, content: ws.read(c.path) ?? "" }]).then(() => ws.remove(c.path))}
+                    >
+                      Garder l'autre version
                     </button>
                     <button className="bouton petit danger" onClick={() => void ws.remove(c.path)}>
                       Supprimer la copie
                     </button>
                   </div>
                   {shown === c.path ? (
-                    <div className="comparaison">
-                      <div>
-                        <h3 className="petit">Gardée</h3>
-                        <pre>{ws.read(c.original) ?? "(supprimé)"}</pre>
-                      </div>
-                      <div>
-                        <h3 className="petit">Autre version</h3>
-                        <pre>{ws.read(c.path)}</pre>
-                      </div>
+                    <div className="diff" role="table" aria-label="Différences : en rouge seulement dans la version gardée, en vert seulement dans l'autre">
+                      <p className="petit discret">
+                        <span className="diff-del">− seulement dans la version gardée</span> · <span className="diff-add">+ seulement dans l'autre version</span>
+                      </p>
+                      <pre>
+                        {diffLines(ws.read(c.original) ?? "", ws.read(c.path) ?? "").map((l, i) => (
+                          <div key={i} className={`diff-${l.kind}`}>
+                            {l.kind === "del" ? "− " : l.kind === "add" ? "+ " : "  "}
+                            {l.text || " "}
+                          </div>
+                        ))}
+                      </pre>
                     </div>
                   ) : null}
                 </div>
