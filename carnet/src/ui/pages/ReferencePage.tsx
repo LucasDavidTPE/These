@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
-import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, axisOf, bibliographyLine, citation, readAxisNames, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
+import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, readAxisNames, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
@@ -65,8 +65,8 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const mc = currentMonth(today, params);
   const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
   const hours = params.tempsHeures[r.priorite] ?? 1;
-  const axis = axisOf(ws.read(referencePath(id)));
-  const axisLabel = axis === null ? "" : `Axe ${axis}${readAxisNames(ws.read(PARAMETERS_PATH)).get(axis) ? ` — ${readAxisNames(ws.read(PARAMETERS_PATH)).get(axis)}` : ""}`;
+  const axisName = r.axe === null ? undefined : readAxisNames(ws.read(PARAMETERS_PATH)).get(r.axe);
+  const axisLabel = r.axe === null ? "" : `Axe ${r.axe}${axisName ? ` — ${axisName}` : ""}`;
   const scholar = `https://scholar.google.com/scholar?q=${encodeURIComponent(r.titre)}`;
 
   const copy = async (what: "ligne" | "bibtex") => {

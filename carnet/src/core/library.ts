@@ -51,6 +51,8 @@ export interface Reference {
   verification: string;
   tfe: boolean;
   fiche: Record<FicheField, string>;
+  /** Thesis axis (number of the parameters' « axes »), old workbook. */
+  axe: number | null;
 }
 
 export interface LibraryParameters {
@@ -110,6 +112,7 @@ export function parseReference(id: string, text: string): Reference {
     verification: txt(r.verification),
     tfe: r.tfe === true,
     fiche: Object.fromEntries(FICHE_FIELDS.map(([k]) => [k, txt(f[k])])) as Record<FicheField, string>,
+    axe: num(r.axe),
   };
 }
 

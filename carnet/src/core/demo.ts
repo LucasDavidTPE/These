@@ -54,8 +54,8 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   // Fictional references (the demo is public: nothing of a real thesis).
   const refs: [string, Record<string, unknown>][] = [
     ["BIB-001", { cle: "Bernard2017", axe: 2, titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-2), verification: "Vérifié" }],
-    ["BIB-002", { cle: "Martin2019", titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
-    ["BIB-003", { cle: "Dubois2021", titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
+    ["BIB-002", { cle: "Martin2019", axe: 1, titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
+    ["BIB-003", { cle: "Dubois2021", axe: 3, titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
     ["BIB-004", { cle: "Garcia2018", titre: "Design methods in practice: a survey", auteurs: "Garcia, E.", annee: 2018, support: "International Journal of Engineering Practice", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
   ];
 

@@ -265,4 +265,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 ## Objectif du mois et axes
 - [ ] Après l'import du classeur : Lectures montre « Objectif du mois N » (titre ; en dépliant : à la
       fin du mois, à demander). Une référence affiche son axe (« Axe 3 — … »).
+- [ ] Lectures : sous le filtre, les axes de la thèse (avec le nombre de références) ; en choisir un
+      ne garde que ses références, sur chaque étagère.
 

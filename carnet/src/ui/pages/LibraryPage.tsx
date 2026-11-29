@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useState } from "react";
-import { PARAMETERS_PATH, currentMonth, monthLabel, onShelf, rank, readObjectives, type RankedReference, type Shelf } from "../../core/library";
+import { PARAMETERS_PATH, currentMonth, monthLabel, onShelf, rank, readAxisNames, readObjectives, type RankedReference, type Shelf } from "../../core/library";
 import { normalize } from "../../core/text";
 import { isOpenLead } from "../../core/leads";
 import { isUrgent, requestAlert } from "../../core/requests";
@@ -36,11 +36,14 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const endPrint = useCallback(() => setPrinting(false), []);
   const mc = currentMonth(today, params);
   const objective = readObjectives(ws.read(PARAMETERS_PATH)).get(mc);
+  const axisNames = readAxisNames(ws.read(PARAMETERS_PATH));
+  const [axis, setAxis] = useState<number | null>(null);
   const urgent = requests(ws).filter((d) => isUrgent(requestAlert(d, params, today))).length;
   const openLeads = leads(ws).filter(isOpenLead).length;
   const words = normalize(q).split(" ").filter(Boolean);
   const ranked = rank(refs, params, today).filter((r) => onShelf(r.ref, shelf));
-  const shown = words.length ? ranked.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle}`).includes(w))) : ranked;
+  const inAxis = axis === null ? ranked : ranked.filter((r) => r.ref.axe === axis);
+  const shown = words.length ? inAxis.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle}`).includes(w))) : inAxis;
   const sorted: RankedReference[] = shelf === "lu" ? [...shown].sort((a, b) => b.ref.dateLecture.localeCompare(a.ref.dateLecture)) : shown;
 
   return (
@@ -98,6 +101,21 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
       </nav>
 
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer : auteur, titre, clé…" aria-label="Filtrer les références" />
+      {axisNames.size ? (
+        <div className="axes" role="group" aria-label="Axe de la thèse">
+          <button className={axis === null ? "puce-filtre actif" : "puce-filtre"} aria-pressed={axis === null} onClick={() => setAxis(null)}>
+            Tous les axes
+          </button>
+          {[...axisNames].map(([n, name]) => {
+            const count = ranked.filter((r) => r.ref.axe === n).length;
+            return count ? (
+              <button key={n} className={axis === n ? "puce-filtre actif" : "puce-filtre"} aria-pressed={axis === n} onClick={() => setAxis(axis === n ? null : n)} title={name}>
+                {n}. {name.length > 28 ? `${name.slice(0, 27)}…` : name} <span className="discret">{count}</span>
+              </button>
+            ) : null;
+          })}
+        </div>
+      ) : null}
 
       {refs.length === 0 ? (
         <p className="discret">
