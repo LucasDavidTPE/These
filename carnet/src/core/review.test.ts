@@ -47,3 +47,23 @@ describe("weekly review", () => {
     expect(reviewMarkdown(r)).toContain("Rien de noté cette semaine.");
   });
 });
+
+describe("weekly review: trials", () => {
+  it("lists the trials started in the week, excluded ones marked", () => {
+    const files: Record<string, string> = {
+      "campagnes/serie-b/campagne.json": JSON.stringify({ titre: "Série B" }),
+      "campagnes/serie-b/essais/E1/essai.json": JSON.stringify({ debut: "2026-11-24 08:30:00", etat: "rupture à −22 °C" }),
+      "campagnes/serie-b/essais/E2/essai.json": JSON.stringify({ debut: "2026-11-25 09:00:00", validite: "ecarte" }),
+      "campagnes/serie-b/essais/E0/essai.json": JSON.stringify({ debut: "2026-11-10 09:00:00" }),
+    };
+    const ws = {
+      read: (p: string) => files[p] ?? null,
+      list: (prefix: string) => Object.entries(files).filter(([p]) => p.startsWith(`${prefix}/`)).map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
+    };
+    const r = weekReview(ws, "2026-11-23");
+    expect(r.trials.map((t) => t.name)).toEqual(["E1", "E2"]);
+    const md = reviewMarkdown(r);
+    expect(md).toContain("- Essai E1 (Série B) : rupture à −22 °C");
+    expect(md).toContain("- Essai E2 (Série B) — écarté");
+  });
+});

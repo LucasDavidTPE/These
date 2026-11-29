@@ -12,6 +12,11 @@ import {
   scriptTemplate,
   slugify,
   trials,
+  patchTrial,
+  nextTrialName,
+  trialName,
+  trialPath,
+  machineTime,
   typeOf,
   vscodeLink,
 } from "./campaigns";
@@ -107,5 +112,43 @@ describe("campaigns", () => {
     expect(vscodeLink("C:\\Users\\DAVID\\these carnet\\", "campagnes/x/scripts/a.py", 18)).toBe("vscode://file/C:/Users/DAVID/these%20carnet/campagnes/x/scripts/a.py:18");
     expect(vscodeLink("/home/lucas/carnet", "a.py")).toBe("vscode://file/home/lucas/carnet/a.py");
     expect(vscodeLink("  ", "a.py")).toBeNull();
+  });
+});
+
+describe("trials from the phone", () => {
+  it("patching keeps the old app's fields (regressions, sheet, channel)", () => {
+    const old = JSON.stringify({ eprouvette: "P3", debut: "2026-11-20 08:30:00", regressions: [{ panneau: "a", trace: "b", de: 1, a: 2 }], voieTemperature: "T_surf", fiche: { forme: "prisme", largeur: 50, vides: 4.2 } });
+    const out = JSON.parse(patchTrial(old, { validite: "ecarte", motif: "Rupture au collage", fiche: { vieillissement: "PAV 20 h" } })) as Record<string, unknown>;
+    expect(out).toEqual({
+      eprouvette: "P3",
+      debut: "2026-11-20 08:30:00",
+      regressions: [{ panneau: "a", trace: "b", de: 1, a: 2 }],
+      voieTemperature: "T_surf",
+      fiche: { forme: "prisme", largeur: 50, vides: 4.2, vieillissement: "PAV 20 h" },
+      validite: "ecarte",
+      motif: "Rupture au collage",
+    });
+  });
+
+  it("reads validity as the old app does, and the sheet", () => {
+    const ws = {
+      read: () => null,
+      list: () => [
+        { path: "campagnes/c/essais/E1/essai.json", content: JSON.stringify({ validite: "valide", fiche: { vides: 3.9, fabrication: "2026-10-02" } }) },
+        { path: "campagnes/c/essais/E2/essai.json", content: JSON.stringify({ validite: "peut-être" }) },
+      ],
+    };
+    const [e1, e2] = trials(ws, "c");
+    expect([e1!.validite, e1!.fiche]).toEqual(["valide", { vides: 3.9, vieillissement: "", fabrication: "2026-10-02" }]);
+    expect(e2!.validite).toBe("");
+  });
+
+  it("names and times", () => {
+    expect(nextTrialName([])).toBe("E1");
+    expect(nextTrialName(["E2", "E10", "E9"])).toBe("E11");
+    expect(nextTrialName(["P-07"])).toBe("P-8");
+    expect(trialName(" Éprouvette 3/b ")).toBe("Eprouvette-3-b");
+    expect(trialPath("serie-a", "E4")).toBe("campagnes/serie-a/essais/E4/essai.json");
+    expect(machineTime(new Date(2026, 10, 29, 8, 5, 9))).toBe("2026-11-29 08:05:09");
   });
 });

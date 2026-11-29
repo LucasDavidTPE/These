@@ -2305,3 +2305,17 @@ body.imprimer {
 .activite-legende svg {
   display: inline-block;
 }
+
+.essais li > .bouton {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.essais .lien-texte {
+  text-align: left;
+}
+
+/* In a vertical form, a field group takes its own height (flex-basis 150px is for rows). */
+.formulaire > .champ {
+  flex: none;
+}

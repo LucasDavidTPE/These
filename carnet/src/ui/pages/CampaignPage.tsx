@@ -16,6 +16,10 @@ import {
   scriptPath,
   scriptTemplate,
   trials,
+  trialPath,
+  patchTrial,
+  machineTime,
+  type Trial,
   typeOf,
   vscodeLink,
   type CampaignFigure,
@@ -24,6 +28,7 @@ import { dayOf, mediumDay } from "../../core/dates";
 import { useApp, useWs } from "../context";
 import { FigureView, svgSrc } from "../components/FigureView";
 import { Icon } from "../components/Icon";
+import { TrialDialog } from "../components/TrialDialog";
 import { Markdown } from "../components/Markdown";
 
 /** The Python tool in the repository: installed (or updated) from here, in one click. */
@@ -87,6 +92,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   const [noteText, setNoteText] = useState("");
   const [shown, setShown] = useState<{ f: CampaignFigure; svg: string } | null>(null);
   const [scriptName, setScriptName] = useState("");
+  const [trial, setTrial] = useState<Trial | "new" | null>(null);
 
   if (!c) {
     return (
@@ -215,23 +221,42 @@ export function CampaignPage({ slug }: { slug: string }) {
         <PythonTool />
       </section>
 
-      {ts.length ? (
-        <section className="carte">
+      <section className="carte">
+        <div className="carte-tete">
           <h2>Essais ({ts.length})</h2>
+          <button className="bouton petit" onClick={() => setTrial("new")}>
+            + Essai
+          </button>
+        </div>
+        {ts.length ? (
           <ul className="essais">
             {ts.map((x) => (
               <li key={x.nom}>
-                <strong>{x.nom}</strong>
+                <button className="lien-texte" onClick={() => setTrial(x)}>
+                  <strong>{x.nom}</strong>
+                </button>
                 <span className="discret petit">
-                  {[x.debut ? x.debut.slice(0, 16) : "", x.etat, x.validite === "ecarte" ? "écarté" : x.validite === "valide" ? "valide" : ""].filter(Boolean).join(" · ")}
+                  {[x.eprouvette, x.debut ? x.debut.slice(0, 16) : "", x.etat, x.validite === "ecarte" ? `écarté${x.motif ? ` (${x.motif})` : ""}` : x.validite === "valide" ? "valide" : ""].filter(Boolean).join(" · ")}
                 </span>
+                {!x.debut ? (
+                  <button className="bouton petit" onClick={() => void ws.write(trialPath(slug, x.nom), patchTrial(ws.read(trialPath(slug, x.nom)), { debut: machineTime(new Date()) }))}>
+                    Démarré
+                  </button>
+                ) : !x.fin ? (
+                  <button className="bouton petit" onClick={() => void ws.write(trialPath(slug, x.nom), patchTrial(ws.read(trialPath(slug, x.nom)), { fin: machineTime(new Date()) }))}>
+                    Terminé
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        ) : (
+          <p className="discret petit">Les essais arrivent avec les journaux de la machine (ancienne appli), ou s'ajoutent ici, au labo, depuis le téléphone.</p>
+        )}
+      </section>
 
       {shown ? <FigureView figure={shown.f} svg={shown.svg} onClose={() => setShown(null)} /> : null}
+      {trial ? <TrialDialog slug={slug} trial={trial === "new" ? undefined : trial} names={ts.map((x) => x.nom)} onClose={() => setTrial(null)} /> : null}
     </div>
   );
 }

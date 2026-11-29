@@ -4,7 +4,7 @@
  * the files only; the Markdown version is ready to paste in an email to the supervisor, and can be
  * kept in the repository (`bilans/2026-S48.md`).
  */
-import { campaignFigures, campaignNotes, campaigns } from "./campaigns";
+import { campaignFigures, campaignNotes, campaigns, trials } from "./campaigns";
 import { isoWeek, mediumDay, shiftDay, weekOf } from "./dates";
 import { journalPath, notesSection, tasks } from "./journal";
 import { citation } from "./library";
@@ -27,6 +27,7 @@ export interface WeekReview {
   paragraphs: { theme: string; text: string; source: string }[];
   campaignNotes: { campaign: string; title: string; day: string; text: string }[];
   figures: { campaign: string; title: string; day: string }[];
+  trials: { campaign: string; name: string; day: string; state: string; excluded: boolean }[];
   versions: { document: string; part: string; note: string; day: string }[];
   feedback: { document: string; from: string; part: string; remarks: number; day: string }[];
   writing: { document: string; words: number; goal: number; analysed: string }[];
@@ -66,6 +67,7 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
     paragraphs: [],
     campaignNotes: [],
     figures: [],
+    trials: [],
     versions: [],
     feedback: [],
     writing: [],
@@ -104,6 +106,10 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
 
   for (const c of campaigns(ws).campaigns) {
     for (const n of campaignNotes(ws, c.slug)) if (inWeek(n.date, monday, sunday)) r.campaignNotes.push({ campaign: c.titre, title: n.titre, day: n.date, text: n.text });
+    for (const t of trials(ws, c.slug)) {
+      const day = t.debut.slice(0, 10);
+      if (inWeek(day, monday, sunday)) r.trials.push({ campaign: c.titre, name: t.nom, day, state: t.etat, excluded: t.validite === "ecarte" });
+    }
     for (const f of campaignFigures(ws, c.slug)) {
       const day = f.info?.date.slice(0, 10) ?? "";
       if (inWeek(day, monday, sunday)) r.figures.push({ campaign: c.titre, title: f.info?.titre || f.name, day });
@@ -147,7 +153,7 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
 }
 
 export function isEmpty(r: WeekReview): boolean {
-  return !(r.tasksDone.length || r.notes.length || r.readings.length || r.paragraphs.length || r.campaignNotes.length || r.figures.length || r.versions.length || r.feedback.length || r.requestsSent.length);
+  return !(r.tasksDone.length || r.notes.length || r.readings.length || r.paragraphs.length || r.campaignNotes.length || r.trials.length || r.figures.length || r.versions.length || r.feedback.length || r.requestsSent.length);
 }
 
 const short = (s: string, n = 160) => {
@@ -171,6 +177,7 @@ export function reviewMarkdown(r: WeekReview): string {
     ...(r.paragraphs.length ? [`- ${r.paragraphs.length} paragraphe${r.paragraphs.length > 1 ? "s" : ""} pour l'état de l'art (${[...new Set(r.paragraphs.map((p) => p.theme))].join(", ")})`] : []),
   ]);
   section("Essais", [
+    ...r.trials.map((t) => `- Essai ${t.name} (${t.campaign})${t.state ? ` : ${t.state}` : ""}${t.excluded ? " — écarté" : ""}`),
     ...r.campaignNotes.map((n) => `- ${n.campaign} — ${n.title} : ${short(n.text)}`),
     ...r.figures.map((f) => `- Figure : ${f.title} (${f.campaign})`),
   ]);

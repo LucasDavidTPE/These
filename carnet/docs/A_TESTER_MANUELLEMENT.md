@@ -174,3 +174,12 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       versions) ; survoler un carré dit quoi, cliquer ouvre le jour. Série de jours ouvrés d'affilée
       (les week-ends sans rien ne la cassent pas). Sur le téléphone, on voit d'abord les semaines récentes.
 
+## Essais au labo (téléphone)
+- [ ] Une campagne → Essais → « + Essai » : nom proposé (E5 après E4), éprouvette, validité, état,
+      vides, fabrication, vieillissement, notes ; « Démarré maintenant » coché par défaut.
+- [ ] « Démarré » / « Terminé » sur un essai : l'heure est notée au format des journaux de la machine.
+- [ ] Toucher un essai : validité (à juger / valide / écarté + motif) ; les champs que le Carnet ne
+      montre pas (droites de régression, voie de température, reste de la fiche) restent intacts
+      dans l'ancienne appli.
+- [ ] Bilan de la semaine : les essais lancés dans la semaine apparaissent sous « Essais ».
+

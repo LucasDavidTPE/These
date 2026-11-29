@@ -45,11 +45,66 @@ export interface Campaign {
 
 export interface Trial {
   nom: string;
+  /** « AAAA-MM-JJ HH:MM:SS », as the machine log of the old app writes it. */
   debut: string;
   fin: string;
   etat: string;
+  /** « valide », « ecarte » (left out of the averages) or empty (not judged yet). */
   validite: string;
+  /** Why it is left out (or any reservation). */
+  motif: string;
   notes: string;
+  eprouvette: string;
+  /** Part of the specimen sheet (« fiche ») of the old app. */
+  fiche: { vides: number | null; vieillissement: string; fabrication: string };
+}
+
+export const VALIDITIES = [
+  ["", "à juger"],
+  ["valide", "valide"],
+  ["ecarte", "écarté"],
+] as const;
+
+export const trialPath = (slug: string, nom: string) => `${CAMPAIGNS_DIR}/${slug}/essais/${nom}/essai.json`;
+
+/** A trial name usable as a folder name (letters, digits, - and _). */
+export const trialName = (s: string) =>
+  s
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** E1, E2… after the highest « E<n> » (or after the highest trailing number of the names). */
+export function nextTrialName(names: readonly string[]): string {
+  let max = 0;
+  let prefix = "E";
+  for (const n of names) {
+    const m = /^(.*?)(\d+)$/.exec(n);
+    if (m && Number(m[2]) >= max) {
+      max = Number(m[2]);
+      prefix = m[1] || "E";
+    }
+  }
+  return `${prefix}${max + 1}`;
+}
+
+/** « AAAA-MM-JJ HH:MM:SS » in local time, as in the machine logs. */
+export function machineTime(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+export type TrialPatch = Partial<Pick<Trial, "debut" | "fin" | "etat" | "validite" | "motif" | "notes" | "eprouvette">> & { fiche?: Partial<Trial["fiche"]> };
+
+/** Changes the given fields, keeps the others (regressions, temperature channel, the rest of the sheet…). */
+export function patchTrial(text: string | null, patch: TrialPatch): string {
+  const raw: Record<string, unknown> = text ? { ...o(JSON.parse(text)) } : {};
+  const { fiche, ...fields } = patch;
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined) raw[k] = v;
+  if (fiche) raw.fiche = { ...o(raw.fiche), ...Object.fromEntries(Object.entries(fiche).filter(([, v]) => v !== undefined)) };
+  return stableJson(raw);
 }
 
 export interface CampaignNote {
@@ -136,9 +191,20 @@ export function trials(ws: FileLister, slug: string): Trial[] {
     if (!m) continue;
     try {
       const b = o(JSON.parse(r.content));
-      out.push({ nom: m[1]!, debut: t(b.debut), fin: t(b.fin), etat: t(b.etat), validite: t(b.validite), notes: t(b.notes) });
+      const f = o(b.fiche);
+      out.push({
+        nom: m[1]!,
+        debut: t(b.debut),
+        fin: t(b.fin),
+        etat: t(b.etat),
+        validite: b.validite === "valide" || b.validite === "ecarte" ? b.validite : "",
+        motif: t(b.motif),
+        notes: t(b.notes),
+        eprouvette: t(b.eprouvette),
+        fiche: { vides: typeof f.vides === "number" && Number.isFinite(f.vides) ? f.vides : null, vieillissement: t(f.vieillissement), fabrication: t(f.fabrication) },
+      });
     } catch {
-      out.push({ nom: m[1]!, debut: "", fin: "", etat: "fichier illisible", validite: "", notes: "" });
+      out.push({ nom: m[1]!, debut: "", fin: "", etat: "fichier illisible", validite: "", motif: "", notes: "", eprouvette: "", fiche: { vides: null, vieillissement: "", fabrication: "" } });
     }
   }
   // By start date, trials not started yet last, then by name (E2 before E10).

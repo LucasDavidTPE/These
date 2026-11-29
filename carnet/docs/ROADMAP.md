@@ -107,6 +107,9 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Essais au labo (0.18.0) : ajouter un essai, « Démarré » / « Terminé », validité et motif,
+      fiche de l'éprouvette, depuis le téléphone (format essai.json de l'ancienne appli, champs
+      inconnus gardés) ; les essais de la semaine dans le bilan
 - [x] Accessibilité (0.17.1) : toutes les pages passent les contrôles WCAG 2 A/AA d'axe-core, en
       thème clair et sombre, à chaque envoi (CI) ; contraste du gris discret relevé
 - [x] Une année de travail (0.17.0) : calendrier d'activité du tableau de bord, tiré des fichiers
