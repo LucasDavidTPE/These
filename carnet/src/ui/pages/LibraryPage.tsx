@@ -59,6 +59,9 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         <a className="bouton petit" href="#/pistes">
           Pistes{openLeads ? ` (${openLeads})` : ""}
         </a>
+        <a className="bouton petit" href="#/zotero">
+          Zotero
+        </a>
         <a className="bouton petit" href="#/etat-de-l-art">
           État de l'art
         </a>

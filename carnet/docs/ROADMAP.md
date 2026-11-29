@@ -29,7 +29,10 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       (citations lisibles, liste des références), copié ou téléchargé en Markdown
 - [x] Nouvelle référence (clé, numéro BIB suivant) ; commentaire et fiche de lecture
 - [x] PDF : sur le PC, dossier des fichiers choisi une fois (accès en lecture), « Ouvrir le PDF »
-- [ ] Zotero : ce qui reste utile de « Mettre à jour Zotero » (à préciser avec Lucas)
+- [x] Zotero (0.15.0) : export RIS (macro ExporterRIS) et BibTeX de l'ancienne appli portés tels
+      quels (0 écart sur 2 000 bibliothèques au hasard) ; contrôle des doublons ; import d'un export
+      de Zotero (BibTeX, RIS, CSL JSON) sans doublon. Par fichier : l'envoi direct par l'API Zotero
+      de l'ancienne appli n'est pas repris (le site ne parle qu'à GitHub)
 - [x] Demandes de documents (0.7.0) : date limite d'envoi, relance, alerte (formules de l'ancienne
       appli, 0 écart sur 20 000 cas) ; « Envoyée aujourd'hui » ; rappel dans Aujourd'hui
 - [x] Pistes de l'ancienne appli (0.11.0) : liste, statut, « Trouvé : ajouter la référence » qui crée
@@ -104,6 +107,7 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Zotero (0.15.0) : voir C2
 - [x] Démarrage plus léger (0.14.2) : pages peu fréquentes, fiches imprimées et données de
       démonstration chargées à l'ouverture ; fichier principal 433 → 332 Ko (137 → 105 Ko compressé)
 - [x] Hors connexion complet (0.14.1) : le service worker est écrit à la construction avec la liste

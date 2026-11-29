@@ -155,3 +155,11 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Après une mise à jour du site, un onglet resté ouvert se recharge seul s'il lui manque un
       fichier de l'ancienne version.
 
+## Zotero
+- [ ] Lectures → Zotero → « Choisir le fichier exporté » avec un export de Zotero (BibTeX, RIS ou CSL
+      JSON) : les références nouvelles sont listées (cochées), celles déjà présentes (même DOI, ou
+      même titre et premier auteur) sont mises à part ; « Ajouter » les crée sur l'étagère « À lire ».
+- [ ] « Pour Zotero (.ris) » : Zotero → Fichier → Importer… reprend toutes les références (mêmes
+      champs que la macro ExporterRIS de l'ancien classeur). « BibTeX (.bib) » pour LaTeX.
+- [ ] Doublons : une copie d'une référence (même clé, DOI ou titre) y apparaît.
+
