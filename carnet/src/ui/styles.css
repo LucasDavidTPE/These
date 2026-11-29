@@ -2426,3 +2426,11 @@ body.imprimer {
   fill: var(--texte);
   font-weight: 600;
 }
+
+.liste-mois {
+  margin: 10px 2px 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--discret);
+}

@@ -208,3 +208,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       note datée apparaissent dans la campagne (PC et téléphone). Un champ inconnu est refusé avec
       la liste des champs possibles.
 
+## Avec beaucoup de données
+- [ ] Ouvrir le site avec `?demo=grand` sur le téléphone (trois ans de données fictives) : pages
+      fluides ; Journal par mois avec « Jours plus anciens » ; la recherche répond dès la première
+      lettre.
+

@@ -63,13 +63,14 @@ function Root({ ws, initial, demo }: { ws: Workspace; initial: Settings; demo: b
 
 async function start() {
   const demo = new URLSearchParams(window.location.search).has("demo");
+  const large = new URLSearchParams(window.location.search).get("demo") === "grand";
   const settings = loadSettings();
   applyTheme(settings.theme);
   setupPwa();
 
   let local;
   try {
-    local = await openIdbStore(demo ? "carnet-demo" : "carnet");
+    local = await openIdbStore(demo ? (large ? "carnet-demo-grand" : "carnet-demo") : "carnet");
   } catch {
     // IndexedDB unavailable (very old browser, some private modes): memory only.
     local = new MemoryLocalStore();
@@ -77,8 +78,8 @@ async function start() {
   const ws = await Workspace.open(local, { device: settings.device, autoSyncDelay: SYNC_AFTER_CHANGE_MS });
   if (demo) {
     if (!ws.list("").length) {
-      const { demoFiles } = await import("./core/demo");
-      await ws.writeMany(demoFiles(dayOf(new Date())));
+      const { demoFiles, largeDemoFiles } = await import("./core/demo");
+      await ws.writeMany([...demoFiles(dayOf(new Date())), ...(large ? largeDemoFiles(dayOf(new Date())) : [])]);
     }
   } else {
     await attachRemote(ws, settings);

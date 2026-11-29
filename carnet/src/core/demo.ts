@@ -154,3 +154,43 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     ...items.map((i) => ({ path: itemPath(i.id), content: itemJson(i) })),
   ];
 }
+
+/**
+ * `?demo=grand`: three years of a thesis (generic), to measure the app on a full workspace —
+ * about 1,000 journal days, 600 references, 400 planning items, 300 paragraphs, 10 campaigns.
+ */
+export function largeDemoFiles(today: string): { path: string; content: string }[] {
+  const out: { path: string; content: string }[] = [];
+  const d = (n: number) => shiftDay(today, n);
+  let seed = 1;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const words = ["essai", "module", "fatigue", "enrobé", "liant", "température", "rupture", "modèle", "piste", "avion", "chargement", "viscoélastique", "mesure", "capteur", "rédaction"];
+  const phrase = (n: number) => Array.from({ length: n }, () => words[Math.floor(rnd() * words.length)]).join(" ");
+  for (let k = 3; k < 1100; k++) {
+    const day = d(-k);
+    const n = 2 + Math.floor(rnd() * 6);
+    const todo = Array.from({ length: n }, (_, i) => `- [${rnd() < 0.7 ? "x" : " "}] ${phrase(4)} ${i}`);
+    out.push({ path: `journal/${day}.md`, content: [`# ${dayTitle(day)}`, "", "## À faire", ...todo, "", "## Notes", "", phrase(40), ""].join("\n") });
+  }
+  for (let i = 100; i < 700; i++) {
+    const id = `BIB-${String(i).padStart(3, "0")}`;
+    out.push({
+      path: `bibliotheque/references/${id}.json`,
+      content: stableJson({ id, cle: `Auteur${i}${2000 + (i % 25)}`, titre: phrase(8), auteurs: `Auteur${i}, A.; Second, B.`, annee: 2000 + (i % 25), support: "Journal of Pavement Studies", priorite: ["INCONTOURNABLE", "Important", "A consulter"][i % 3], mois: 1 + (i % 6), statut: ["À lire", "Lu", "Lu", "En cours"][i % 4], dateLecture: i % 4 ? d(-(i % 700)) : "", fiche: { objectif: phrase(12) } }),
+    });
+  }
+  for (let i = 100; i < 500; i++) {
+    const start = -800 + Math.floor(rnd() * 1000);
+    out.push({ path: itemPath(`PH-${String(i).padStart(4, "0")}`), content: itemJson(emptyItem(`PH-${String(i).padStart(4, "0")}`, d(start), { titre: phrase(3), categorie: ["biblio", "essais", "redaction", "reunion", "congres"][i % 5]!, fin: i % 4 ? d(start + Math.floor(rnd() * 40)) : "" })) });
+  }
+  for (let i = 0; i < 300; i++) {
+    out.push({ path: `bibliotheque/paragraphes/BIB-${String(100 + (i % 600)).padStart(3, "0")}-${d(-(i * 3))}-1000${String(i % 60).padStart(2, "0")}.md`, content: paragraphContent({ reference: `BIB-${String(100 + (i % 600)).padStart(3, "0")}`, theme: ["Basse température", "Fatigue", "Modélisation", "Trafic aéronautique"][i % 4]!, date: d(-(i * 3)), text: phrase(50) }) });
+  }
+  for (let c = 0; c < 10; c++) {
+    const slug = `campagne-${c}`;
+    out.push({ path: campaignPath(slug), content: patchCampaign(null, { titre: `Campagne ${c}`, type: "tsrst", statut: c < 2 ? "en cours" : "terminé", materiau: "BBSG" }) });
+    for (let t = 1; t <= 30; t++) out.push({ path: `campagnes/${slug}/essais/E${t}/essai.json`, content: stableJson({ debut: `${d(-(c * 60 + t))} 08:30:00`, etat: phrase(3), validite: t % 7 ? "valide" : "ecarte" }) });
+    for (let n = 0; n < 20; n++) out.push({ path: `campagnes/${slug}/notes/${d(-(c * 60 + n))}_note-${n}.md`, content: noteContent(`Note ${n}`, phrase(30)) });
+  }
+  return out;
+}

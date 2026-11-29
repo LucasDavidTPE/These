@@ -137,6 +137,26 @@ try {
     await ctx.close();
   }
 
+  // Three years of data (?demo=grand): every main page within a (generous) time budget.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`trois ans de données : ${e}`));
+    await page.goto(`http://localhost:${PORT}/?demo=grand#/`);
+    await page.waitForSelector("main .page", { timeout: 60000 });
+    for (const hash of ["#/", "#/semaine", "#/frise", "#/tableau", "#/lectures", "#/etat-de-l-art", "#/campagnes", "#/journal", "#/recherche?q=rupture", "#/bilan"]) {
+      const ms = await page.evaluate(async (h) => {
+        const start = performance.now();
+        location.hash = h.slice(1);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        for (let i = 0; i < 100 && !document.querySelector("main .page"); i++) await new Promise((r) => setTimeout(r, 20));
+        return performance.now() - start;
+      }, hash);
+      if (ms > 2000) fail(`trois ans de données : ${hash} met ${Math.round(ms)} ms à s'afficher`);
+    }
+    await ctx.close();
+  }
+
   // Connected to a repository (a fake GitHub): sync, earlier versions of a note, deleted files.
   {
     const gh = new FakeGitHub();
@@ -234,4 +254,4 @@ if (failures.length) {
   console.error(`✗ ${failures.length} problème(s) :\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion, un dépôt relié (historique) et deux appareils en conflit, sans erreur`);
+console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion, trois ans de données, un dépôt relié (historique) et deux appareils en conflit, sans erreur`);

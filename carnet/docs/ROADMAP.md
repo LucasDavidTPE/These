@@ -105,7 +105,8 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - *Suivi* : bilan de la semaine pour le directeur, tableau de bord avec **une année de travail**
   jour par jour et la **courbe de rédaction** face à l'objectif.
 - *Sûreté* : **versions précédentes** et **fichiers supprimés** à remettre, conflits entre appareils
-  **fusionnés** d'un geste, **hors connexion complet**, démarrage plus léger, accessibilité vérifiée.
+  **fusionnés** d'un geste, **hors connexion complet**, rapide avec **trois ans de données** (mesuré),
+  accessibilité vérifiée.
 - *Vérifié* : 307 tests, et à chaque envoi un navigateur qui ouvre 22 pages sur téléphone et PC
   (clair/sombre, accessibilité), coupe le réseau, et simule GitHub avec deux appareils en conflit.
 
@@ -152,6 +153,11 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Trois ans de données (0.22.1) : `?demo=grand` (1 100 jours de journal, 700 références,
+      400 éléments de planning, 300 paragraphes, 10 campagnes) ; sur un téléphone lent (processeur
+      ×4 plus lent), toutes les pages en moins de 0,3 s, sauf le Journal (0,8 s → 0,15 s : les jours
+      anciens à la demande, par mois) et la première recherche (1 s → 0,06 s : index préparé une
+      fois, quand l'appli est au repos) ; budget vérifié à chaque envoi
 - [x] Scripts qui tiennent le carnet (0.22.0) : `carnet.essai(...)` (fiche de l'essai, champs inconnus
       gardés) et `carnet.note(...)` (note datée, même nom de fichier que dans le Carnet) dans
       `carnet.py` ; le modèle de script les montre

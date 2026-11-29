@@ -28,14 +28,27 @@ function score(text: string, word: string): number {
   return (wordStart ? 2 : 1) * (1 + 1 / (1 + i / 8));
 }
 
+/** Normalised texts of a list of entries, computed once per list (the views keep the same list until a file changes). */
+const prepared = new WeakMap<readonly SearchEntry[], { e: SearchEntry; t: string; d: string; x: string }[]>();
+function prepare(entries: readonly SearchEntry[]) {
+  let p = prepared.get(entries);
+  if (!p) {
+    p = entries.map((e) => ({ e, t: normalize(e.title), d: normalize(e.detail ?? ""), x: normalize(e.words ?? "") }));
+    prepared.set(entries, p);
+  }
+  return p;
+}
+
+/** Builds the index ahead of time (when the app is idle), so that the first search is instant. */
+export function warmSearch(entries: readonly SearchEntry[]): void {
+  prepare(entries);
+}
+
 export function search(entries: readonly SearchEntry[], query: string, limit = 40): SearchEntry[] {
   const words = normalize(query).split(" ").filter(Boolean);
   if (!words.length) return [];
   const scored: { e: SearchEntry; s: number }[] = [];
-  for (const e of entries) {
-    const t = normalize(e.title);
-    const d = normalize(e.detail ?? "");
-    const x = normalize(e.words ?? "");
+  for (const { e, t, d, x } of prepare(entries)) {
     let total = 0;
     for (const w of words) {
       const s = Math.max(score(t, w) * W_TITLE, score(d, w) * W_DETAIL, score(x, w) * W_WORDS);

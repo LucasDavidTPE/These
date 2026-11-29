@@ -40,6 +40,17 @@ export function typedDay(query: string, today: string): string | null {
   return date.toISOString().slice(0, 10);
 }
 
+/** Pages + entries, the same array while the entries do not change (so the search keeps its index). */
+const withPages = new WeakMap<readonly SearchEntry[], SearchEntry[]>();
+const all = (entries: readonly SearchEntry[]) => {
+  let a = withPages.get(entries);
+  if (!a) {
+    a = [...PAGES, ...entries];
+    withPages.set(entries, a);
+  }
+  return a;
+};
+
 export function paletteResults(entries: readonly SearchEntry[], query: string, today: string, limit = 12): SearchEntry[] {
   if (!query.trim()) return PAGES.slice(0, limit);
   const day = typedDay(query, today);
@@ -49,5 +60,5 @@ export function paletteResults(entries: readonly SearchEntry[], query: string, t
         { id: `semaine:${day}`, kind: "Semaine", title: `Semaine du ${shortDay(mondayOf(day))}`, href: `#/semaine/${mondayOf(day)}` },
       ]
     : [];
-  return [...dated, ...search([...PAGES, ...entries], query, limit)].slice(0, limit);
+  return [...dated, ...search(all(entries), query, limit)].slice(0, limit);
 }

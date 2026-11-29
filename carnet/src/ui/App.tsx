@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react";
-import { captures, issueCount } from "../core/views";
+import { warmSearch } from "../core/search";
+import { captures, issueCount, searchEntries } from "../core/views";
 import { useWs } from "./context";
 import { Icon } from "./components/Icon";
 import { CaptureDialog } from "./components/CaptureDialog";
@@ -61,6 +62,18 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
   }, []);
 
   const [palette, setPalette] = useState(false);
+
+  // The search index is built while the app is idle, a few seconds after it opens.
+  useEffect(() => {
+    const run = () => warmSearch(searchEntries(ws));
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 8000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(run, 3000);
+    return () => window.clearTimeout(t);
+  }, [ws]);
 
   // Keyboard: Ctrl+K (⌘K) opens the palette anywhere; « n » captures, « / » searches (outside text fields).
   const onKey = useCallback(
