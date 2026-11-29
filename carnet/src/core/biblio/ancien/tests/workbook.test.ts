@@ -64,3 +64,16 @@ describe("plan objectives and axes from the workbook", () => {
     expect(readObjectives("{ cassé").size).toBe(0);
   });
 });
+
+describe("what the workbook says about each reference", () => {
+  it("contribution, how to get it, and « see also » resolved to references", async () => {
+    const { parseReference, seeAlso } = await import("../../../library");
+    const refs = files.filter((f) => f.kind === "références").map((f) => parseReference(f.path.slice(-12, -5), f.content));
+    expect(refs.every((r) => r.contribution.length > 20)).toBe(true);
+    expect(refs.filter((r) => r.commentObtenir).length).toBe(179);
+    const links = refs.flatMap((r) => seeAlso(r.voirAussi, refs));
+    const found = links.filter((l) => l.ref).length;
+    // Most « see also » name a reference of the library.
+    expect(found / links.length).toBeGreaterThan(0.8);
+  });
+});

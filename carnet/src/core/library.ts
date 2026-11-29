@@ -53,6 +53,12 @@ export interface Reference {
   fiche: Record<FicheField, string>;
   /** Thesis axis (number of the parameters' « axes »), old workbook. */
   axe: number | null;
+  /** What the reference brings (old workbook, written from its abstract). */
+  contribution: string;
+  /** How to get the document. */
+  commentObtenir: string;
+  /** Related references, as citations « De Beer & Fisher (2013) ; … ». */
+  voirAussi: string;
 }
 
 export interface LibraryParameters {
@@ -113,6 +119,9 @@ export function parseReference(id: string, text: string): Reference {
     tfe: r.tfe === true,
     fiche: Object.fromEntries(FICHE_FIELDS.map(([k]) => [k, txt(f[k])])) as Record<FicheField, string>,
     axe: num(r.axe),
+    contribution: txt(r.contribution),
+    commentObtenir: txt(r.commentObtenir),
+    voirAussi: txt(r.voirAussi),
   };
 }
 
@@ -434,4 +443,26 @@ export function axisOf(text: string | null): number | null {
   } catch {
     return null;
   }
+}
+
+/** « Voir aussi » as links: each citation of the list, with the library reference it names when found. */
+export function seeAlso(text: string, refs: readonly Reference[]): { label: string; ref: Reference | null }[] {
+  const key = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\bet al\.?/g, "et al")
+      .replace(/[^a-z0-9&]+/g, " ")
+      .trim();
+  const byCitation = new Map<string, Reference>();
+  for (const r of refs) {
+    const c = citation(r);
+    if (c && !byCitation.has(key(c))) byCitation.set(key(c), r);
+  }
+  return text
+    .split(/\s*;\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((label) => ({ label, ref: byCitation.get(key(label)) ?? null }));
 }

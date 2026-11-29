@@ -11,6 +11,8 @@ export interface ReadingSheet {
   title: string;
   heading: string;
   details: string[];
+  /** What the reference brings (old workbook), to read with it in mind. */
+  summary: string;
   link: string;
   fields: { label: string; text: string }[];
   footer: string;
@@ -36,6 +38,7 @@ export function readingSheet(r: Reference, params: LibraryParameters, today: str
       r.doi ? `doi:${r.doi}` : "",
       [r.priorite, r.mois ? `plan de lecture : ${monthLabel(r.mois, params)}` : ""].filter(Boolean).join(" · "),
     ].filter(Boolean),
+    summary: r.contribution,
     link: sheetLink(siteAddress, r.id),
     fields: FICHE_FIELDS.map(([k, label]) => ({ label, text: r.fiche[k] })),
     footer: `${r.id}${r.cle ? ` · ${r.cle}` : ""} · imprimé le ${mediumDay(today)}`,

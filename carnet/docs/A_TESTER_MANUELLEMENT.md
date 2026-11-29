@@ -267,4 +267,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       fin du mois, à demander). Une référence affiche son axe (« Axe 3 — … »).
 - [ ] Lectures : sous le filtre, les axes de la thèse (avec le nombre de références) ; en choisir un
       ne garde que ses références, sur chaque étagère.
+- [ ] Une référence importée du classeur : « Ce qu'elle apporte », « Voir aussi » (les citations
+      reconnues sont des liens), « Pour l'obtenir » ; l'apport est aussi sur la fiche imprimée, et la
+      recherche trouve une référence par un mot de son apport.
 

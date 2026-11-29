@@ -17,6 +17,8 @@ describe("printed reading sheet", () => {
     expect(s.fields.map((f) => f.label)).toEqual(["Objectif", "Méthode", "Résultats", "Limites", "Pour la thèse"]);
     expect(s.fields[0]!.text).toBe("Mesurer la rupture.");
     expect(s.footer).toBe("BIB-007 · Dupont2020 · imprimé le 28 nov. 2026");
+    expect(s.summary).toBe("");
+    expect(readingSheet(parseReference("BIB-009", JSON.stringify({ cle: "X", titre: "T", contribution: "Apporte ceci." })), DEFAULT_PARAMETERS, "2026-11-28", "https://x/").summary).toBe("Apporte ceci.");
     expect(qrMatrix(s.link).length).toBeGreaterThan(20);
   });
 

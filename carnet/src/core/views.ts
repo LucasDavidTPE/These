@@ -229,7 +229,7 @@ export function searchEntries(ws: Reader): SearchEntry[] {
   }
   const lib = library(ws);
   for (const r of lib.refs) {
-    out.push({ id: `r:${r.id}`, kind: "Référence", title: citation(r) || r.titre, detail: r.titre, words: `${r.auteurs} ${r.cle} ${r.support} ${r.commentaire} ${Object.values(r.fiche).join(" ")}`, href: `#/lectures/${r.id}` });
+    out.push({ id: `r:${r.id}`, kind: "Référence", title: citation(r) || r.titre, detail: r.titre, words: `${r.auteurs} ${r.cle} ${r.support} ${r.commentaire} ${r.contribution} ${Object.values(r.fiche).join(" ")}`, href: `#/lectures/${r.id}` });
   }
   for (const p of paragraphs(ws)) {
     const r = lib.byId.get(p.reference);

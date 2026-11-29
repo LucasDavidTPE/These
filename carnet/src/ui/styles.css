@@ -1989,6 +1989,13 @@ body.imprimer {
   color: #333;
 }
 
+.imp-apport {
+  margin: 2mm 0 0;
+  font-size: 9pt;
+  font-style: italic;
+  line-height: 1.35;
+}
+
 .imp-page figure {
   margin: 0;
   width: 32mm;
@@ -2604,4 +2611,12 @@ body.imprimer {
 .puce-filtre.actif {
   background: var(--accent-doux);
   border-color: var(--accent);
+}
+
+.apport p {
+  margin: 0 0 6px;
+}
+
+.apport p:last-child {
+  margin-bottom: 0;
 }

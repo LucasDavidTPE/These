@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.35.0", title: "Ce qu'apporte chaque référence", detail: "La fiche d'une référence montre ce qu'elle apporte, comment l'obtenir et ses « voir aussi » en liens (repris du classeur) ; l'apport est aussi sur la fiche imprimée et dans la recherche.", href: "#/lectures" },
   { version: "0.34.0", title: "Lectures par axe", detail: "Sous le filtre des Lectures, un axe de la thèse ne montre que ses références (avec leur nombre).", href: "#/lectures" },
   { version: "0.33.0", title: "L'objectif du mois", detail: "En haut des Lectures : l'objectif du mois du plan de lecture (ce qu'il faut savoir expliquer, ce qu'il faut demander), repris du classeur ; l'axe de la thèse sur chaque référence.", href: "#/lectures" },
   { version: "0.32.0", title: "Imprimer la semaine", detail: "Semaine → « Imprimer » : les sept jours sur une page A4 paysage, à afficher ou compléter à la main. Le bilan et le rapport s'impriment aussi, sans les menus.", href: "#/semaine" },

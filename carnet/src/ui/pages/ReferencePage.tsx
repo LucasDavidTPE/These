@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
-import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, readAxisNames, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
+import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, readAxisNames, seeAlso, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
@@ -33,7 +33,7 @@ function AutoText({ value, onSave, rows = 3, placeholder }: { value: string; onS
 export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?: boolean }) {
   const ws = useWs();
   const today = useToday();
-  const { byId, params } = library(ws);
+  const { byId, params, refs: refsAll } = library(ws);
   const r = byId.get(id);
   const [editing, setEditing] = useState<Paragraph | "new" | null>(null);
   const [pdfMessage, setPdfMessage] = useState<string | null>(null);
@@ -147,6 +147,28 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
         </p>
         {pdfMessage ? <p className="erreur petit">{pdfMessage}</p> : null}
       </header>
+
+      {r.contribution || r.voirAussi || r.commentObtenir ? (
+        <section className="carte apport">
+          {r.contribution ? (
+            <p>
+              <strong>Ce qu'elle apporte.</strong> {r.contribution}
+            </p>
+          ) : null}
+          {r.voirAussi ? (
+            <p className="petit">
+              <strong>Voir aussi :</strong>{" "}
+              {seeAlso(r.voirAussi, refsAll).map((x, i) => (
+                <span key={i}>
+                  {i ? " ; " : ""}
+                  {x.ref ? <a href={`#/lectures/${x.ref.id}`}>{x.label}</a> : x.label}
+                </span>
+              ))}
+            </p>
+          ) : null}
+          {r.commentObtenir ? <p className="petit discret">Pour l'obtenir : {r.commentObtenir}</p> : null}
+        </section>
+      ) : null}
 
       <section className="carte">
         <div className="segments" role="radiogroup" aria-label="Statut de lecture">

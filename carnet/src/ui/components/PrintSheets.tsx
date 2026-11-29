@@ -28,6 +28,7 @@ function Sheet({ s }: { s: ReadingSheet }) {
               {d}
             </p>
           ))}
+          {s.summary ? <p className="imp-apport">{s.summary}</p> : null}
         </div>
         <figure>
           <Qr text={s.link} />
