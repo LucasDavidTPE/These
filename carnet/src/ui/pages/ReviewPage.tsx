@@ -51,11 +51,14 @@ export function ReviewPage({ start }: { start?: string }) {
           <a className="bouton" href={mailto}>
             Écrire un mail
           </a>
+          <button className="bouton" onClick={() => window.print()}>
+            Imprimer
+          </button>
           <button className="bouton" onClick={() => void ws.write(path, md)} disabled={kept === md}>
             {kept === null ? "Garder dans le carnet" : kept === md ? "Gardé ✓" : "Mettre à jour la copie gardée"}
           </button>
         </div>
-        <p className="discret petit">
+        <p className="discret petit sans-impression">
           Calculé depuis ton journal, tes lectures, tes campagnes et tes manuscrits. Le texte se colle tel quel dans un mail à ton directeur ; « Garder » le range dans{" "}
           <code>{path}</code>.
         </p>

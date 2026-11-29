@@ -89,6 +89,9 @@ export function ReportPage() {
           <button className="bouton" onClick={() => void copy()}>
             {copied ? "Copié ✓" : "Copier le texte"}
           </button>
+          <button className="bouton" onClick={() => window.print()}>
+            Imprimer
+          </button>
           <button className="bouton" onClick={timeline} title="La frise de la thèse, à joindre au rapport">
             Frise (SVG)
           </button>

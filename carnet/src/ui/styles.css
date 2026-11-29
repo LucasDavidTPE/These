@@ -2515,3 +2515,61 @@ body.imprimer {
   gap: 6px;
   align-items: center;
 }
+
+/* ---- Printing any page (week, weekly review, report…): the content only, black on white ---- */
+@media print {
+  body:not(.imprimer) .barre,
+  body:not(.imprimer) .haut,
+  body:not(.imprimer) .bas,
+  body:not(.imprimer) .hors-ligne,
+  body:not(.imprimer) .retour,
+  body:not(.imprimer) .page-tete button,
+  body:not(.imprimer) .page-tete .bouton,
+  body:not(.imprimer) .page-tete .icone,
+  body:not(.imprimer) .actions,
+  body:not(.imprimer) .jour-tete .icone,
+  body:not(.imprimer) .sans-impression {
+    display: none !important;
+  }
+
+  body:not(.imprimer) {
+    background: #fff;
+    color: #000;
+  }
+
+  body:not(.imprimer) main {
+    margin: 0;
+    padding: 0;
+  }
+
+  body:not(.imprimer) .page {
+    max-width: none;
+  }
+
+  body:not(.imprimer) .carte {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  /* The week: seven columns on a landscape page (named page, no inline style: CSP), room to write. */
+  body.imprimer-semaine main {
+    page: paysage;
+  }
+
+  body.imprimer-semaine .semaine {
+    grid-template-columns: repeat(7, 1fr) !important;
+  }
+
+  body.imprimer-semaine .jour {
+    min-height: 150mm;
+  }
+}
+
+@page {
+  margin: 12mm;
+}
+
+@page paysage {
+  size: A4 landscape;
+  margin: 10mm;
+}

@@ -46,6 +46,17 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
           </a>
         ) : null}
         <span className="espace" />
+        <button
+          className="bouton petit"
+          onClick={() => {
+            document.body.classList.add("imprimer-semaine");
+            window.addEventListener("afterprint", () => document.body.classList.remove("imprimer-semaine"), { once: true });
+            window.print();
+          }}
+          title="La semaine sur une page A4 paysage, pour l'afficher ou la compléter à la main"
+        >
+          Imprimer
+        </button>
         <a className="bouton petit" href={`#/bilan/${monday}`}>
           Bilan
         </a>
@@ -139,7 +150,7 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
           );
         })}
       </div>
-      <p className="discret petit">
+      <p className="discret petit sans-impression">
         {ics ? (
           <>Les rendez-vous marqués « Outlook » viennent de ton agenda (relevé toutes les 2 heures en semaine) ; ils se modifient dans Outlook.</>
         ) : (

@@ -258,3 +258,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Tableau de bord → Rédaction : sous la courbe, « N mots par jour ouvré » pour finir à la fin de la
       dernière période « Rédaction » du planning (rien si l'objectif est atteint ou sans période).
 
+## Imprimer
+- [ ] Semaine → « Imprimer » : une page A4 paysage, sept colonnes, sans menus ni boutons.
+- [ ] Bilan de la semaine et Rapport d'avancement → « Imprimer » : le texte seul, noir sur blanc.
+
