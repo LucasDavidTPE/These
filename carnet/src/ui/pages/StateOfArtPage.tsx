@@ -13,6 +13,8 @@ export function StateOfArtPage() {
   const ws = useWs();
   const { byId } = library(ws);
   const groups = byTheme(paragraphs(ws));
+  // The written cross-analysis of the workbook (imported with it), kept as Markdown.
+  const analysis = ws.read("bibliotheque/analyse/analyse-croisee.md");
   const [editing, setEditing] = useState<Paragraph | "new" | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const today = useToday();
@@ -57,6 +59,14 @@ export function StateOfArtPage() {
       </header>
       {groups.length === 0 ? (
         <p className="discret">Les paragraphes écrits depuis la fiche d'une référence (« Pour l'état de l'art ») se rangent ici par thème, prêts à être repris dans le manuscrit.</p>
+      ) : null}
+      {analysis ? (
+        <details className="carte">
+          <summary>
+            <h2>Analyse croisée (ancien classeur)</h2>
+          </summary>
+          <Markdown text={analysis.replace(/^# .*\n+/, "")} />
+        </details>
       ) : null}
       {groups.map(([theme, ps]) => (
         <section key={theme} className="carte">
