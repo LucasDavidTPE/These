@@ -107,6 +107,8 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Accessibilité (0.17.1) : toutes les pages passent les contrôles WCAG 2 A/AA d'axe-core, en
+      thème clair et sombre, à chaque envoi (CI) ; contraste du gris discret relevé
 - [x] Une année de travail (0.17.0) : calendrier d'activité du tableau de bord, tiré des fichiers
 - [x] « Aller à… » (0.16.0) : Ctrl+K sur PC, pages, références, campagnes, notes… et dates
 - [x] Zotero (0.15.0) : voir C2

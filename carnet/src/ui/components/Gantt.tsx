@@ -85,7 +85,7 @@ export function Gantt({
           )}
         </svg>
       </div>
-      <div className="gantt-defilement" ref={defilement}>
+      <div className="gantt-defilement" ref={defilement} tabIndex={0} role="region" aria-label="Frise : défiler dans le temps">
         <svg width={W} height={H}>
           {graduations(e, zoom).map((t, i) => (
             <g key={i}>

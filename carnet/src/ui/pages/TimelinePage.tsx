@@ -55,7 +55,7 @@ export function TimelinePage() {
 
       {a ? (
         <section className="frise-avancement" aria-label="Avancement">
-          <div className="frise-jauge" role="progressbar" aria-valuenow={Math.round(a.part * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <div className="frise-jauge" role="progressbar" aria-label="Part du planning écoulée" aria-valuenow={Math.round(a.part * 100)} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${a.part * 100}%` }} />
           </div>
           <p className="petit discret">

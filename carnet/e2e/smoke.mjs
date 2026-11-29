@@ -2,13 +2,18 @@
  * Browser smoke test of the built site, in demonstration mode (`npm run build && npm run test:e2e`).
  * Every page opens without a console error on a phone and on a PC, and the everyday actions work:
  * tick a task, capture, plan an appointment, mark a reading as read, keep the weekly review.
+ * Every page passes the WCAG 2 A/AA checks of axe-core (contrast in both themes, names, roles).
  */
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
 const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/lectures", "#/lectures/BIB-003", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--bypass-lock"], { stdio: "ignore", detached: true });
 const failures = [];
@@ -30,7 +35,7 @@ try {
   await waitForServer();
   const browser = await chromium.launch();
   for (const [name, opts] of [
-    ["téléphone", devices["iPhone 13"]],
+    ["téléphone (sombre)", { ...devices["iPhone 13"], colorScheme: "dark" }],
     ["PC", { viewport: { width: 1366, height: 860 } }],
   ]) {
     const ctx = await browser.newContext({ ...opts, locale: "fr-FR", timezoneId: "Europe/Paris" });
@@ -45,6 +50,10 @@ try {
       // Lazy pages (manuscripts) take a moment to load.
       const shown = await page.waitForSelector("main .page", { timeout: 8000 }).catch(() => null);
       if (!shown) fail(`${name} ${hash} : page vide`);
+      await page.waitForTimeout(150);
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`));
+      for (const v of violations) fail(`${name} ${hash} : accessibilité ${v}`);
     }
 
     // Everyday actions (once, on the PC).
@@ -141,4 +150,4 @@ if (failures.length) {
   console.error(`✗ ${failures.length} problème(s) :\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`✓ ${PAGES.length} pages × 2 appareils, les actions du quotidien et le hors connexion, sans erreur`);
+console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien et le hors connexion, sans erreur`);
