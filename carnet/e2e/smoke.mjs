@@ -40,6 +40,8 @@ try {
     ["PC", { viewport: { width: 1366, height: 860 } }],
   ]) {
     const ctx = await browser.newContext({ ...opts, locale: "fr-FR", timezoneId: "Europe/Paris" });
+    // The phone was used before: « Quoi de neuf » shows on Today (and is audited with the rest).
+    if (name.startsWith("téléphone")) await ctx.addInitScript(() => localStorage.getItem("carnet.reglages") || localStorage.setItem("carnet.reglages", JSON.stringify({ device: "TEL" })));
     const page = await ctx.newPage();
     let where = "";
     page.on("pageerror", (e) => fail(`${name} ${where} : ${e.message}`));
@@ -51,6 +53,7 @@ try {
       // Lazy pages (manuscripts) take a moment to load.
       const shown = await page.waitForSelector("main .page", { timeout: 8000 }).catch(() => null);
       if (!shown) fail(`${name} ${hash} : page vide`);
+      if (hash === "#/" && name.startsWith("téléphone") && !(await page.isVisible(".nouveautes"))) fail(`${name} : « Quoi de neuf » absent`);
       await page.waitForTimeout(150);
       await page.evaluate(AXE);
       const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`));

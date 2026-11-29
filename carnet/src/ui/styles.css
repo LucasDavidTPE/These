@@ -2461,3 +2461,27 @@ body.imprimer {
   margin: 4px 0;
   padding-left: 20px;
 }
+
+/* ---- What's new ---- */
+.nouveautes {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent-doux), var(--accent-doux)) padding-box;
+}
+
+.nouveautes ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.93rem;
+}
+
+.liste-nouveautes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.92rem;
+}

@@ -94,7 +94,7 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 
 ## Travail de nuit (28–29/11/2026)
 
-**À lire ce matin.** Le Carnet est passé de 0.7 à 0.24 cette nuit ; tout est publié sur le site
+**À lire ce matin.** Le Carnet est passé de 0.7 à 0.25 cette nuit ; tout est publié sur le site
 (chaque envoi passe les tests, puis se publie tout seul). En bref :
 - *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
   pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
@@ -112,7 +112,7 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - *Vérifié* : 307 tests, et à chaque envoi un navigateur qui ouvre 22 pages sur téléphone et PC
   (clair/sombre, accessibilité), coupe le réseau, et simule GitHub avec deux appareils en conflit.
 
-À essayer en premier : `?demo` sur le site, puis `docs/A_TESTER_MANUELLEMENT.md` (sections
+À essayer en premier : ouvrir le Carnet (la carte « Quoi de neuf » d'Aujourd'hui fait le tour), `?demo` sur le site, puis `docs/A_TESTER_MANUELLEMENT.md` (sections
 du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à ta décision).
 
 - [x] Retours reçus sur les manuscrits (0.8.0)
@@ -155,6 +155,8 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Quoi de neuf (0.25.0) : après une mise à jour, les nouveautés depuis la dernière version vue
+      sur l'appareil, sur Aujourd'hui (comme l'ancienne appli) ; historique dans les Réglages
 - [x] Compte rendu de réunion (0.24.0) : les actions écrites dans les notes d'un rendez-vous vont
       aux tâches du jour d'un geste (une seule fois, avec la date de la réunion)
 - [x] Rapport d'avancement (0.23.0) : pour le comité de suivi ou le directeur, la période (depuis

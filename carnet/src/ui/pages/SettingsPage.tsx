@@ -9,6 +9,7 @@ import { isConfigured, type Theme } from "../../platform/settings";
 import { useApp, useWs } from "../context";
 import { ImportPanel } from "../components/ImportPanel";
 import { SyncBadge } from "../components/SyncBadge";
+import { NEWS } from "../../core/news";
 
 function Connection() {
   const { settings, updateSettings, demo } = useApp();
@@ -402,6 +403,24 @@ export function SettingsPage() {
           </button>
         </section>
       ) : null}
+
+      <details className="carte">
+        <summary>
+          <h2>Nouveautés</h2>
+        </summary>
+        <ul className="liste-nouveautes">
+          {NEWS.map((n) => (
+            <li key={n.version}>
+              <span className="discret petit">{n.version}</span> <strong>{n.title}</strong> — {n.detail}{" "}
+              {n.href ? (
+                <a href={n.href} className="petit">
+                  Essayer
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </details>
 
       <p className="discret petit">Carnet {__APP_VERSION__}</p>
     </div>

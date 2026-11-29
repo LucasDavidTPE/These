@@ -1,0 +1,49 @@
+/**
+ * « Quoi de neuf » (as in the old app): what each version added, in one sentence, with where to
+ * try it. After an update, Today shows what is new since the last version seen on this device.
+ */
+export interface News {
+  version: string;
+  title: string;
+  detail: string;
+  /** Hash route to try it. */
+  href?: string;
+}
+
+/** Newest first. */
+export const NEWS: readonly News[] = [
+  { version: "0.25.0", title: "Quoi de neuf", detail: "Après chaque mise à jour, ce qui a changé s'affiche ici, une fois ; tout l'historique est dans Réglages → Nouveautés.", href: "#/reglages" },
+  { version: "0.24.0", title: "Comptes rendus de réunion", detail: "Dans les notes d'un rendez-vous, une action par ligne (« → … ») : un geste les ajoute aux tâches du jour.", href: "#/semaine" },
+  { version: "0.23.0", title: "Rapport d'avancement", detail: "Pour le comité de suivi ou le directeur : la période tirée de tes notes, en Word, avec la frise en annexe.", href: "#/rapport" },
+  { version: "0.22.1", title: "Rapide avec beaucoup de données", detail: "Journal par mois et recherche instantanée, même avec trois ans de notes." },
+  { version: "0.22.0", title: "Les scripts Python tiennent le carnet", detail: "carnet.essai(…) et carnet.note(…) : la fiche d'un essai et le carnet de bord se remplissent depuis le script.", href: "#/campagnes" },
+  { version: "0.21.0", title: "Courbe de rédaction", detail: "Les mots écrits au fil des analyses, face à l'objectif.", href: "#/tableau" },
+  { version: "0.20.0", title: "Conflits réglés d'un geste", detail: "Une note changée sur deux appareils : comparer ligne à ligne, fusionner, ou garder l'autre version.", href: "#/a-regler" },
+  { version: "0.19.0", title: "Versions précédentes et corbeille", detail: "« Versions » sur une note ou une référence ; les fichiers supprimés récemment se remettent (À régler)." },
+  { version: "0.18.0", title: "Essais au labo", detail: "Ajouter un essai, « Démarré », « Terminé », valide ou écarté, depuis le téléphone.", href: "#/campagnes" },
+  { version: "0.17.0", title: "Une année de travail", detail: "Un carré par jour sur le tableau de bord, plus foncé quand tu as fait plus.", href: "#/tableau" },
+  { version: "0.16.0", title: "« Aller à… » (Ctrl+K)", detail: "Sur le PC, quelques lettres pour ouvrir une page, une référence, une campagne ou une date." },
+  { version: "0.15.0", title: "Zotero", detail: "Ajouter des références depuis un export Zotero sans doublon, envoyer la bibliothèque vers Zotero (RIS) ou LaTeX (BibTeX).", href: "#/zotero" },
+  { version: "0.14.1", title: "Hors connexion complet", detail: "Toutes les pages s'ouvrent sans réseau, même celles jamais visitées." },
+  { version: "0.14.0", title: "État de l'art dans Word", detail: "Tes paragraphes par thème, citations et références, en .docx.", href: "#/etat-de-l-art" },
+  { version: "0.13.0", title: "Fiches de lecture imprimées", detail: "Une page à agrafer sur l'article ; son code QR ouvre la référence sur le téléphone pour photographier tes notes.", href: "#/lectures" },
+  { version: "0.12.0", title: "Frise de la thèse", detail: "Toute la thèse sur une frise, comme le Gantt de l'ancienne appli ; glisser pour déplacer.", href: "#/frise" },
+  { version: "0.11.0", title: "Pistes", detail: "Les sujets que la bibliographie ne couvre pas encore.", href: "#/pistes" },
+];
+
+/** Compares « 0.14.2 » and « 0.9.0 » numerically. */
+export function compareVersions(a: string, b: string): number {
+  const x = a.split(".").map(Number);
+  const y = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/** What is new after `seen` (nothing on a first use: the « Bien démarrer » card is there for that). */
+export function newsSince(seen: string | null, current: string, news: readonly News[] = NEWS): News[] {
+  if (!seen) return [];
+  return news.filter((n) => compareVersions(n.version, seen) > 0 && compareVersions(n.version, current) <= 0);
+}

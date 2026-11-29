@@ -8,6 +8,7 @@ import { isUrgent, requestAlert } from "../../core/requests";
 import { captures, categoryOf, library, noteFor, planning, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { GettingStarted } from "../components/GettingStarted";
+import { WhatsNew } from "../components/WhatsNew";
 import { FileHistory } from "../components/FileHistory";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
@@ -58,6 +59,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
         ) : null}
       </header>
 
+      {isToday ? <WhatsNew /> : null}
       {isToday ? <GettingStarted /> : null}
 
       {inbox > 0 ? (
