@@ -2360,3 +2360,69 @@ body.imprimer {
 .diff pre > .diff-add {
   background: color-mix(in srgb, var(--succes) 12%, transparent);
 }
+
+/* ---- Writing progress chart ---- */
+.courbe-redaction {
+  margin: 6px 0 2px;
+}
+
+.courbe-redaction svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  overflow: visible;
+}
+
+.courbe-redaction .axe {
+  stroke: var(--bord);
+  stroke-width: 1;
+}
+
+.courbe-redaction .objectif {
+  stroke: var(--discret);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.courbe-redaction .graduation {
+  font-size: 11px;
+  fill: var(--discret);
+}
+
+.courbe-redaction .trace {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.courbe-redaction .cible {
+  fill: transparent;
+}
+
+.courbe-redaction .point {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.courbe-redaction g:focus {
+  outline: none;
+}
+
+.courbe-redaction .info-bulle rect {
+  fill: var(--surface);
+  stroke: var(--bord);
+}
+
+.courbe-redaction .info-bulle text {
+  font-size: 11px;
+  fill: var(--discret);
+}
+
+.courbe-redaction .info-bulle .fort {
+  fill: var(--texte);
+  font-weight: 600;
+}

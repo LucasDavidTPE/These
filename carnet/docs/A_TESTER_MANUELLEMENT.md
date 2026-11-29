@@ -196,3 +196,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       réunit les tâches (cochées si cochées sur l'un) et les deux textes ; « Garder l'autre version »
       remplace la version gardée.
 
+## Courbe de rédaction (tableau de bord)
+- [ ] Analyser un manuscrit plusieurs jours de suite : Tableau de bord → Rédaction montre la courbe
+      des mots écrits (un point par jour d'analyse) sous la ligne d'objectif ; survoler un point
+      donne la date, les mots et le pourcentage de l'objectif.
+

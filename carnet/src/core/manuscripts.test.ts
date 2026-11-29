@@ -67,3 +67,18 @@ describe("manuscripts", () => {
     expect(t).toMatchObject({ mots: s.mots, objectif: 2000, aRediger: s.aRediger });
   });
 });
+
+describe("writing progress", () => {
+  it("one point per day, the last analysis of the day, in date order", async () => {
+    const { addProgress, parseProgress, progressPath } = await import("./manuscripts");
+    let t = addProgress(null, { date: "2026-11-20T10:00:00+01:00", mots: 1000, objectif: 30000 });
+    t = addProgress(t, { date: "2026-11-10", mots: 400, objectif: 30000 });
+    t = addProgress(t, { date: "2026-11-20T18:00:00+01:00", mots: 1250, objectif: 30000 });
+    expect(parseProgress(t)).toEqual([
+      { date: "2026-11-10", mots: 400, objectif: 30000 },
+      { date: "2026-11-20", mots: 1250, objectif: 30000 },
+    ]);
+    expect(parseProgress("{ cassé")).toEqual([]);
+    expect(progressPath("these")).toBe("manuscrits/these/progression.json");
+  });
+});

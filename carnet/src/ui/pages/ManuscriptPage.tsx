@@ -9,6 +9,8 @@ import {
   planPath,
   statePath,
   stateJson,
+  addProgress,
+  progressPath,
   statsOf,
   totals,
   usedRoots,
@@ -266,7 +268,11 @@ export function ManuscriptPage({ projet }: { projet: string }) {
         s.erreurs[p.id] = e instanceof Error ? e.message : String(e);
       }
     }
-    await ws.write(statePath(projet), stateJson(s));
+    const t = totals(m, s);
+    await ws.writeMany([
+      { path: statePath(projet), content: stateJson(s) },
+      { path: progressPath(projet), content: addProgress(ws.read(progressPath(projet)), { date: s.date, mots: t.mots, objectif: t.objectif }) },
+    ]);
     setBusy(null);
   };
 

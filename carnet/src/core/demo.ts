@@ -5,7 +5,8 @@
 import { dayTitle, mondayOf, shiftDay } from "./dates";
 import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
 import { paragraphContent, patchReference, referencePath } from "./library";
-import { planPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
+import { planPath, progressPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
+import { stableJson } from "./store/files";
 import { ajouterParties, ecrireManuscrit, manuscritVide, modifierPartie } from "./word/plan";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
 
@@ -117,6 +118,13 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     { path: "agenda/outlook.ics", content: outlook },
     { path: planPath("these"), content: ecrireManuscrit(these) },
     { path: statePath("these"), content: stateJson(etat) },
+    // Sixteen weeks of analyses, for the writing progress of the dashboard.
+    {
+      path: progressPath("these"),
+      content: stableJson({
+        points: [0, 0, 350, 900, 900, 1400, 2100, 2300, 2300, 3000, 3650, 4100, 4400, 5200, 5600, 6080].map((mots, k) => ({ date: d(-7 * (15 - k) - 1), mots, objectif: 22000 })),
+      }),
+    },
     { path: `${versionsDir("these", "chapitre1-etat-de-l-art")}/${d(-8)}_1015_envoyee-au-directeur.json`, content: versionRecord({ date: `${d(-8)}T10:15:00+01:00`, poste: "PC-BUREAU", note: "Envoyée au directeur", taille: 48211, empreinte: "1a2b3c4d" }) },
     { path: campaignPath("serie-a"), content: patchCampaign(null, camp) },
     { path: "campagnes/serie-a/essais/E3/essai.json", content: essai(`${d(-3)} 08:30:00`, `${d(-3)} 15:10:00`, "rupture à −24,1 °C") },

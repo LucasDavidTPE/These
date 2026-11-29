@@ -188,3 +188,35 @@ export function isoWithOffset(d: Date): string {
 export function versionRecord(v: Omit<Version, "fichier">): string {
   return stableJson({ date: v.date, poste: v.poste, note: v.note, taille: v.taille, empreinte: v.empreinte });
 }
+
+// ---- Writing progress ----------------------------------------------------------------------
+
+/** Word count at each analysis, one point per day (the last one), to draw the progress. */
+export interface ProgressPoint {
+  date: string;
+  mots: number;
+  objectif: number;
+}
+
+export const progressPath = (projet: string) => `${MANUSCRIPTS_DIR}/${projet}/progression.json`;
+
+export function parseProgress(text: string | null): ProgressPoint[] {
+  if (!text) return [];
+  try {
+    const b = JSON.parse(text) as { points?: unknown };
+    if (!Array.isArray(b.points)) return [];
+    return b.points
+      .filter((p): p is ProgressPoint => typeof p === "object" && p !== null && typeof (p as ProgressPoint).date === "string" && typeof (p as ProgressPoint).mots === "number")
+      .map((p) => ({ date: p.date.slice(0, 10), mots: p.mots, objectif: typeof p.objectif === "number" ? p.objectif : 0 }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  } catch {
+    return [];
+  }
+}
+
+export function addProgress(text: string | null, point: ProgressPoint): string {
+  const points = parseProgress(text).filter((p) => p.date !== point.date.slice(0, 10));
+  points.push({ ...point, date: point.date.slice(0, 10) });
+  points.sort((a, b) => a.date.localeCompare(b.date));
+  return stableJson({ points });
+}
