@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { dayOf, isDay, isoWeek, mediumDay, mondayOf, shiftDay, weekOf } from "../../core/dates";
+import { dayOf, daysBetween, isDay, isoWeek, mediumDay, mondayOf, shiftDay, weekOf } from "../../core/dates";
+import { deplacer } from "../../core/gantt";
 import { AGENDA_PATH, agendaBetween, agendaOn } from "../../core/agenda";
-import { itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
+import { itemJson, itemPath, itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
 import { categoryOf, planning } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Icon } from "../components/Icon";
@@ -20,6 +21,7 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
   const outlook = useMemo(() => (ics ? agendaBetween(ics, monday, shiftDay(monday, 6)) : []), [ics, monday]);
   // « ?element=PH-0003 » (from the search) opens the item.
   const [open, setOpen] = useState<PlanningItem | { day: string } | null>(() => (focus ? (items.find((i) => i.id === focus) ?? null) : null));
+  const [target, setTarget] = useState<string | null>(null);
 
   const color = (i: PlanningItem) => categoryOf(categories, i.categorie)?.couleur ?? "var(--accent)";
 
@@ -54,13 +56,40 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
 
       <div className="semaine">
         {days.map((day, n) => {
+          // On the PC: drag an item onto another day to move it (a period keeps its length).
+          const drag = (i: PlanningItem) => ({
+            draggable: true,
+            onDragStart: (e: React.DragEvent) => {
+              e.dataTransfer.setData("text/plain", JSON.stringify({ id: i.id, from: day }));
+              e.dataTransfer.effectAllowed = "move";
+            },
+          });
+          const drop = {
+            onDragOver: (e: React.DragEvent) => {
+              e.preventDefault();
+              setTarget(day);
+            },
+            onDragLeave: () => setTarget((t) => (t === day ? null : t)),
+            onDrop: (e: React.DragEvent) => {
+              e.preventDefault();
+              setTarget(null);
+              try {
+                const { id, from } = JSON.parse(e.dataTransfer.getData("text/plain")) as { id: string; from: string };
+                const it = items.find((x) => x.id === id);
+                const n = daysBetween(from, day);
+                if (it && n) void ws.write(itemPath(id), itemJson(deplacer(it, n, n)));
+              } catch {
+                // not one of ours
+              }
+            },
+          };
           const list = itemsOnDay(items, day, categories);
           const allDay = list.filter((i) => !i.heureDebut);
           const timed = list.filter((i) => i.heureDebut);
           const ol = agendaOn(outlook, day);
           const weekend = n >= 5;
           return (
-            <section key={day} className={`jour${day === today ? " aujourdhui" : ""}${weekend ? " weekend" : ""}${list.length + ol.length === 0 ? " vide" : ""}`}>
+            <section key={day} className={`jour${day === today ? " aujourdhui" : ""}${weekend ? " weekend" : ""}${list.length + ol.length === 0 ? " vide" : ""}${target === day ? " cible" : ""}`} {...drop}>
               <header className="jour-tete">
                 <a href={`#/jour/${day}`} title="Ouvrir la note du jour">
                   <span className="jour-nom">{DAY_NAMES[n]}</span> <span className="jour-num">{Number(day.slice(8))}</span>
@@ -71,7 +100,7 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
               </header>
               <div className="jour-corps">
                 {allDay.map((i) => (
-                  <button key={i.id} className={`puce${isMilestone(i) ? " jalon" : ""}`} style={{ ["--couleur" as string]: color(i) }} onClick={() => setOpen(i)} title={i.titre}>
+                  <button key={i.id} className={`puce${isMilestone(i) ? " jalon" : ""}`} style={{ ["--couleur" as string]: color(i) }} onClick={() => setOpen(i)} title={i.titre} {...drag(i)}>
                     {isMilestone(i) ? "◆ " : ""}
                     {i.titre}
                   </button>
@@ -85,7 +114,7 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
                   ))}
                 {[
                   ...timed.map((i) => ({ k: i.heureDebut, el: (
-                  <button key={i.id} className="rdv" style={{ ["--couleur" as string]: color(i) }} onClick={() => setOpen(i)}>
+                  <button key={i.id} className="rdv" style={{ ["--couleur" as string]: color(i) }} onClick={() => setOpen(i)} {...drag(i)}>
                     <span className="rdv-heure">
                       {i.heureDebut}–{i.heureFin}
                     </span>

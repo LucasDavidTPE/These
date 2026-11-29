@@ -94,7 +94,7 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 
 ## Travail de nuit (28–29/11/2026)
 
-**À lire ce matin.** Le Carnet est passé de 0.7 à 0.29 cette nuit ; tout est publié sur le site
+**À lire ce matin.** Le Carnet est passé de 0.7 à 0.30 cette nuit ; tout est publié sur le site
 (chaque envoi passe les tests, puis se publie tout seul). En bref :
 - *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
   pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
@@ -159,6 +159,8 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Déplacer dans la semaine (0.30.0) : glisser un élément sur un autre jour (PC), boutons de
+      décalage dans sa fiche (téléphone) ; règle de déplacement de l'ancienne appli
 - [x] Copier une référence, écrire une demande (0.29.0) : ligne bibliographique ou BibTeX dans le
       presse-papiers ; brouillon de mail pour une demande de document
 - [x] Capture → référence (0.28.0) : titre, lien et DOI repris d'une capture de la Boîte

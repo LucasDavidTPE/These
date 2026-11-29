@@ -251,3 +251,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Demandes → « Écrire le mail » sur une demande à envoyer : la messagerie s'ouvre avec l'objet
       et un brouillon (document, qui le cite, pourquoi) à adresser et adapter.
 
+## Déplacer dans la semaine
+- [ ] PC : Semaine → glisser un rendez-vous ou une période sur un autre jour (le jour visé
+      s'entoure) ; une période garde sa durée.
+- [ ] Téléphone : toucher un élément → « −1 jour », « +1 jour », « +1 semaine », puis Enregistrer.
+

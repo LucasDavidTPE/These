@@ -2,6 +2,7 @@ import { useState } from "react";
 import { dayOf } from "../../core/dates";
 import { outlookComposeLink, toIcs, type CalendarEvent } from "../../core/ics";
 import { deletedPath, emptyItem, itemJson, itemPath, nextId, validate, type PlanningItem } from "../../core/planning";
+import { deplacer } from "../../core/gantt";
 import { journalPath } from "../../core/journal";
 import { addActions, minutesActions } from "../../core/minutes";
 import { noteFor, planning } from "../../core/views";
@@ -177,6 +178,20 @@ export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem
             Avancement : {v.avancement} %
             <input type="range" min={0} max={100} step={5} value={v.avancement} onChange={(e) => set({ avancement: Number(e.target.value) })} />
           </label>
+        ) : null}
+        {!creating ? (
+          <div className="decaler">
+            <span className="petit discret">Décaler</span>
+            {([
+              [-1, "−1 jour"],
+              [1, "+1 jour"],
+              [7, "+1 semaine"],
+            ] as const).map(([n, label]) => (
+              <button key={n} type="button" className="bouton petit" onClick={() => setV((x) => deplacer(x, n, n))}>
+                {label}
+              </button>
+            ))}
+          </div>
         ) : null}
         <label>
           {kind === "rdv" ? "Notes / compte rendu" : "Notes"}

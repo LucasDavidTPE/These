@@ -99,6 +99,16 @@ try {
       await page.click(".feuille >> text=Enregistrer");
       await page.waitForTimeout(200);
       if (!(await page.isVisible("text=Rendez-vous du test"))) fail("rendez-vous");
+      // Dragged to the next day (PC).
+      {
+        const card = page.locator(".rdv", { hasText: "Rendez-vous du test" });
+        const from = await card.evaluate((el) => [...el.closest(".semaine").children].indexOf(el.closest(".jour")));
+        const next = page.locator(".semaine > .jour").nth(from === 6 ? 5 : from + 1);
+        await card.dragTo(next);
+        await page.waitForTimeout(300);
+        const after = await page.locator(".rdv", { hasText: "Rendez-vous du test" }).evaluate((el) => [...el.closest(".semaine").children].indexOf(el.closest(".jour")));
+        if (after !== (from === 6 ? 5 : from + 1)) fail(`semaine : glisser un rendez-vous (${from} → ${after})`);
+      }
 
       // Minutes of the appointment just created: its actions go to today's tasks.
       await page.click("text=Rendez-vous du test");

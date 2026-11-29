@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.30.0", title: "Déplacer dans la semaine", detail: "Sur le PC, glisser un élément de la Semaine sur un autre jour ; partout, « −1 jour », « +1 jour », « +1 semaine » dans sa fiche.", href: "#/semaine" },
   { version: "0.29.0", title: "Copier une référence, écrire une demande", detail: "Sur une référence : « Copier la référence » (ligne complète) ou « BibTeX ». Sur une demande de document : « Écrire le mail », un brouillon prêt à adresser.", href: "#/demandes" },
   { version: "0.28.0", title: "D'une capture à une référence", detail: "Dans la Boîte, une capture avec un lien ou un DOI → « Référence » : la fiche se crée avec le titre, le lien et le DOI.", href: "#/boite" },
   { version: "0.27.0", title: "Partager vers le Carnet", detail: "Sur Android, « Partager » depuis le navigateur ou une autre appli → Carnet : la capture s'ouvre avec le titre et le lien. Appui long sur l'icône : Capturer, Aujourd'hui, Lectures, Semaine." },

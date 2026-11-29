@@ -2499,3 +2499,19 @@ body.imprimer {
 .import-classeur h3 {
   margin: 0;
 }
+
+.jour.cible {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+.semaine [draggable="true"] {
+  cursor: grab;
+}
+
+.decaler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
