@@ -53,7 +53,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
 
   // Fictional references (the demo is public: nothing of a real thesis).
   const refs: [string, Record<string, unknown>][] = [
-    ["BIB-001", { cle: "Bernard2017", titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-2), verification: "Vérifié" }],
+    ["BIB-001", { cle: "Bernard2017", axe: 2, titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-2), verification: "Vérifié" }],
     ["BIB-002", { cle: "Martin2019", titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
     ["BIB-003", { cle: "Dubois2021", titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
     ["BIB-004", { cle: "Garcia2018", titre: "Design methods in practice: a survey", auteurs: "Garcia, E.", annee: 2018, support: "International Journal of Engineering Practice", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
@@ -115,6 +115,22 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     { path: "bibliotheque/demandes/DEM-001.json", content: JSON.stringify({ id: "DEM-001", cles: "Garcia2018", references: "Garcia (2018)", interlocuteur: "Bibliothèque universitaire", document: "Rapport technique cité par Garcia", pourquoi: "Chapitre 1", delaiMaxSemaines: 3, moisUsage: 2, dateEnvoi: "", statut: "À envoyer", commentaire: "" }, null, 2) + "\n" },
     { path: "bibliotheque/pistes/PIS-001.json", content: JSON.stringify({ sujet: "Vieillissement du liant sur piste aéronautique", axe: 1, constat: "Les références lues traitent des chaussées routières ; rien sur les plateformes peu circulées.", suite: "Chercher dans les rapports de l'administration de l'aviation civile.", statut: "En cours", referenceTrouvee: "" }, null, 2) + "\n" },
     { path: "bibliotheque/pistes/PIS-002.json", content: JSON.stringify({ sujet: "Effet du carburant sur l'enrobé", axe: 2, constat: "Cité par Garcia sans source.", suite: "Demander le rapport technique.", statut: "À chercher", referenceTrouvee: "" }, null, 2) + "\n" },
+    {
+      path: "bibliotheque/parametres.json",
+      content: stableJson({
+        axes: [
+          { numero: 1, intitule: "Comportement des matériaux" },
+          { numero: 2, intitule: "Modélisation" },
+          { numero: 3, intitule: "Essais en laboratoire" },
+        ],
+        objectifs: Object.fromEntries(
+          ["Cadrer le sujet", "Les modèles de comportement", "Les essais à basse température", "La fatigue", "Le calcul des structures", "Synthèse et plan du chapitre"].map((titre, i) => [
+            String(i + 1),
+            { titre, finDeMois: `Savoir expliquer, sources à l'appui, l'essentiel du thème « ${titre.toLowerCase()} ».`, aDemander: i === 1 ? "Le rapport technique cité par Garcia (voir Demandes)." : "" },
+          ]),
+        ),
+      }),
+    },
     { path: "agenda/outlook.ics", content: outlook },
     { path: planPath("these"), content: ecrireManuscrit(these) },
     { path: statePath("these"), content: stateJson(etat) },

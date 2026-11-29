@@ -262,3 +262,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Semaine → « Imprimer » : une page A4 paysage, sept colonnes, sans menus ni boutons.
 - [ ] Bilan de la semaine et Rapport d'avancement → « Imprimer » : le texte seul, noir sur blanc.
 
+## Objectif du mois et axes
+- [ ] Après l'import du classeur : Lectures montre « Objectif du mois N » (titre ; en dépliant : à la
+      fin du mois, à demander). Une référence affiche son axe (« Axe 3 — … »).
+

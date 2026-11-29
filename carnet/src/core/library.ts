@@ -383,3 +383,52 @@ export function themeDraft(theme: string, paragraphs: readonly Paragraph[], refs
 export function bibliographyLine(r: Pick<Reference, "auteurs" | "annee" | "titre" | "support" | "doi" | "url">): string {
   return `${r.auteurs || "?"} (${r.annee ?? "s.d."}). ${r.titre}.${r.support ? ` ${r.support}.` : ""}${r.doi ? ` https://doi.org/${r.doi}` : r.url ? ` ${r.url}` : ""}`;
 }
+
+/** A month of the reading plan (old workbook, « Objectifs » of the parameters). */
+export interface MonthObjective {
+  titre: string;
+  /** What should be understood (and explainable) at the end of the month. */
+  finDeMois: string;
+  /** Documents to ask for now. */
+  aDemander: string;
+}
+
+/** The objectives of the plan, by month number. */
+export function readObjectives(text: string | null): Map<number, MonthObjective> {
+  const out = new Map<number, MonthObjective>();
+  let b: unknown;
+  try {
+    b = text ? JSON.parse(text) : null;
+  } catch {
+    return out;
+  }
+  const o = obj(obj(b).objectifs);
+  for (const [k, v] of Object.entries(o)) {
+    const n = Number(k);
+    const x = obj(v);
+    if (Number.isInteger(n) && typeof x.titre === "string" && x.titre.trim()) out.set(n, { titre: x.titre, finDeMois: txt(x.finDeMois), aDemander: txt(x.aDemander) });
+  }
+  return out;
+}
+
+/** The thesis axes (« 3 » → « Viscoélasticité des enrobés »). */
+export function readAxisNames(text: string | null): Map<number, string> {
+  const out = new Map<number, string>();
+  try {
+    const axes = obj(text ? JSON.parse(text) : null).axes;
+    if (Array.isArray(axes)) for (const a of axes.map(obj)) if (typeof a.numero === "number" && typeof a.intitule === "string") out.set(a.numero, a.intitule);
+  } catch {
+    // unreadable parameters: no names
+  }
+  return out;
+}
+
+/** The axis number of a reference file (kept by the Carnet, not in its Reference type). */
+export function axisOf(text: string | null): number | null {
+  try {
+    const a = obj(text ? JSON.parse(text) : null).axe;
+    return typeof a === "number" && Number.isFinite(a) ? a : null;
+  } catch {
+    return null;
+  }
+}

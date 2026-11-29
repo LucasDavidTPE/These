@@ -2573,3 +2573,13 @@ body.imprimer {
   size: A4 landscape;
   margin: 10mm;
 }
+
+.objectif-mois summary {
+  cursor: pointer;
+  list-style-position: outside;
+}
+
+.objectif-mois p {
+  margin: 8px 0 0;
+  font-size: 0.92rem;
+}

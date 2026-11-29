@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
-import { FICHE_FIELDS, PRIORITIES, STATUSES, bibliographyLine, citation, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
+import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, axisOf, bibliographyLine, citation, readAxisNames, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
@@ -65,6 +65,8 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const mc = currentMonth(today, params);
   const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
   const hours = params.tempsHeures[r.priorite] ?? 1;
+  const axis = axisOf(ws.read(referencePath(id)));
+  const axisLabel = axis === null ? "" : `Axe ${axis}${readAxisNames(ws.read(PARAMETERS_PATH)).get(axis) ? ` — ${readAxisNames(ws.read(PARAMETERS_PATH)).get(axis)}` : ""}`;
   const scholar = `https://scholar.google.com/scholar?q=${encodeURIComponent(r.titre)}`;
 
   const copy = async (what: "ligne" | "bibtex") => {
@@ -103,7 +105,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
         </h1>
         <p className="titre-ref">{r.titre}</p>
         <p className="discret petit">
-          {[r.auteurs, r.support, r.cle, r.id].filter(Boolean).join(" · ")}
+          {[r.auteurs, r.support, axisLabel, r.cle, r.id].filter(Boolean).join(" · ")}
         </p>
         <p className="liens-ref">
           {r.doi ? (

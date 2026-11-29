@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useState } from "react";
-import { currentMonth, monthLabel, onShelf, rank, type RankedReference, type Shelf } from "../../core/library";
+import { PARAMETERS_PATH, currentMonth, monthLabel, onShelf, rank, readObjectives, type RankedReference, type Shelf } from "../../core/library";
 import { normalize } from "../../core/text";
 import { isOpenLead } from "../../core/leads";
 import { isUrgent, requestAlert } from "../../core/requests";
@@ -35,6 +35,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const [printing, setPrinting] = useState(false);
   const endPrint = useCallback(() => setPrinting(false), []);
   const mc = currentMonth(today, params);
+  const objective = readObjectives(ws.read(PARAMETERS_PATH)).get(mc);
   const urgent = requests(ws).filter((d) => isUrgent(requestAlert(d, params, today))).length;
   const openLeads = leads(ws).filter(isOpenLead).length;
   const words = normalize(q).split(" ").filter(Boolean);
@@ -69,6 +70,24 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
           + Référence
         </button>
       </header>
+
+      {objective ? (
+        <details className="carte objectif-mois">
+          <summary>
+            <span className="genre">Objectif du mois {mc}</span> <strong>{objective.titre}</strong>
+          </summary>
+          {objective.finDeMois ? (
+            <p>
+              <strong>À la fin du mois :</strong> {objective.finDeMois}
+            </p>
+          ) : null}
+          {objective.aDemander ? (
+            <p>
+              <strong>À demander :</strong> {objective.aDemander}
+            </p>
+          ) : null}
+        </details>
+      ) : null}
 
       <nav className="onglets" aria-label="Étagères">
         {SHELVES.map(([s, label]) => (

@@ -94,7 +94,7 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 
 ## Travail de nuit (28–29/11/2026)
 
-**À lire ce matin.** Le Carnet est passé de 0.7 à 0.32 cette nuit ; tout est publié sur le site
+**À lire ce matin.** Le Carnet est passé de 0.7 à 0.33 cette nuit ; tout est publié sur le site
 (chaque envoi passe les tests, puis se publie tout seul). En bref :
 - *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
   pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
@@ -159,6 +159,8 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Objectif du mois (0.33.0) : objectifs du plan de lecture et axes de la thèse, repris des
+      paramètres du classeur (vérifié sur le vrai classeur)
 - [x] Imprimer (0.32.0) : la semaine en A4 paysage, le bilan et le rapport, sans les menus
 - [x] Rythme de rédaction (0.31.0) : mots par jour ouvré pour atteindre l'objectif à la fin de la
       rédaction prévue au planning

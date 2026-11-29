@@ -47,3 +47,20 @@ describe("bibliography workbook", () => {
     expect(plan.same).toBe(files.length - 2);
   });
 });
+
+describe("plan objectives and axes from the workbook", () => {
+  it("are read from the imported parameters", async () => {
+    const { readObjectives, readAxisNames, axisOf } = await import("../../../library");
+    const params = files.find((f) => f.path === "bibliotheque/parametres.json")!.content;
+    const objectives = readObjectives(params);
+    expect(objectives.size).toBeGreaterThanOrEqual(6);
+    expect(objectives.get(1)!.titre).toMatch(/^Cadrer le problème/);
+    expect(objectives.get(1)!.aDemander).toMatch(/^Tout de suite/);
+    const axes = readAxisNames(params);
+    expect(axes.get(3)).toBe("Viscoélasticité des enrobés");
+    const withAxis = files.filter((f) => f.kind === "références").map((f) => axisOf(f.content)).filter((a) => a !== null);
+    expect(withAxis.length).toBeGreaterThan(100);
+    expect(withAxis.every((a) => axes.has(a!))).toBe(true);
+    expect(readObjectives("{ cassé").size).toBe(0);
+  });
+});

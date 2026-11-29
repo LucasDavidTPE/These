@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.33.0", title: "L'objectif du mois", detail: "En haut des Lectures : l'objectif du mois du plan de lecture (ce qu'il faut savoir expliquer, ce qu'il faut demander), repris du classeur ; l'axe de la thèse sur chaque référence.", href: "#/lectures" },
   { version: "0.32.0", title: "Imprimer la semaine", detail: "Semaine → « Imprimer » : les sept jours sur une page A4 paysage, à afficher ou compléter à la main. Le bilan et le rapport s'impriment aussi, sans les menus.", href: "#/semaine" },
   { version: "0.31.0", title: "Le rythme de rédaction", detail: "Sous la courbe : combien de mots par jour ouvré pour atteindre l'objectif à la fin de la rédaction prévue au planning.", href: "#/tableau" },
   { version: "0.30.0", title: "Déplacer dans la semaine", detail: "Sur le PC, glisser un élément de la Semaine sur un autre jour ; partout, « −1 jour », « +1 jour », « +1 semaine » dans sa fiche.", href: "#/semaine" },
