@@ -197,6 +197,12 @@ try {
     await page.click(".liste >> text=Remettre");
     for (let i = 0; i < 50 && gh.content("boite/2026-11-20-100000.md") === undefined; i++) await page.waitForTimeout(200);
     if (gh.content("boite/2026-11-20-100000.md") !== "Capture à ne pas perdre\n") fail("dépôt relié : fichier supprimé non remis");
+    // The real bibliography workbook, imported and sent in one commit.
+    await page.goto(`http://localhost:${PORT}/#/reglages`);
+    await page.setInputFiles(".import-classeur input[type=file]", new URL("../src/core/biblio/ancien/tests/fixtures/Biblio_These_Lucas_MAITRE.xlsx", import.meta.url).pathname);
+    await page.click(".import-classeur >> text=/Importer \\d+ fichiers/");
+    for (let i = 0; i < 60 && !gh.content("bibliotheque/references/BIB-179.json"); i++) await page.waitForTimeout(250);
+    if (!gh.content("bibliotheque/references/BIB-179.json")) fail("dépôt relié : classeur de bibliographie non importé");
     await ctx.close();
   }
 
