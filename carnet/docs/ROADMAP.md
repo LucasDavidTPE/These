@@ -94,12 +94,13 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 
 ## Travail de nuit (28–29/11/2026)
 
-**À lire ce matin.** Le Carnet est passé de 0.7 à 0.23 cette nuit ; tout est publié sur le site
+**À lire ce matin.** Le Carnet est passé de 0.7 à 0.24 cette nuit ; tout est publié sur le site
 (chaque envoi passe les tests, puis se publie tout seul). En bref :
 - *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
   pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
   **état de l'art en Word**.
-- *Planning* : la **Frise** de toute la thèse (le Gantt de l'ancienne appli), « **Aller à…** » (Ctrl+K).
+- *Planning* : la **Frise** de toute la thèse (le Gantt de l'ancienne appli), « **Aller à…** » (Ctrl+K),
+  **comptes rendus de réunion** dont les actions vont aux tâches du jour.
 - *Labo* : les **essais** se notent depuis le téléphone (démarré, terminé, valide/écarté), ou
   depuis un script Python (`carnet.essai`, `carnet.note`).
 - *Suivi* : bilan de la semaine pour le directeur, tableau de bord avec **une année de travail**
@@ -154,6 +155,8 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Compte rendu de réunion (0.24.0) : les actions écrites dans les notes d'un rendez-vous vont
+      aux tâches du jour d'un geste (une seule fois, avec la date de la réunion)
 - [x] Rapport d'avancement (0.23.0) : pour le comité de suivi ou le directeur, la période (depuis
       le dernier comité du planning) tirée des notes, en Word (titres, listes) ; frise en annexe
 - [x] Trois ans de données (0.22.1) : `?demo=grand` (1 100 jours de journal, 700 références,

@@ -84,6 +84,16 @@ try {
       await page.waitForTimeout(200);
       if (!(await page.isVisible("text=Rendez-vous du test"))) fail("rendez-vous");
 
+      // Minutes of the appointment just created: its actions go to today's tasks.
+      await page.click("text=Rendez-vous du test");
+      await page.fill(".feuille textarea", "Point rapide.\n→ Action issue de la réunion du test");
+      await page.click(".feuille >> text=/Ajouter 1 action/");
+      await page.waitForTimeout(200);
+      await page.keyboard.press("Escape");
+      await page.goto(BASE + "#/");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible("text=/Action issue de la réunion du test — réunion du/"))) fail("compte rendu : action dans les tâches");
+
       await page.goto(BASE + "#/lectures/BIB-003");
       await page.waitForTimeout(200);
       await page.click("text=Imprimer la fiche");

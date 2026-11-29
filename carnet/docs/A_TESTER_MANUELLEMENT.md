@@ -220,3 +220,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] « Télécharger en Word » : titres et listes à puces dans Word ; compléter « Difficultés ».
       « Frise (SVG) » pour l'annexe.
 
+## Compte rendu de réunion
+- [ ] Un rendez-vous (Semaine ou Aujourd'hui) → « Notes / compte rendu » : écrire, une action par
+      ligne (« → … », « - [ ] … », « TODO … », « Action : … ») ; « Ajouter N actions aux tâches
+      d'aujourd'hui » : elles arrivent dans la note du jour avec « — réunion du … », une seule fois.
+

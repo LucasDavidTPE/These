@@ -2,7 +2,9 @@ import { useState } from "react";
 import { dayOf } from "../../core/dates";
 import { outlookComposeLink, toIcs, type CalendarEvent } from "../../core/ics";
 import { deletedPath, emptyItem, itemJson, itemPath, nextId, validate, type PlanningItem } from "../../core/planning";
-import { planning } from "../../core/views";
+import { journalPath } from "../../core/journal";
+import { addActions, minutesActions } from "../../core/minutes";
+import { noteFor, planning } from "../../core/views";
 import { downloadText } from "../../platform/download";
 import { useApp } from "../context";
 import { Dialog } from "./Dialog";
@@ -38,7 +40,19 @@ export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem
   const [v, setV] = useState<PlanningItem>(() => item ?? emptyItem("", day ?? dayOf(new Date()), { categorie: categories[0]?.id ?? "", ...preset }));
   const [kind, setKind] = useState<Kind>(() => (item ? kindOf(item) : preset?.heureDebut ? "rdv" : "periode"));
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
   const set = (m: Partial<PlanningItem>) => setV((x) => ({ ...x, ...m }));
+  const actions = minutesActions(v.notes);
+
+  /** The actions of the minutes go to today's tasks (the item is saved first). */
+  const toTasks = async () => {
+    const out = shaped();
+    if (out.id) await ws.write(itemPath(out.id), itemJson({ ...out, titre: out.titre.trim() }));
+    const today = dayOf(new Date());
+    const { md, added } = addActions(noteFor(ws, today, today).content, today, actions, out.debut);
+    if (added) await ws.write(journalPath(today), md);
+    setSent(added ? `${added} action${added > 1 ? "s" : ""} ajoutée${added > 1 ? "s" : ""} aux tâches d'aujourd'hui.` : "Ces actions sont déjà dans les tâches d'aujourd'hui.");
+  };
 
   const shaped = (): PlanningItem => {
     if (kind === "jalon") return { ...v, fin: "", heureDebut: "", heureFin: "" };
@@ -165,9 +179,25 @@ export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem
           </label>
         ) : null}
         <label>
-          Notes
-          <textarea rows={3} value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
+          {kind === "rdv" ? "Notes / compte rendu" : "Notes"}
+          <textarea
+            rows={kind === "rdv" ? 5 : 3}
+            value={v.notes}
+            onChange={(e) => {
+              set({ notes: e.target.value });
+              setSent(null);
+            }}
+            placeholder={kind === "rdv" ? "Ce qui a été dit… Une action par ligne : « → refaire E4 » ou « - [ ] lire Dubois 2021 »" : undefined}
+          />
         </label>
+        {actions.length && !creating ? (
+          <div className="actions gauche">
+            <button type="button" className="bouton petit" onClick={() => void toTasks()}>
+              Ajouter {actions.length} action{actions.length > 1 ? "s" : ""} aux tâches d'aujourd'hui
+            </button>
+            {sent ? <span className="petit succes">{sent}</span> : null}
+          </div>
+        ) : null}
         {v.lien?.module === "bibliotheque" ? (
           <p className="petit">
             Lecture liée : <a href={`#/lectures/${v.lien.id}`} onClick={onClose}>ouvrir la fiche {v.lien.id}</a>
