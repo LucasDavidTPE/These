@@ -94,7 +94,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   const c = campaigns(ws).campaigns.find((x) => x.slug === slug);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteText, setNoteText] = useState("");
-  const [shown, setShown] = useState<{ f: CampaignFigure; svg: string } | null>(null);
+  const [shown, setShown] = useState<number | null>(null);
   const [scriptName, setScriptName] = useState("");
   const [trial, setTrial] = useState<Trial | "new" | null>(null);
 
@@ -188,7 +188,7 @@ export function CampaignPage({ slug }: { slug: string }) {
         {figures.length === 0 ? <p className="discret">Les figures produites par tes scripts (<code>carnet.figure</code>) apparaissent ici, avec le script qui les a faites.</p> : null}
         <div className="figures">
           {figures.map((f) => (
-            <Thumb key={f.path} f={f} onOpen={(svg) => setShown({ f, svg })} />
+            <Thumb key={f.path} f={f} onOpen={() => setShown(figures.indexOf(f))} />
           ))}
         </div>
       </section>
@@ -259,7 +259,7 @@ export function CampaignPage({ slug }: { slug: string }) {
         )}
       </section>
 
-      {shown ? <FigureView figure={shown.f} svg={shown.svg} onClose={() => setShown(null)} /> : null}
+      {shown !== null ? <FigureView figures={figures} start={shown} onClose={() => setShown(null)} /> : null}
       {trial ? <TrialDialog slug={slug} trial={trial === "new" ? undefined : trial} names={ts.map((x) => x.nom)} onClose={() => setTrial(null)} /> : null}
     </div>
   );

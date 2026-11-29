@@ -2620,3 +2620,10 @@ body.imprimer {
 .apport p:last-child {
   margin-bottom: 0;
 }
+
+.figure-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}

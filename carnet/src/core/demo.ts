@@ -157,6 +157,23 @@ export function demoFiles(today: string): { path: string; content: string }[] {
           2,
         ) + "\n",
     },
+    // A second figure: the rupture temperatures (bars), to go from one figure to the other.
+    {
+      path: "campagnes/serie-a/figures/temperatures-rupture.svg",
+      content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 300" font-family="sans-serif" font-size="12">
+<rect width="460" height="300" fill="#fff"/>
+<path d="M60 20V250H430" fill="none" stroke="#333"/>
+<rect x="120" y="58" width="60" height="192" fill="#1f77b4"/><rect x="250" y="66" width="60" height="184" fill="#1f77b4"/>
+<text x="150" y="270" text-anchor="middle">E3</text><text x="280" y="270" text-anchor="middle">E4</text>
+<text x="150" y="50" text-anchor="middle">−24,1 °C</text><text x="280" y="58" text-anchor="middle">−23,6 °C</text>
+<text x="20" y="140" transform="rotate(-90 20 140)" text-anchor="middle">T rupture (°C)</text>
+</svg>
+`,
+    },
+    {
+      path: "campagnes/serie-a/figures/temperatures-rupture.json",
+      content: stableJson({ titre: "Températures de rupture, E3 et E4", script: "campagnes/serie-a/scripts/sigma_t.py", ligne: 34, date: `${d(-2)}T17:12:41`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"], commande: "python campagnes/serie-a/scripts/sigma_t.py" }),
+    },
     ...refs.map(([id, r]) => ({ path: referencePath(id), content: patchReference(id, null, r) })),
     {
       path: `bibliotheque/paragraphes/BIB-001-${d(-2)}-170000.md`,

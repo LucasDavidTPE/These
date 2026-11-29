@@ -23,7 +23,7 @@ describe("weekly review", () => {
     expect(r.readings.map((x) => x.label)).toEqual(["Bernard & Moreau (2017)"]);
     expect(r.paragraphs).toHaveLength(1);
     expect(r.campaignNotes.map((n) => n.title)).toEqual(["Capteur de température"]);
-    expect(r.figures.map((f) => f.title)).toEqual(["σ(T), essais 3 et 4"]);
+    expect(r.figures.map((f) => f.title).sort()).toEqual(["Températures de rupture, E3 et E4", "σ(T), essais 3 et 4"]);
     expect(r.writing[0]).toMatchObject({ document: "Thèse (démonstration)", words: 6080, goal: 22000 });
     expect(r.meetings.map((m) => m.title)).toContain("Point avec le directeur");
     expect(r.next.map((n) => n.title)).toContain("Rendu du résumé de congrès");

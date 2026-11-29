@@ -271,3 +271,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       reconnues sont des liens), « Pour l'obtenir » ; l'apport est aussi sur la fiche imprimée, et la
       recherche trouve une référence par un mot de son apport.
 
+## Figures
+- [ ] Une campagne → une figure : ← → (ou les flèches du bas) passent aux autres figures ;
+      « Télécharger (SVG) » : le fichier s'insère dans Word (Insertion → Images) en restant net.
+
