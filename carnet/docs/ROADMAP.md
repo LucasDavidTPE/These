@@ -98,21 +98,23 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 (chaque envoi passe les tests, puis se publie tout seul). En bref :
 - *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
   pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
-  le **classeur Excel** de bibliographie importé directement,
-  **état de l'art en Word**.
+  le **classeur Excel** de bibliographie importé directement (avec l'**objectif du mois**, les
+  **axes**, ce qu'**apporte** chaque référence et ses « voir aussi »), **état de l'art en Word**,
+  références à copier, brouillon de mail pour les demandes.
 - *Planning* : la **Frise** de toute la thèse (le Gantt de l'ancienne appli), « **Aller à…** » (Ctrl+K),
-  **comptes rendus de réunion** dont les actions vont aux tâches du jour.
+  **comptes rendus de réunion** dont les actions vont aux tâches du jour, éléments à **glisser**
+  d'un jour à l'autre, semaine **imprimable** en A4 paysage.
 - *Téléphone* : **partager** un article depuis le navigateur (Android) → capture → référence en
   deux gestes ; raccourcis de l'icône.
 - *Labo* : les **essais** se notent depuis le téléphone (démarré, terminé, valide/écarté), ou
   depuis un script Python (`carnet.essai`, `carnet.note`).
 - *Suivi* : bilan de la semaine pour le directeur, tableau de bord avec **une année de travail**
-  jour par jour et la **courbe de rédaction** face à l'objectif, et le **rapport d'avancement
+  jour par jour, la **courbe de rédaction** face à l'objectif avec le **rythme** à tenir, et le **rapport d'avancement
   pour le comité de suivi** en Word, tiré des notes.
 - *Sûreté* : **versions précédentes** et **fichiers supprimés** à remettre, conflits entre appareils
   **fusionnés** d'un geste, **hors connexion complet**, rapide avec **trois ans de données** (mesuré),
   accessibilité vérifiée.
-- *Vérifié* : 323 tests, et à chaque envoi un navigateur qui ouvre 23 pages sur téléphone et PC
+- *Vérifié* : 328 tests, et à chaque envoi un navigateur qui ouvre 23 pages sur téléphone et PC
   (clair/sombre, accessibilité), coupe le réseau, charge trois ans de données, et simule GitHub
   (historique, deux appareils en conflit, import du vrai classeur de bibliographie).
 
