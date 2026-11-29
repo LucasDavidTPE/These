@@ -207,3 +207,7 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
 4. « Souverain » : données qui t'appartiennent et survivent à la thèse, ou hébergement européen ?
    (décide si le dépôt reste sur GitHub ou part sur Codeberg / un GitLab)
 5. « Faire la vidéo » : voulait dire dicter ?
+6. Remplir une référence depuis son DOI (titre, auteurs, revue, comme le faisait l'ancienne appli
+   avec Crossref) demanderait d'autoriser `api.crossref.org` en plus de GitHub, seulement quand
+   on clique « Compléter depuis le DOI ». D'accord ? (La règle actuelle : le site ne parle qu'à
+   GitHub ; je ne l'ai pas changée.)
