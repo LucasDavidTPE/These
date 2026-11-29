@@ -94,13 +94,14 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 
 ## Travail de nuit (28–29/11/2026)
 
-**À lire ce matin.** Le Carnet est passé de 0.7 à 0.21 cette nuit ; tout est publié sur le site
+**À lire ce matin.** Le Carnet est passé de 0.7 à 0.22 cette nuit ; tout est publié sur le site
 (chaque envoi passe les tests, puis se publie tout seul). En bref :
 - *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
   pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
   **état de l'art en Word**.
 - *Planning* : la **Frise** de toute la thèse (le Gantt de l'ancienne appli), « **Aller à…** » (Ctrl+K).
-- *Labo* : les **essais** se notent depuis le téléphone (démarré, terminé, valide/écarté).
+- *Labo* : les **essais** se notent depuis le téléphone (démarré, terminé, valide/écarté), ou
+  depuis un script Python (`carnet.essai`, `carnet.note`).
 - *Suivi* : bilan de la semaine pour le directeur, tableau de bord avec **une année de travail**
   jour par jour et la **courbe de rédaction** face à l'objectif.
 - *Sûreté* : **versions précédentes** et **fichiers supprimés** à remettre, conflits entre appareils
@@ -151,6 +152,9 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Scripts qui tiennent le carnet (0.22.0) : `carnet.essai(...)` (fiche de l'essai, champs inconnus
+      gardés) et `carnet.note(...)` (note datée, même nom de fichier que dans le Carnet) dans
+      `carnet.py` ; le modèle de script les montre
 - [x] Courbe de rédaction (0.21.0) : mots écrits au fil des analyses (`progression.json`, un point
       par jour), face à l'objectif, sur le tableau de bord
 - [x] Régler un conflit (0.20.0) : différences ligne à ligne, « Fusionner » pour une note du jour

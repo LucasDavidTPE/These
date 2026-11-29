@@ -80,6 +80,36 @@ class TestCarnet(unittest.TestCase):
         self.assertIsInstance(info["ligne"], int)
         self.assertIn("META campagnes/tsrst-lucas/scripts/sigma_T.py", r.stdout)
 
+    def test_note_et_essai(self):
+        essai = self.racine / "campagnes" / "tsrst-lucas" / "essais" / "E3" / "essai.json"
+        essai.parent.mkdir(parents=True)
+        essai.write_text(json.dumps({"eprouvette": "P3", "regressions": [{"panneau": "a", "trace": "b", "de": 1, "a": 2}], "fiche": {"forme": "prisme", "vides": 4.2}}), encoding="utf-8")
+        s = self.ecrire_script(
+            """
+            carnet.note("Dépouillement E3 : pente σ(T)", "Pente : 1,8 MPa/°C.", jour="2026-11-29")
+            carnet.note("Dépouillement E3 : pente σ(T)", "Deuxième passage.", jour="2026-11-29")
+            carnet.essai("E3", etat="rupture à −24,1 °C", validite="valide", fiche={"vieillissement": "PAV 20 h"})
+            carnet.essai("E9", debut="2026-11-29 08:30:00")
+            try:
+                carnet.essai("E3", couleur="bleu")
+            except ValueError as e:
+                print("REFUS", e)
+            """
+        )
+        r = lancer(s, self.env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        notes = self.racine / "campagnes" / "tsrst-lucas" / "notes"
+        # Même nom de fichier et même contenu que « Ajouter » dans le Carnet.
+        self.assertEqual((notes / "2026-11-29_depouillement-e3-pente-t.md").read_text(encoding="utf-8"), "# Dépouillement E3 : pente σ(T)\n\nPente : 1,8 MPa/°C.\n")
+        self.assertTrue((notes / "2026-11-29_depouillement-e3-pente-t-2.md").exists())
+        e3 = json.loads(essai.read_text(encoding="utf-8"))
+        self.assertEqual(e3["regressions"], [{"panneau": "a", "trace": "b", "de": 1, "a": 2}])
+        self.assertEqual(e3["fiche"], {"forme": "prisme", "vides": 4.2, "vieillissement": "PAV 20 h"})
+        self.assertEqual([e3["etat"], e3["validite"], e3["eprouvette"]], ["rupture à −24,1 °C", "valide", "P3"])
+        self.assertTrue(essai.read_text(encoding="utf-8").endswith("}\n"))
+        self.assertEqual(json.loads((essai.parent.parent / "E9" / "essai.json").read_text(encoding="utf-8")), {"debut": "2026-11-29 08:30:00"})
+        self.assertIn("REFUS Champ(s) inconnu(s) : couleur", r.stdout)
+
     def test_racine_inconnue_explique_quoi_faire(self):
         s = self.ecrire_script('carnet.donnees("essais:x.csv")\n')
         r = lancer(s, self.env)

@@ -152,3 +152,11 @@ describe("trials from the phone", () => {
     expect(machineTime(new Date(2026, 10, 29, 8, 5, 9))).toBe("2026-11-29 08:05:09");
   });
 });
+
+describe("same note names as carnet.py", () => {
+  it("slug of a title with accents and symbols (python/test_carnet.py, test_note_et_essai)", () => {
+    expect(notePath("tsrst-lucas", "2026-11-29", "Dépouillement E3 : pente σ(T)", () => false)).toBe("campagnes/tsrst-lucas/notes/2026-11-29_depouillement-e3-pente-t.md");
+    expect(noteContent("Dépouillement E3 : pente σ(T)", "Pente : 1,8 MPa/°C.")).toBe("# Dépouillement E3 : pente σ(T)\n\nPente : 1,8 MPa/°C.\n");
+  });
+});
+

@@ -312,7 +312,9 @@ ax.set_xlabel("x")
 ax.set_ylabel("y")
 
 carnet.figure(fig, ${JSON.stringify(slugify(name) || "figure")}, titre=${JSON.stringify(name)})
-carnet.envoyer()  # la figure apparaît dans le Carnet (PC et téléphone)
+# carnet.essai("E3", etat="rupture à −24 °C", validite="valide")   # fiche de l'essai
+# carnet.note("Dépouillement", "Ce que le script a trouvé…")        # carnet de bord
+carnet.envoyer()  # figure, notes et essais apparaissent dans le Carnet (PC et téléphone)
 `;
 }
 

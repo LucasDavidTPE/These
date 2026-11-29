@@ -201,3 +201,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       des mots écrits (un point par jour d'analyse) sous la ligne d'objectif ; survoler un point
       donne la date, les mots et le pourcentage de l'objectif.
 
+## Scripts Python qui tiennent le carnet
+- [ ] Campagne → « Mettre à jour carnet.py » (nouvelle version), synchroniser dans VS Code.
+- [ ] Dans un script : `carnet.essai("E3", etat="…", validite="valide")` et
+      `carnet.note("Dépouillement E3", "…")`, puis `carnet.envoyer()` : la fiche de l'essai et la
+      note datée apparaissent dans la campagne (PC et téléphone). Un champ inconnu est refusé avec
+      la liste des champs possibles.
+

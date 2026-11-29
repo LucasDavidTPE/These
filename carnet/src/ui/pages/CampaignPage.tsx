@@ -66,6 +66,10 @@ export function PythonTool() {
             « Nouveau script » ici, puis dans VS Code : <em>Synchroniser</em> (le script arrive), le lancer. <code>carnet.figure(...)</code> enregistre la figure,{" "}
             <code>carnet.envoyer()</code> l'envoie : elle apparaît dans la campagne, ici et sur le téléphone.
           </li>
+          <li>
+            Le script peut aussi tenir le carnet : <code>carnet.essai("E3", etat="rupture à −24 °C", validite="valide")</code> met à jour la fiche de l'essai,{" "}
+            <code>carnet.note("Dépouillement", "…")</code> ajoute une note datée au carnet de bord.
+          </li>
         </ol>
       </details>
     </div>

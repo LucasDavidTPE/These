@@ -8,7 +8,9 @@ Dans un script rangé dans le dépôt du Carnet (par exemple
     chemin = carnet.donnees("essais:ma-campagne/E3/E3.steps.tracking.csv")
     # ... lire, calculer, tracer avec matplotlib ...
     carnet.figure(fig, "sigma-T", titre="σ(T), essais 3 et 4")
-    carnet.envoyer()   # les figures partent vers le Carnet (git add, commit, push)
+    carnet.essai("E3", etat="rupture à −24,1 °C", validite="valide")   # la fiche de l'essai
+    carnet.note("Dépouillement E3", "Pente de la partie linéaire : 1,8 MPa/°C.")  # carnet de bord
+    carnet.envoyer()   # tout part vers le Carnet (git add, commit, push)
 
 La figure est enregistrée en SVG dans ``campagnes/<campagne>/figures/``, avec à côté un
 petit fichier ``.json`` : le script et la ligne qui l'ont produite, la date, le PC, les
@@ -38,7 +40,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-__all__ = ["donnees", "figure", "envoyer", "racines", "depot"]
+__all__ = ["donnees", "figure", "note", "essai", "envoyer", "racines", "depot"]
 
 MARQUE = ".carnet.json"
 TAILLE_MAX_SVG = 2 * 1024 * 1024
@@ -204,6 +206,90 @@ def figure(fig, nom: str, titre: str = "", campagne: str | None = None, png: boo
     return svg
 
 
+# ---- Carnet de bord et essais ------------------------------------------------------------
+
+
+def _slug_carnet(titre: str) -> str:
+    """Le même nom de fichier que le Carnet (src/core/text.ts, slugify)."""
+    t = titre.replace("œ", "oe").replace("Œ", "OE").replace("æ", "ae").replace("Æ", "AE").replace("ß", "ss")
+    ascii_ = unicodedata.normalize("NFD", t)
+    ascii_ = "".join(c for c in ascii_ if not ("\u0300" <= c <= "\u036f")).lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_).strip("-")
+    if len(slug) <= 40:
+        return slug
+    coupe = slug[:40]
+    tiret = coupe.rfind("-")
+    return (coupe[:tiret] if tiret > 20 else coupe).rstrip("-")
+
+
+def _json_carnet(valeur) -> str:
+    """Comme le Carnet écrit ses fichiers (JSON indenté de 2, accents gardés)."""
+    return json.dumps(valeur, indent=2, ensure_ascii=False) + "\n"
+
+
+def _dossier_campagne(campagne: str | None) -> tuple[Path, Path]:
+    script = _fichier_appelant()
+    racine = depot(script)
+    slug = campagne or (_campagne_du_script(script, racine) if script else None)
+    if not slug:
+        raise ValueError("Campagne inconnue : ranger le script dans campagnes/<campagne>/scripts/, ou passer campagne=\"…\".")
+    return racine, racine / "campagnes" / slug
+
+
+def note(titre: str, texte: str, campagne: str | None = None, jour: str | None = None) -> Path:
+    """Ajoute une note datée au carnet de bord de la campagne (comme « Ajouter » dans le Carnet).
+
+    ``jour`` : « AAAA-MM-JJ », aujourd'hui par défaut. Une note du même titre le même jour
+    reçoit un suffixe (-2, -3…) : rien n'est écrasé.
+    """
+    racine, dossier = _dossier_campagne(campagne)
+    jour = jour or _dt.date.today().isoformat()
+    base = dossier / "notes" / f"{jour}_{_slug_carnet(titre) or 'note'}"
+    chemin = base.with_name(base.name + ".md")
+    i = 2
+    while chemin.exists():
+        chemin = base.with_name(f"{base.name}-{i}.md")
+        i += 1
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(f"# {titre.strip() or 'Note'}\n\n{texte.strip()}\n", encoding="utf-8")
+    _produits.append(chemin)
+    print(f"[carnet] note ajoutée : {chemin.relative_to(racine).as_posix()}")
+    return chemin
+
+
+_CHAMPS_ESSAI = {"debut", "fin", "etat", "validite", "motif", "notes", "eprouvette"}
+
+
+def essai(nom: str, campagne: str | None = None, fiche: dict | None = None, **champs) -> Path:
+    """Met à jour la fiche d'un essai (``campagnes/<campagne>/essais/<nom>/essai.json``).
+
+    Champs : ``debut``, ``fin`` (« AAAA-MM-JJ HH:MM:SS »), ``etat``, ``validite``
+    (« valide », « ecarte » ou « »), ``motif``, ``notes``, ``eprouvette`` ; ``fiche`` : la fiche
+    de l'éprouvette (``vides``, ``vieillissement``, ``fabrication``…). Les autres champs du
+    fichier (droites de régression, voie de température…) restent tels quels.
+    """
+    inconnus = set(champs) - _CHAMPS_ESSAI
+    if inconnus:
+        raise ValueError(f"Champ(s) inconnu(s) : {', '.join(sorted(inconnus))}. Possibles : {', '.join(sorted(_CHAMPS_ESSAI))}, fiche.")
+    if champs.get("validite") not in (None, "", "valide", "ecarte"):
+        raise ValueError("validite : « valide », « ecarte » ou « ».")
+    racine, dossier = _dossier_campagne(campagne)
+    chemin = dossier / "essais" / nom / "essai.json"
+    brut = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else {}
+    if not isinstance(brut, dict):
+        brut = {}
+    for k, v in champs.items():
+        brut[k] = v
+    if fiche:
+        ancienne = brut.get("fiche") if isinstance(brut.get("fiche"), dict) else {}
+        brut["fiche"] = {**ancienne, **fiche}
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(_json_carnet(brut), encoding="utf-8")
+    _produits.append(chemin)
+    print(f"[carnet] essai mis à jour : {chemin.relative_to(racine).as_posix()}")
+    return chemin
+
+
 # ---- Envoi -----------------------------------------------------------------------------
 
 
@@ -237,7 +323,12 @@ def envoyer(message: str | None = None) -> bool:
             print("[carnet] figures déjà à jour dans le dépôt.")
         else:
             nom = script.name if script else "script"
-            c = _git(racine, "commit", "-m", message or f"Figures : {nom} ({len(_produits) // 2} figure(s))")
+            uniques = list(dict.fromkeys(_produits))
+            n_fig = sum(1 for p in uniques if p.suffix == ".svg")
+            n_note = sum(1 for p in uniques if p.parent.name == "notes")
+            n_essai = sum(1 for p in uniques if p.name == "essai.json")
+            parts = [f"{n} {mot}{'s' if n > 1 else ''}" for n, mot in ((n_fig, "figure"), (n_note, "note"), (n_essai, "essai")) if n]
+            c = _git(racine, "commit", "-m", message or f"Carnet : {nom} ({', '.join(parts) or 'script'})")
             if c.returncode:
                 raise RuntimeError(c.stderr.strip() or c.stdout.strip())
         p = _git(racine, "pull", "--rebase", "--autostash")
@@ -252,7 +343,7 @@ def envoyer(message: str | None = None) -> bool:
     except RuntimeError as e:
         print(f"[carnet] envoi impossible : {e}\nLes figures sont enregistrées ; envoie-les depuis VS Code.", file=sys.stderr)
         return False
-    print("[carnet] figures envoyées : elles apparaissent dans le Carnet à la prochaine synchronisation.")
+    print("[carnet] envoyé : figures, notes et essais apparaissent dans le Carnet à la prochaine synchronisation.")
     return True
 
 
