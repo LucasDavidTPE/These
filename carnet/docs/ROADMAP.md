@@ -94,7 +94,7 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 
 ## Travail de nuit (28–29/11/2026)
 
-**À lire ce matin.** Le Carnet est passé de 0.7 à 0.36 cette nuit ; tout est publié sur le site
+**À lire ce matin.** Le Carnet est passé de 0.7 à 0.37 cette nuit ; tout est publié sur le site
 (chaque envoi passe les tests, puis se publie tout seul). En bref :
 - *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
   pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
@@ -161,6 +161,8 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Tâches récurrentes (0.37.0) : `journal/recurrentes.json`, ajoutées à la note d'un jour quand
+      elle commence, les jours choisis
 - [x] Figures (0.36.0) : passer d'une figure à l'autre, télécharger le SVG
 - [x] Apport, voir aussi, accès (0.35.0) : champs du classeur montrés sur la fiche (plus de 80 % des
       « voir aussi » reliés à une référence sur le vrai classeur), sur la fiche imprimée, cherchables

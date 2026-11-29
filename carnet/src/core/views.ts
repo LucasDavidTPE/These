@@ -5,7 +5,7 @@
 import { memo } from "./memo";
 import { dayTitle, mediumDay, shortDay } from "./dates";
 import { INBOX_DIR, captureMoment, captureTitle } from "./inbox";
-import { JOURNAL_DIR, dayOfPath, journalPath, newNote, notesSection, openTasks, previousDay } from "./journal";
+import { JOURNAL_DIR, addTask, dayOfPath, journalPath, newNote, notesSection, openTasks, previousDay, tasks } from "./journal";
 import {
   PARAGRAPHS_DIR,
   PARAMETERS_PATH,
@@ -24,6 +24,7 @@ import { CATEGORIES_PATH, PLANNING_DIR, idOfPath, parseCategories, parseItem, ty
 import { campaignFigures, campaignNotes, campaigns, typeOf } from "./campaigns";
 import { manuscripts, parseState, statePath } from "./manuscripts";
 import { LEADS_DIR, parseLead, type Lead } from "./leads";
+import { RECURRING_PATH, parseRecurring, recurringOn } from "./recurring";
 import { REQUESTS_DIR, parseRequest, type DocRequest } from "./requests";
 import type { SearchEntry } from "./search";
 import type { FileRecord } from "./store/files";
@@ -60,9 +61,12 @@ export interface DayNote {
 export function noteFor(ws: Reader, day: string, today: string): DayNote {
   const content = ws.read(journalPath(day));
   if (content !== null) return { content, exists: true };
-  if (day !== today) return { content: newNote(day, null), exists: false };
-  const prev = previousDay(journalDays(ws), day);
-  return { content: newNote(day, prev ? ws.read(journalPath(prev)) : null), exists: false };
+  const prev = day === today ? previousDay(journalDays(ws), day) : null;
+  let md = newNote(day, prev ? ws.read(journalPath(prev)) : null);
+  // Recurring tasks of that weekday, unless already carried over.
+  const open = new Set(tasks(md).map((t) => t.text.toLowerCase()));
+  for (const t of recurringOn(parseRecurring(ws.read(RECURRING_PATH)), day)) if (!open.has(t.toLowerCase())) md = addTask(md, t);
+  return { content: md, exists: false };
 }
 
 export interface JournalEntry {

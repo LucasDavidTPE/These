@@ -11,6 +11,7 @@ import { ImportPanel } from "../components/ImportPanel";
 import { SyncBadge } from "../components/SyncBadge";
 import { NEWS } from "../../core/news";
 import { WorkbookImport } from "../components/WorkbookImport";
+import { RecurringTasks } from "../components/RecurringTasks";
 
 function Connection() {
   const { settings, updateSettings, demo } = useApp();
@@ -372,6 +373,12 @@ export function SettingsPage() {
       <section className="carte">
         <h2>Scripts Python</h2>
         <PythonScripts />
+      </section>
+
+      <section className="carte">
+        <h2>Tâches récurrentes</h2>
+        <p className="petit discret">Ajoutées à la note du jour quand elle commence, les jours choisis.</p>
+        <RecurringTasks />
       </section>
 
       <section className="carte">

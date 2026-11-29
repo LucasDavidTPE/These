@@ -275,3 +275,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Une campagne → une figure : ← → (ou les flèches du bas) passent aux autres figures ;
       « Télécharger (SVG) » : le fichier s'insère dans Word (Insertion → Images) en restant net.
 
+## Tâches récurrentes
+- [ ] Réglages → Tâches récurrentes : ajouter « Sauvegarder les exports », vendredi seulement ; le
+      vendredi suivant, la note du jour la contient (avec les tâches non faites de la veille, sans
+      doublon). Une note déjà commencée n'est pas modifiée.
+

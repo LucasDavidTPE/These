@@ -2627,3 +2627,9 @@ body.imprimer {
   gap: 4px;
   margin-right: auto;
 }
+
+.recurrentes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

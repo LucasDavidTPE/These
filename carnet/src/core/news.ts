@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.37.0", title: "Tâches récurrentes", detail: "Réglages → Tâches récurrentes : ce qui revient certains jours (« sauvegarder les exports », le vendredi) s'ajoute tout seul à la note du jour.", href: "#/reglages" },
   { version: "0.36.0", title: "Figures : d'une à l'autre, et en SVG", detail: "Une figure ouverte : flèches ← → pour passer aux autres de la campagne, « Télécharger (SVG) » pour l'insérer dans Word ou une présentation.", href: "#/campagnes" },
   { version: "0.35.0", title: "Ce qu'apporte chaque référence", detail: "La fiche d'une référence montre ce qu'elle apporte, comment l'obtenir et ses « voir aussi » en liens (repris du classeur) ; l'apport est aussi sur la fiche imprimée et dans la recherche.", href: "#/lectures" },
   { version: "0.34.0", title: "Lectures par axe", detail: "Sous le filtre des Lectures, un axe de la thèse ne montre que ses références (avec leur nombre).", href: "#/lectures" },
