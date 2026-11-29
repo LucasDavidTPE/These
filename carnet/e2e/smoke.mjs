@@ -82,6 +82,11 @@ try {
       await page.click(".imp-outils >> text=Fermer");
       if (await page.isVisible(".impression")) fail("aperçu de la fiche fermé");
       await page.click(".segments >> text=Lu");
+      await page.keyboard.press("Control+k");
+      await page.keyboard.type("frise");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+      if (!(await page.evaluate(() => location.hash)).startsWith("#/frise")) fail("palette Ctrl+K");
       await page.goto(BASE + "#/etat-de-l-art");
       await page.waitForTimeout(200);
       const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click("text=Tout en Word")]);

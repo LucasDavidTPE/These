@@ -163,3 +163,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       champs que la macro ExporterRIS de l'ancien classeur). « BibTeX (.bib) » pour LaTeX.
 - [ ] Doublons : une copie d'une référence (même clé, DOI ou titre) y apparaît.
 
+## Aller à… (Ctrl+K, sur PC)
+- [ ] Ctrl+K (⌘K sur Mac) n'importe où, ou « Aller à… » en haut du menu : taper quelques lettres
+      (« frise », « olard », « tsrst », « réglages »), flèches, Entrée. Une date (« 12/03 ») mène au
+      jour ou à sa semaine. Échap ferme.
+

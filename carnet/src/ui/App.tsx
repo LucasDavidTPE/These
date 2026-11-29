@@ -3,6 +3,7 @@ import { captures, issueCount } from "../core/views";
 import { useWs } from "./context";
 import { Icon } from "./components/Icon";
 import { CaptureDialog } from "./components/CaptureDialog";
+import { CommandPalette } from "./components/CommandPalette";
 import { SyncBadge } from "./components/SyncBadge";
 import { useRoute } from "./router";
 import { DayPage } from "./pages/DayPage";
@@ -59,9 +60,16 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
     };
   }, []);
 
-  // Keyboard: « n » captures, « / » searches (outside text fields).
+  const [palette, setPalette] = useState(false);
+
+  // Keyboard: Ctrl+K (⌘K) opens the palette anywhere; « n » captures, « / » searches (outside text fields).
   const onKey = useCallback(
     (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((v) => !v);
+        return;
+      }
       const t = e.target as HTMLElement;
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
       if (e.key === "n") {
@@ -163,6 +171,9 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
           <img src="./icone.svg" alt="" width={28} height={28} />
           <span>Carnet</span>
         </div>
+        <button className="palette-bouton" onClick={() => setPalette(true)} title="Aller à… (Ctrl+K)">
+          <Icon name="recherche" size={16} /> Aller à… <kbd>Ctrl K</kbd>
+        </button>
         <button className="bouton principal capturer" onClick={() => setCapturing(true)} title="Raccourci : n">
           <Icon name="plus" /> Capturer
         </button>
@@ -216,6 +227,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
       </nav>
 
       {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
+      {palette ? <CommandPalette onClose={() => setPalette(false)} /> : null}
     </div>
   );
 }

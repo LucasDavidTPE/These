@@ -1,0 +1,53 @@
+/**
+ * Command palette (Ctrl+K on the PC): type a few letters to go anywhere — a page, a reference, a
+ * campaign, a note… (the global search's entries) — or to a day typed as « 12/03 ».
+ */
+import { dayTitle, mondayOf, shortDay } from "./dates";
+import { search, type SearchEntry } from "./search";
+
+const page = (title: string, href: string, words = ""): SearchEntry => ({ id: `page:${href}`, kind: "Page", title, href, words });
+
+export const PAGES: readonly SearchEntry[] = [
+  page("Aujourd'hui", "#/", "jour tâches"),
+  page("Semaine", "#/semaine", "agenda planning rendez-vous"),
+  page("Frise de la thèse", "#/frise", "gantt planning phases jalons"),
+  page("Tableau de bord", "#/tableau", "avancement progression"),
+  page("Lectures", "#/lectures", "bibliothèque références à lire"),
+  page("État de l'art", "#/etat-de-l-art", "paragraphes brouillon word"),
+  page("Demandes de documents", "#/demandes", "relance"),
+  page("Pistes", "#/pistes", "bibliographie trous"),
+  page("Zotero", "#/zotero", "ris bibtex import export doublons"),
+  page("Campagnes d'essais", "#/campagnes", "essais figures python"),
+  page("Manuscrits", "#/manuscrits", "word rédaction fusion versions retours"),
+  page("Échéances", "#/echeances", "jalons dates"),
+  page("Bilan de la semaine", "#/bilan", "directeur point"),
+  page("Journal", "#/journal", "notes jours"),
+  page("Boîte", "#/boite", "captures idées"),
+  page("Recherche", "#/recherche"),
+  page("Réglages", "#/reglages", "dépôt github thème outlook dossiers sauvegarde"),
+  page("À régler", "#/a-regler", "problèmes conflits"),
+];
+
+/** « 12/03 », « 12/03/27 », « 12/03/2027 » → YYYY-MM-DD (this year by default), or null. */
+export function typedDay(query: string, today: string): string | null {
+  const m = /^\s*(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2}|\d{4}))?\s*$/.exec(query);
+  if (!m) return null;
+  const d = Number(m[1]);
+  const mo = Number(m[2]);
+  const y = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : Number(today.slice(0, 4));
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+export function paletteResults(entries: readonly SearchEntry[], query: string, today: string, limit = 12): SearchEntry[] {
+  if (!query.trim()) return PAGES.slice(0, limit);
+  const day = typedDay(query, today);
+  const dated: SearchEntry[] = day
+    ? [
+        { id: `jour:${day}`, kind: "Jour", title: dayTitle(day), href: `#/jour/${day}` },
+        { id: `semaine:${day}`, kind: "Semaine", title: `Semaine du ${shortDay(mondayOf(day))}`, href: `#/semaine/${mondayOf(day)}` },
+      ]
+    : [];
+  return [...dated, ...search([...PAGES, ...entries], query, limit)].slice(0, limit);
+}
