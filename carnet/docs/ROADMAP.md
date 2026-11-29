@@ -93,6 +93,24 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - [x] Démo générique et site non indexé par les moteurs de recherche
 
 ## Travail de nuit (28–29/11/2026)
+
+**À lire ce matin.** Le Carnet est passé de 0.7 à 0.20 cette nuit ; tout est publié sur le site
+(chaque envoi passe les tests, puis se publie tout seul). En bref :
+- *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
+  pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
+  **état de l'art en Word**.
+- *Planning* : la **Frise** de toute la thèse (le Gantt de l'ancienne appli), « **Aller à…** » (Ctrl+K).
+- *Labo* : les **essais** se notent depuis le téléphone (démarré, terminé, valide/écarté).
+- *Suivi* : bilan de la semaine pour le directeur, tableau de bord avec **une année de travail**
+  jour par jour.
+- *Sûreté* : **versions précédentes** et **fichiers supprimés** à remettre, conflits entre appareils
+  **fusionnés** d'un geste, **hors connexion complet**, démarrage plus léger, accessibilité vérifiée.
+- *Vérifié* : 307 tests, et à chaque envoi un navigateur qui ouvre 22 pages sur téléphone et PC
+  (clair/sombre, accessibilité), coupe le réseau, et simule GitHub avec deux appareils en conflit.
+
+À essayer en premier : `?demo` sur le site, puis `docs/A_TESTER_MANUELLEMENT.md` (sections
+du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à ta décision).
+
 - [x] Retours reçus sur les manuscrits (0.8.0)
 - [x] « Bien démarrer » : les étapes de mise en route restantes, dans Aujourd'hui
 - [x] Bilan de la semaine (0.9.0) : travail fait (tâches cochées, une seule fois), lectures,
@@ -107,34 +125,34 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
-- [x] Régler un conflit (0.20.0) : différences ligne à ligne, « Fusionner » pour une note du jour
-      (tâches des deux, cochées si cochées sur l'un ; les deux textes), « Garder l'autre version »
-- [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
-      note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
-- [x] Historique (0.19.0) : versions précédentes d'une note ou d'une référence, fichiers supprimés
-      récemment, à remettre (lu dans l'historique GitHub, à la demande) ; testé dans un navigateur
-      contre un GitHub simulé (synchronisation, version remise, fichier remis)
-- [x] Essais au labo (0.18.0) : ajouter un essai, « Démarré » / « Terminé », validité et motif,
-      fiche de l'éprouvette, depuis le téléphone (format essai.json de l'ancienne appli, champs
-      inconnus gardés) ; les essais de la semaine dans le bilan
-- [x] Accessibilité (0.17.1) : toutes les pages passent les contrôles WCAG 2 A/AA d'axe-core, en
-      thème clair et sombre, à chaque envoi (CI) ; contraste du gris discret relevé
-- [x] Une année de travail (0.17.0) : calendrier d'activité du tableau de bord, tiré des fichiers
-- [x] « Aller à… » (0.16.0) : Ctrl+K sur PC, pages, références, campagnes, notes… et dates
-- [x] Zotero (0.15.0) : voir C2
-- [x] Démarrage plus léger (0.14.2) : pages peu fréquentes, fiches imprimées et données de
-      démonstration chargées à l'ouverture ; fichier principal 433 → 332 Ko (137 → 105 Ko compressé)
-- [x] Hors connexion complet (0.14.1) : le service worker est écrit à la construction avec la liste
-      des fichiers de la version (téléchargés à l'installation : les pages jamais ouvertes marchent
-      hors connexion), les caches des anciennes versions sont supprimés ; testé en CI (mode avion)
-- [x] État de l'art dans Word (0.14.0) : tout ou un thème en .docx (Titre 1 par thème, paragraphes,
-      références citées) ; relu par le lecteur Word de l'ancienne appli, python-docx et LibreOffice
+- [x] Frise (0.12.0) : le Gantt de l'ancienne appli porté tel quel (mise en page, export SVG, ses
+      tests) ; glisser pour déplacer ou allonger sur PC ; jauge d'avancement et prochain jalon
 - [x] Fiches de lecture imprimées (0.13.0) : une page A4 par référence à agrafer sur l'article,
       avec un code QR qui ouvre la référence sur le téléphone, aux photos des pages annotées ;
       une référence ou toute l'étagère. Code QR fait maison (pas de dépendance), identique module
       par module à la bibliothèque Python « qrcode » (56 cas), 300 liens au hasard tous relus
-- [x] Frise (0.12.0) : le Gantt de l'ancienne appli porté tel quel (mise en page, export SVG, ses
-      tests) ; glisser pour déplacer ou allonger sur PC ; jauge d'avancement et prochain jalon
+- [x] État de l'art dans Word (0.14.0) : tout ou un thème en .docx (Titre 1 par thème, paragraphes,
+      références citées) ; relu par le lecteur Word de l'ancienne appli, python-docx et LibreOffice
+- [x] Hors connexion complet (0.14.1) : le service worker est écrit à la construction avec la liste
+      des fichiers de la version (téléchargés à l'installation : les pages jamais ouvertes marchent
+      hors connexion), les caches des anciennes versions sont supprimés ; testé en CI (mode avion)
+- [x] Démarrage plus léger (0.14.2) : pages peu fréquentes, fiches imprimées et données de
+      démonstration chargées à l'ouverture ; fichier principal 433 → 332 Ko (137 → 105 Ko compressé)
+- [x] Zotero (0.15.0) : voir C2
+- [x] « Aller à… » (0.16.0) : Ctrl+K sur PC, pages, références, campagnes, notes… et dates
+- [x] Une année de travail (0.17.0) : calendrier d'activité du tableau de bord, tiré des fichiers
+- [x] Accessibilité (0.17.1) : toutes les pages passent les contrôles WCAG 2 A/AA d'axe-core, en
+      thème clair et sombre, à chaque envoi (CI) ; contraste du gris discret relevé
+- [x] Essais au labo (0.18.0) : ajouter un essai, « Démarré » / « Terminé », validité et motif,
+      fiche de l'éprouvette, depuis le téléphone (format essai.json de l'ancienne appli, champs
+      inconnus gardés) ; les essais de la semaine dans le bilan
+- [x] Historique (0.19.0) : versions précédentes d'une note ou d'une référence, fichiers supprimés
+      récemment, à remettre (lu dans l'historique GitHub, à la demande) ; testé dans un navigateur
+      contre un GitHub simulé (synchronisation, version remise, fichier remis)
+- [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
+      note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Régler un conflit (0.20.0) : différences ligne à ligne, « Fusionner » pour une note du jour
+      (tâches des deux, cochées si cochées sur l'un ; les deux textes), « Garder l'autre version »
 
 ## Questions en attente (posées le 28/11/2026)
 1. Téléphone : iPhone ou Android ?
