@@ -4,6 +4,19 @@ Le carnet de thèse au jour le jour : la note du jour et ses tâches, la semaine
 captures rapides, la recherche. Une application web installable, sur le PC comme sur le téléphone,
 qui marche hors connexion. Les données sont des fichiers texte dans un dépôt GitHub privé.
 
+## Ce qu'il fait
+
+| | |
+|---|---|
+| **Quotidien** | Aujourd'hui (tâches, notes, agenda Outlook, à lire), Semaine, Échéances, Journal, Capturer (`n`), Boîte, Recherche (`/`), « Aller à… » (`Ctrl K`) |
+| **Planning** | Frise de toute la thèse (le Gantt de l'ancienne appli, glisser pour déplacer, export SVG), « Ajouter à Outlook » pré-rempli |
+| **Lectures** | Bibliothèque de l'ancienne appli (mêmes formules), fiches, photos des pages annotées, fiches de lecture imprimées avec code QR, demandes de documents, pistes, Zotero (RIS / BibTeX dans les deux sens, doublons) |
+| **État de l'art** | Paragraphes écrits ou dictés après chaque lecture, rangés par thème ; brouillon en Markdown ou en **Word** |
+| **Essais** | Campagnes, carnet de bord, scripts Python (`carnet.py`) dont les figures SVG arrivent dans le Carnet |
+| **Rédaction** | Manuscrits Word : plan, analyse, versions, fusion en un document, retours des relecteurs (Word ou PDF annoté) |
+| **Suivi** | Tableau de bord (rédaction, plan de lecture, une année de travail jour par jour), bilan de la semaine pour le directeur |
+| **Partout** | PC, téléphone, iPad ; hors connexion complet ; données = fichiers texte dans un dépôt GitHub privé, formats de l'ancienne appli |
+
 - [Cahier des charges](docs/SPEC.md)
 - [Feuille de route](docs/ROADMAP.md) (et questions en attente)
 - [À tester à la main](docs/A_TESTER_MANUELLEMENT.md)
@@ -45,5 +58,6 @@ cd carnet
 npm install
 npm run dev                                   # http://localhost:5173/?demo
 npm run test && npm run lint && npm run typecheck
-npm run build                                 # dist/
+npm run build && npm run test:e2e            # navigateur : toutes les pages, téléphone et PC, hors connexion
+npm run test:python                           # outil carnet.py
 ```
