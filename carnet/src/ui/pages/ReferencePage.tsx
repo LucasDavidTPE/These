@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
-import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, readAxisNames, seeAlso, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
+import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, kdriveLink, readAxisNames, seeAlso, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
@@ -30,6 +30,17 @@ function AutoText({ value, onSave, rows = 3, placeholder }: { value: string; onS
 }
 
 /** `toPhotos`: opened from the QR code of a printed sheet, straight to the photos. */
+/** A link saved when leaving the field (as the other fields of the page). */
+function LinkField({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const [v, setV] = useState(value);
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    setV(value);
+  }
+  return <input type="url" value={v} placeholder="https://kdrive.infomaniak.com/app/drive/…" aria-label="Lien kDrive du PDF" onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onSave(v.trim())} />;
+}
+
 export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?: boolean }) {
   const ws = useWs();
   const today = useToday();
@@ -65,6 +76,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const mc = currentMonth(today, params);
   const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
   const hours = params.tempsHeures[r.priorite] ?? 1;
+  const kd = kdriveLink(r.lienKdrive);
   const axisName = r.axe === null ? undefined : readAxisNames(ws.read(PARAMETERS_PATH)).get(r.axe);
   const axisLabel = r.axe === null ? "" : `Axe ${r.axe}${axisName ? ` — ${axisName}` : ""}`;
   const scholar = `https://scholar.google.com/scholar?q=${encodeURIComponent(r.titre)}`;
@@ -133,16 +145,19 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
           <button className="lien-texte" onClick={() => void copy("bibtex")} title="L'entrée BibTeX (même clé que l'export de la bibliothèque)">
             {copied === "bibtex" ? "Copié ✓" : "BibTeX"}
           </button>
-          {r.fichierPdf ? (
-            folderSupported() ? (
-              <button className="lien-texte" onClick={() => void openPdf()}>
-                Ouvrir le PDF
-              </button>
-            ) : (
-              <span className="discret" title={r.fichierPdf}>
-                PDF : sur le PC
-              </span>
-            )
+          {r.fichierPdf && folderSupported() ? (
+            <button className="lien-texte" onClick={() => void openPdf()}>
+              Ouvrir le PDF
+            </button>
+          ) : null}
+          {kd?.ok ? (
+            <a href={r.lienKdrive.trim()} target="_blank" rel="noreferrer noopener" title="Le PDF dans kDrive (connexion kDrive demandée)">
+              PDF (kDrive)
+            </a>
+          ) : r.fichierPdf && !folderSupported() ? (
+            <span className="discret" title={`${r.fichierPdf} — colle son lien kDrive plus bas pour l'ouvrir ici`}>
+              PDF : sur le PC
+            </span>
           ) : null}
         </p>
         {pdfMessage ? <p className="erreur petit">{pdfMessage}</p> : null}
@@ -254,6 +269,15 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
       <section className={`carte${toPhotos ? " surbrillance" : ""}`} ref={photosRef}>
         <h2>Pages annotées</h2>
         <Photos id={id} />
+      </section>
+
+      <section className="carte">
+        <h2>PDF sur kDrive</h2>
+        <p className="petit discret">
+          Pour ouvrir le PDF depuis le téléphone : dans kDrive (site web), ouvre le fichier et copie l'adresse de la page — c'est le lien privé. Évite « Partager » → lien public.
+        </p>
+        <LinkField value={r.lienKdrive} onSave={(v) => void save({ lienKdrive: v })} />
+        {kd ? <p className={`petit ${kd.ok && !kd.publicShare ? "discret" : "erreur"}`}>{kd.message}</p> : null}
       </section>
 
       <section className="carte">

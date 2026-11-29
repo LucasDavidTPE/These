@@ -284,3 +284,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Recherche : sous le champ, les genres trouvés avec leur nombre (Journal, Référence,
       Planning…) ; en choisir un ne garde que ses résultats.
 
+## PDF sur kDrive
+- [ ] Dans kDrive (site web, connecté), ouvrir le PDF d'une référence et copier l'adresse de la page.
+      Dans le Carnet, la référence → « PDF sur kDrive » → coller, sortir du champ.
+- [ ] Sur le téléphone : « PDF (kDrive) » en haut de la fiche ouvre kDrive sur ce PDF (connexion
+      kDrive demandée la première fois). Sur le PC, « Ouvrir le PDF » ouvre toujours le fichier local.
+- [ ] Coller un lien de partage public (« Partager » dans kDrive) : le Carnet prévient en rouge.
+

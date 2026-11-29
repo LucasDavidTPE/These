@@ -176,3 +176,19 @@ describe("library: photos and paragraphs", () => {
     expect(draft).toContain("https://doi.org/10.1/x");
   });
 });
+
+describe("kDrive link of a PDF", () => {
+  it("tells a private link from a public share, refuses other addresses", async () => {
+    const { kdriveLink, parseReference, patchReference } = await import("./library");
+    expect(kdriveLink("")).toBeNull();
+    expect(kdriveLink("https://kdrive.infomaniak.com/app/drive/123456/files/789/preview/pdf/1011")).toMatchObject({ ok: true, publicShare: false });
+    expect(kdriveLink("https://kdrive.infomaniak.com/app/share/123456/abcd-ef01")).toMatchObject({ ok: true, publicShare: true });
+    expect(kdriveLink("http://kdrive.infomaniak.com/app/drive/1")?.ok).toBe(false);
+    expect(kdriveLink("https://evil.example.com/infomaniak.com")?.ok).toBe(false);
+    expect(kdriveLink("pas un lien")?.ok).toBe(false);
+    // Kept in the reference file, other fields untouched.
+    const text = patchReference("BIB-001", JSON.stringify({ id: "BIB-001", cle: "A2020", titre: "T", inconnu: 1 }), { lienKdrive: "https://kdrive.infomaniak.com/app/drive/1/files/2" });
+    expect(JSON.parse(text)).toMatchObject({ inconnu: 1, lienKdrive: "https://kdrive.infomaniak.com/app/drive/1/files/2" });
+    expect(parseReference("BIB-001", text).lienKdrive).toBe("https://kdrive.infomaniak.com/app/drive/1/files/2");
+  });
+});

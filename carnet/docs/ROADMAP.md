@@ -161,6 +161,9 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] PDF sur kDrive (0.39.0) : lien kDrive privé par référence, ouvert partout (téléphone compris) ;
+      lien de partage public signalé. L'API kDrive n'accepte pas d'appels depuis le site (vérifié le
+      29/11, même avec une application OAuth déclarée) : pas d'ouverture directe ni de liste des fichiers
 - [x] Recherche par genre (0.38.0) : filtre des résultats par genre, avec leur nombre
 - [x] Tâches récurrentes (0.37.0) : `journal/recurrentes.json`, ajoutées à la note d'un jour quand
       elle commence, les jours choisis

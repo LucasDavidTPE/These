@@ -59,6 +59,8 @@ export interface Reference {
   commentObtenir: string;
   /** Related references, as citations « De Beer & Fisher (2013) ; … ». */
   voirAussi: string;
+  /** Link to the PDF on kDrive (opens it on the phone, where the PC's folder is out of reach). */
+  lienKdrive: string;
 }
 
 export interface LibraryParameters {
@@ -122,6 +124,7 @@ export function parseReference(id: string, text: string): Reference {
     contribution: txt(r.contribution),
     commentObtenir: txt(r.commentObtenir),
     voirAussi: txt(r.voirAussi),
+    lienKdrive: txt(r.lienKdrive),
   };
 }
 
@@ -465,4 +468,27 @@ export function seeAlso(text: string, refs: readonly Reference[]): { label: stri
     .map((s) => s.trim())
     .filter(Boolean)
     .map((label) => ({ label, ref: byCitation.get(key(label)) ?? null }));
+}
+
+/**
+ * A kDrive link pasted on a reference: null when empty; otherwise whether it can be used, and
+ * whether it is a public share link (readable by anyone who has it: to avoid for unpublished
+ * documents) or a private link (opens after logging in to kDrive).
+ */
+export function kdriveLink(text: string): { ok: boolean; publicShare: boolean; message: string } | null {
+  const t = text.trim();
+  if (!t) return null;
+  let u: URL;
+  try {
+    u = new URL(t);
+  } catch {
+    return { ok: false, publicShare: false, message: "Ce n'est pas une adresse : copie le lien depuis kDrive." };
+  }
+  if (u.protocol !== "https:" || !/(^|\.)infomaniak\.com$/.test(u.hostname)) return { ok: false, publicShare: false, message: "Ce lien ne vient pas de kDrive (adresse en …infomaniak.com attendue)." };
+  const publicShare = /\/share\//.test(u.pathname) || /^kshare\./.test(u.hostname);
+  return {
+    ok: true,
+    publicShare,
+    message: publicShare ? "Lien de partage public : toute personne qui l'a peut lire le PDF. Préfère le lien privé (adresse du fichier ouvert dans kDrive)." : "Lien privé : il s'ouvre une fois connecté à kDrive.",
+  };
 }

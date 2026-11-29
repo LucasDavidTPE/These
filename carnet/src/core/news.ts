@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.39.0", title: "Les PDF sur kDrive, depuis le téléphone", detail: "Sur une référence, colle le lien kDrive de son PDF : « PDF (kDrive) » l'ouvre partout, téléphone compris. Le Carnet signale un lien de partage public.", href: "#/lectures" },
   { version: "0.38.0", title: "Recherche par genre", detail: "Sous la recherche : Journal, Référence, Planning, Figure… avec leur nombre ; un clic ne garde que ce genre.", href: "#/recherche" },
   { version: "0.37.0", title: "Tâches récurrentes", detail: "Réglages → Tâches récurrentes : ce qui revient certains jours (« sauvegarder les exports », le vendredi) s'ajoute tout seul à la note du jour.", href: "#/reglages" },
   { version: "0.36.0", title: "Figures : d'une à l'autre, et en SVG", detail: "Une figure ouverte : flèches ← → pour passer aux autres de la campagne, « Télécharger (SVG) » pour l'insérer dans Word ou une présentation.", href: "#/campagnes" },
