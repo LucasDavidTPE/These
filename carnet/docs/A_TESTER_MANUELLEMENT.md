@@ -237,3 +237,9 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Le refaire plus tard : seuls les nouveaux fichiers sont ajoutés ; ceux qui ont changé depuis ne
       sont remplacés que si la case est cochée.
 
+## Partager vers le Carnet (Android) et raccourcis de l'icône
+- [ ] Appli installée sur Android : dans le navigateur, un article → « Partager » → Carnet : la
+      capture s'ouvre avec le titre et le lien ; « Enregistrer » la range dans la Boîte.
+- [ ] Appui long sur l'icône du Carnet : « Capturer » ouvre directement la capture ; « Aujourd'hui »,
+      « Lectures », « Semaine ». (iPhone : pas de partage vers une appli web, raccourcis absents.)
+

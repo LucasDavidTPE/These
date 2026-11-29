@@ -164,3 +164,15 @@ describe("outlook link", () => {
     expect([all.searchParams.get("startdt"), all.searchParams.get("enddt"), all.searchParams.get("allday")]).toEqual(["2026-12-01", "2026-12-04", "true"]);
   });
 });
+
+describe("shared with the Carnet", async () => {
+  const { sharedCapture } = await import("./inbox");
+  const q = (s: string) => new URLSearchParams(s);
+  it("puts together what another app shared", () => {
+    expect(sharedCapture(q("titre=Fatigue%20des%20enrob%C3%A9s&lien=https%3A%2F%2Fdoi.org%2F10.1%2Fx"))).toBe("Fatigue des enrobés\nhttps://doi.org/10.1/x");
+    expect(sharedCapture(q("texte=Regarde%20https%3A%2F%2Fex.org%2Fa"))).toBe("Regarde https://ex.org/a");
+    expect(sharedCapture(q("titre=A&texte=A"))).toBe("A");
+    expect(sharedCapture(q("capturer=1"))).toBe("");
+    expect(sharedCapture(q("demo"))).toBeNull();
+  });
+});

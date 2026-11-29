@@ -28,3 +28,18 @@ export function captureTitle(content: string, max = 80): string {
   const line = content.split(/\r?\n/).map((l) => l.replace(/^#+\s*|^[-*]\s+(\[[ xX]\]\s+)?/, "").trim()).find(Boolean) ?? "";
   return line.length > max ? `${line.slice(0, max - 1)}…` : line || "(vide)";
 }
+
+/**
+ * What another app shared with the Carnet (Android: « Partager » → Carnet), or the « Capturer »
+ * shortcut of the icon: the text to put in the capture, or null. `titre`, `texte`, `lien` come
+ * from the manifest's share target; `capturer` from the shortcut.
+ */
+export function sharedCapture(params: { get(name: string): string | null }): string | null {
+  const t = (k: string) => (params.get(k) ?? "").trim();
+  const title = t("titre");
+  const text = t("texte");
+  const link = t("lien") || (/^https?:\/\/\S+$/.test(text) ? "" : (/https?:\/\/\S+/.exec(text)?.[0] ?? ""));
+  if (!title && !text && !link) return params.get("capturer") !== null ? "" : null;
+  const parts = [title, text.includes(link) ? "" : link, text].filter(Boolean);
+  return [...new Set(parts)].join("\n");
+}

@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.27.0", title: "Partager vers le Carnet", detail: "Sur Android, « Partager » depuis le navigateur ou une autre appli → Carnet : la capture s'ouvre avec le titre et le lien. Appui long sur l'icône : Capturer, Aujourd'hui, Lectures, Semaine." },
   { version: "0.26.1", title: "L'analyse croisée du classeur", detail: "Le texte d'analyse croisée de l'ancien classeur s'affiche dans l'État de l'art, une fois le classeur importé.", href: "#/etat-de-l-art" },
   { version: "0.26.0", title: "Le classeur Excel de bibliographie", detail: "Réglages → Reprendre les données : le classeur se lit directement (références, demandes, pistes, paramètres), sans écraser ce qui a changé depuis.", href: "#/reglages" },
   { version: "0.25.0", title: "Quoi de neuf", detail: "Après chaque mise à jour, ce qui a changé s'affiche ici, une fois ; tout l'historique est dans Réglages → Nouveautés.", href: "#/reglages" },

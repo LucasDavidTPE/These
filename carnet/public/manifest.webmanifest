@@ -1,7 +1,7 @@
 {
   "name": "Carnet de thèse",
   "short_name": "Carnet",
-  "description": "La journée, la semaine, les captures : partout, sur le PC comme sur le téléphone.",
+  "description": "Le carnet de thèse au jour le jour : PC, téléphone, hors connexion.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
@@ -9,13 +9,54 @@
   "background_color": "#f6f5f1",
   "theme_color": "#2f5f8a",
   "icons": [
-    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icone-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ],
   "shortcuts": [
-    { "name": "Capturer", "url": "./#/boite" },
-    { "name": "Semaine", "url": "./#/semaine" }
-  ]
+    {
+      "name": "Capturer",
+      "short_name": "Capturer",
+      "url": "./?capturer=1#/"
+    },
+    {
+      "name": "Aujourd'hui",
+      "url": "./#/"
+    },
+    {
+      "name": "Lectures",
+      "url": "./#/lectures"
+    },
+    {
+      "name": "Semaine",
+      "url": "./#/semaine"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "titre",
+      "text": "texte",
+      "url": "lien"
+    }
+  }
 }

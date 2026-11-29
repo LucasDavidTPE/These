@@ -4,9 +4,9 @@ import { useApp } from "../context";
 import { Dialog } from "./Dialog";
 
 /** Note something in a few seconds; it lands in the « Boîte » to be sorted later. */
-export function CaptureDialog({ onClose }: { onClose: () => void }) {
+export function CaptureDialog({ onClose, initial = "" }: { onClose: () => void; initial?: string }) {
   const { ws } = useApp();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initial);
   const save = async () => {
     if (!text.trim()) return;
     await ws.write(capturePath(new Date(), (p) => ws.exists(p)), text.trim() + "\n");

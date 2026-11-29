@@ -78,6 +78,12 @@ try {
       await page.waitForTimeout(200);
       if (!(await page.isVisible("text=Capture du test"))) fail("capture");
 
+      // Shared from another app (Android « Partager »): the capture opens pre-filled.
+      await page.goto(BASE + "&titre=Partage%20du%20test&lien=https%3A%2F%2Fdoi.org%2F10.1%2Fx#/");
+      await page.waitForSelector('textarea[aria-label="Texte de la capture"]');
+      if ((await page.inputValue('textarea[aria-label="Texte de la capture"]')) !== "Partage du test\nhttps://doi.org/10.1/x") fail("partage : capture pré-remplie");
+      await page.click(".feuille >> text=Enregistrer");
+
       await page.goto(BASE + "#/semaine");
       await page.waitForTimeout(200);
       await page.click("text=+ Ajouter");

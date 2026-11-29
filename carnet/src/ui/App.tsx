@@ -44,7 +44,8 @@ function NavLink({ href, icon, label, active, count }: { href: string; icon: str
   );
 }
 
-export function App({ capturing, setCapturing }: { capturing: boolean; setCapturing: (v: boolean) => void }) {
+export function App({ capturing, setCapturing, sharedText = "" }: { capturing: boolean; setCapturing: (v: boolean) => void; sharedText?: string }) {
+  const [initialCapture, setInitialCapture] = useState(sharedText);
   const ws = useWs();
   const route = useRoute();
   const inbox = captures(ws).length;
@@ -243,7 +244,15 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
         <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "frise", "tableau", "rapport", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
       </nav>
 
-      {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
+      {capturing ? (
+        <CaptureDialog
+          initial={initialCapture}
+          onClose={() => {
+            setCapturing(false);
+            setInitialCapture("");
+          }}
+        />
+      ) : null}
       {palette ? <CommandPalette onClose={() => setPalette(false)} /> : null}
     </div>
   );

@@ -1,6 +1,7 @@
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { dayOf } from "./core/dates";
+import { sharedCapture } from "./core/inbox";
 import { GitHubRemote } from "./core/store/github";
 import { MemoryLocalStore } from "./core/store/local";
 import { Workspace } from "./core/store/workspace";
@@ -23,9 +24,10 @@ async function attachRemote(ws: Workspace, s: Settings): Promise<void> {
   void ws.sync();
 }
 
-function Root({ ws, initial, demo }: { ws: Workspace; initial: Settings; demo: boolean }) {
+function Root({ ws, initial, demo, shared }: { ws: Workspace; initial: Settings; demo: boolean; shared: string | null }) {
   const [settings, setSettings] = useState(initial);
-  const [capturing, setCapturing] = useState(false);
+  // Opened by « Partager » from another app, or by the « Capturer » shortcut: the capture first.
+  const [capturing, setCapturing] = useState(shared !== null);
 
   const updateSettings = useCallback(
     async (next: Settings) => {
@@ -56,13 +58,21 @@ function Root({ ws, initial, demo }: { ws: Workspace; initial: Settings; demo: b
   const value = useMemo<AppContextValue>(() => ({ ws, settings, updateSettings, demo, capture: () => setCapturing(true) }), [ws, settings, updateSettings, demo]);
   return (
     <AppContext.Provider value={value}>
-      <App capturing={capturing} setCapturing={setCapturing} />
+      <App capturing={capturing} setCapturing={setCapturing} sharedText={shared ?? ""} />
     </AppContext.Provider>
   );
 }
 
 async function start() {
   const demo = new URLSearchParams(window.location.search).has("demo");
+  const shared = sharedCapture(new URLSearchParams(window.location.search));
+  if (shared !== null) {
+    // Remove what was shared from the address (a reload must not capture it twice); keep the rest (?demo).
+    const q = new URLSearchParams(window.location.search);
+    for (const k of ["titre", "texte", "lien", "capturer"]) q.delete(k);
+    const rest = q.toString().replace(/=(?=&|$)/g, "");
+    window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash || "#/"}`);
+  }
   const large = new URLSearchParams(window.location.search).get("demo") === "grand";
   const settings = loadSettings();
   applyTheme(settings.theme);
@@ -87,7 +97,7 @@ async function start() {
 
   createRoot(document.getElementById("racine")!).render(
     <StrictMode>
-      <Root ws={ws} initial={settings} demo={demo} />
+      <Root ws={ws} initial={settings} demo={demo} shared={shared} />
     </StrictMode>,
   );
 }
