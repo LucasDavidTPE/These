@@ -378,3 +378,8 @@ export function themeDraft(theme: string, paragraphs: readonly Paragraph[], refs
   const biblio = citedReferences(used, refs).map((r) => `- ${r.auteurs || "?"} (${r.annee ?? "s.d."}). ${r.titre}.${r.support ? ` *${r.support}*.` : ""}${r.doi ? ` https://doi.org/${r.doi}` : ""}`);
   return [`## ${theme}`, "", ...body.flatMap((t) => [t, ""]), ...(biblio.length ? ["### Références", "", ...biblio, ""] : [])].join("\n");
 }
+
+/** The full bibliographic line of a reference (as in the drafts' list of references). */
+export function bibliographyLine(r: Pick<Reference, "auteurs" | "annee" | "titre" | "support" | "doi" | "url">): string {
+  return `${r.auteurs || "?"} (${r.annee ?? "s.d."}). ${r.titre}.${r.support ? ` ${r.support}.` : ""}${r.doi ? ` https://doi.org/${r.doi}` : r.url ? ` ${r.url}` : ""}`;
+}

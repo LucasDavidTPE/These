@@ -245,3 +245,9 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 - [ ] Boîte : une capture qui contient un lien ou un DOI → « → Référence » : nouvelle référence
       pré-remplie (titre, lien, DOI) ; la capture quitte la Boîte une fois la référence créée.
 
+## Copier une référence, écrire une demande
+- [ ] Une référence → « Copier la référence » : la ligne complète (auteurs, année, titre, revue,
+      DOI) dans le presse-papiers ; « BibTeX » : l'entrée BibTeX (même clé que l'export).
+- [ ] Demandes → « Écrire le mail » sur une demande à envoyer : la messagerie s'ouvre avec l'objet
+      et un brouillon (document, qui le cite, pourquoi) à adresser et adapter.
+

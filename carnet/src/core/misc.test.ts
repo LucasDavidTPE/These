@@ -186,3 +186,22 @@ describe("capture to reference", async () => {
     expect(referenceFromCapture("Une idée sans lien")).toBeNull();
   });
 });
+
+describe("writing comforts", async () => {
+  const { requestMail } = await import("./requests");
+  const { bibliographyLine } = await import("./library");
+  it("drafts the request email", () => {
+    const link = requestMail({ document: "Rapport LCPC 1998", references: "Dupont (2020)", pourquoi: "Le chapitre 1", interlocuteur: "Bibliothèque" }, "Lucas");
+    expect(link.startsWith("mailto:?subject=Demande%20de%20document%20%3A%20Rapport%20LCPC%201998&body=")).toBe(true);
+    const body = decodeURIComponent(link.split("&body=")[1]!);
+    expect(body).toContain("le document suivant : Rapport LCPC 1998 (cité par Dupont (2020)).");
+    expect(body).toContain("Il me serait utile pour le chapitre 1.");
+    expect(body.endsWith("Avec mes remerciements,\nLucas")).toBe(true);
+    expect(body).not.toMatch(/\n\n\n/);
+  });
+
+  it("writes the bibliographic line", () => {
+    expect(bibliographyLine({ auteurs: "Olard, F.; Di Benedetto, H.", annee: 2003, titre: "General 2S2P1D model", support: "Road Materials and Pavement Design", doi: "10.1/x", url: "" })).toBe("Olard, F.; Di Benedetto, H. (2003). General 2S2P1D model. Road Materials and Pavement Design. https://doi.org/10.1/x");
+    expect(bibliographyLine({ auteurs: "", annee: null, titre: "Note", support: "", doi: "", url: "https://ex.org" })).toBe("? (s.d.). Note. https://ex.org");
+  });
+});

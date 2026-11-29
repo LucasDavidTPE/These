@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
-import { FICHE_FIELDS, PRIORITIES, STATUSES, citation, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
+import { FICHE_FIELDS, PRIORITIES, STATUSES, bibliographyLine, citation, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
@@ -40,6 +40,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const [planning_, setPlanning] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [history, setHistory] = useState(false);
+  const [copied, setCopied] = useState<"ligne" | "bibtex" | null>(null);
   const endPrint = useCallback(() => setPrinting(false), []);
   const photosRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -65,6 +66,22 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
   const hours = params.tempsHeures[r.priorite] ?? 1;
   const scholar = `https://scholar.google.com/scholar?q=${encodeURIComponent(r.titre)}`;
+
+  const copy = async (what: "ligne" | "bibtex") => {
+    let text = bibliographyLine(r);
+    if (what === "bibtex") {
+      const { versBibtex } = await import("../../core/biblio/exports");
+      const { readExportable } = await import("../../core/biblio/model");
+      text = versBibtex([readExportable(ws.read(referencePath(id)) ?? "{}")]);
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+      setTimeout(() => setCopied(null), 2000);
+    } catch {
+      window.prompt("Copier :", text);
+    }
+  };
 
   const openPdf = async () => {
     setPdfMessage(null);
@@ -107,6 +124,12 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
           </button>
           <button className="lien-texte" onClick={() => setHistory(true)} title="Les versions envoyées de cette référence, à relire ou remettre">
             Versions
+          </button>
+          <button className="lien-texte" onClick={() => void copy("ligne")} title="La référence complète (auteurs, année, titre, revue, DOI), pour un mail ou un brouillon">
+            {copied === "ligne" ? "Copiée ✓" : "Copier la référence"}
+          </button>
+          <button className="lien-texte" onClick={() => void copy("bibtex")} title="L'entrée BibTeX (même clé que l'export de la bibliothèque)">
+            {copied === "bibtex" ? "Copié ✓" : "BibTeX"}
           </button>
           {r.fichierPdf ? (
             folderSupported() ? (

@@ -99,3 +99,23 @@ export function requestAlert(d: DocRequest, p: LibraryParameters, today: string)
 
 /** Requests needing an action today: send now or follow up. */
 export const isUrgent = (alert: string) => alert === "ENVOYER MAINTENANT" || alert === "RELANCER";
+
+/** A draft email asking for the document (mailto link): subject and body in French, to adapt. */
+export function requestMail(d: Pick<DocRequest, "document" | "references" | "pourquoi" | "interlocuteur">, signature = ""): string {
+  const subject = `Demande de document : ${d.document}`;
+  const body = [
+    "Bonjour,",
+    "",
+    `Doctorant en génie civil (chaussées aéronautiques), je cherche à consulter le document suivant : ${d.document}${d.references ? ` (cité par ${d.references})` : ""}.`,
+    d.pourquoi ? `Il me serait utile pour ${d.pourquoi.replace(/^./, (c) => c.toLowerCase())}.` : "",
+    "",
+    "Serait-il possible de m'en transmettre une copie, ou de m'indiquer comment me le procurer ?",
+    "",
+    "Avec mes remerciements,",
+    signature,
+  ]
+    .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
+    .join("\n")
+    .trimEnd();
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

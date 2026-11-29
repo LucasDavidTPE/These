@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { monthLabel } from "../../core/library";
-import { REQUEST_STATUSES, deadline, followUp, isUrgent, nextRequestId, patchRequest, requestAlert, requestPath, type DocRequest } from "../../core/requests";
+import { REQUEST_STATUSES, deadline, followUp, isUrgent, nextRequestId, patchRequest, requestAlert, requestMail, requestPath, type DocRequest } from "../../core/requests";
 import { dayOf } from "../../core/dates";
 import { library, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
@@ -124,9 +124,14 @@ export function RequestsPage() {
               {[d.interlocuteur && `à ${d.interlocuteur}`, d.references, d.dateEnvoi ? `envoyée le ${fr(d.dateEnvoi)} · relance le ${fr(relance)}` : limit ? `à envoyer avant le ${fr(limit)}` : ""].filter(Boolean).join(" · ")}
             </span>
             {d.statut === "À envoyer" ? (
-              <button className="bouton petit" onClick={() => void set(d, { statut: "Envoyée", dateEnvoi: dayOf(new Date()) })}>
-                Envoyée aujourd'hui
-              </button>
+              <span className="actions gauche">
+                <a className="bouton petit" href={requestMail(d)} title="Un brouillon de mail de demande, à adresser et adapter">
+                  Écrire le mail
+                </a>
+                <button className="bouton petit" onClick={() => void set(d, { statut: "Envoyée", dateEnvoi: dayOf(new Date()) })}>
+                  Envoyée aujourd'hui
+                </button>
+              </span>
             ) : null}
           </li>
         ))}
