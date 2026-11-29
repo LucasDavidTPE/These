@@ -5,6 +5,7 @@ import { manuscripts, parseState, statePath, totals } from "../../core/manuscrip
 import { deadlines } from "../../core/planning";
 import { library, planning, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
+import { ActivityCalendar } from "../components/ActivityCalendar";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
 const pct = (x: number) => `${Math.round(100 * x)} %`;
@@ -68,6 +69,11 @@ export function DashboardPage() {
         <Tile value={`${fr(rd.hoursLeftThisMonth + rd.hoursLate)} h`} label={`de lecture à faire ce mois-ci (capacité ${rd.capacity} h)`} tone={rd.overloaded ? "attention" : undefined} />
         <Tile value={String(camps.filter((c) => c.statut === "en cours").length)} label="campagnes d'essais en cours" href="#/campagnes" />
       </div>
+
+      <section className="carte">
+        <h2>Une année de travail</h2>
+        <ActivityCalendar />
+      </section>
 
       {docs.length ? (
         <section className="carte">

@@ -168,3 +168,9 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       (« frise », « olard », « tsrst », « réglages »), flèches, Entrée. Une date (« 12/03 ») mène au
       jour ou à sa semaine. Échap ferme.
 
+## Une année de travail (tableau de bord)
+- [ ] Tableau de bord → « Une année de travail » : un carré par jour, plus foncé quand plus de choses
+      ont été faites (tâches cochées, notes, lectures finies, paragraphes, notes d'essai, figures,
+      versions) ; survoler un carré dit quoi, cliquer ouvre le jour. Série de jours ouvrés d'affilée
+      (les week-ends sans rien ne la cassent pas). Sur le téléphone, on voit d'abord les semaines récentes.
+

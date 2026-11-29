@@ -19,6 +19,18 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     content: [`# ${dayTitle(day)}`, "", "## À faire", ...todo, "", "## Notes", "", notes, ""].join("\n"),
   });
 
+  // Seven months of past working days (generic), for the activity calendar of the dashboard.
+  const chores = ["Lire un article", "Avancer la rédaction", "Dépouiller un essai", "Mettre à jour le planning", "Préparer une figure", "Répondre aux mails", "Relire une section", "Calibrer le capteur"];
+  const history = Array.from({ length: 210 }, (_, k) => d(-(k + 3)))
+    .filter((day, k) => {
+      const wd = new Date(`${day}T12:00:00Z`).getUTCDay();
+      return day < shiftDay(monday, -7) && wd !== 0 && wd !== 6 && (k * 7919) % 10 > 1;
+    })
+    .map((day, k) => {
+      const n = 1 + ((k * 2654435761) >>> 0) % 5;
+      return note(day, Array.from({ length: n }, (_, i) => `- [x] ${chores[(k + i * 3) % chores.length]} (${day.slice(8)}/${day.slice(5, 7)})`), "");
+    });
+
   const items: PlanningItem[] = [
     emptyItem("PH-0001", w(0), { titre: "Campagne d'essais — série A", categorie: "essais", fin: w(11), avancement: 40, notes: "Éprouvettes E5 à E10, enceinte climatique du laboratoire." }),
     emptyItem("PH-0002", w(2), { titre: "Point avec le directeur", categorie: "reunion", heureDebut: "10:00", heureFin: "11:00", notes: "Apporter les courbes des essais 3 et 4." }),
@@ -126,6 +138,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
       path: `bibliotheque/paragraphes/BIB-001-${d(-2)}-170000.md`,
       content: paragraphContent({ reference: "BIB-001", theme: "Modélisation", date: d(-2), text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]" }),
     },
+    ...history,
     note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3."),
     note(d(-1), ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"], "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : la thèse citée par Dubois et al."),
     { path: `boite/${d(0)}-081200.md`, content: "Vérifier l'étalonnage du capteur de température de l'enceinte" },
