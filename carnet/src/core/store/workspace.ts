@@ -11,7 +11,7 @@
  */
 import { cleanPath, encodingFor, gitBlobSha, type Encoding, type FileRecord } from "./files";
 import type { LocalStore } from "./local";
-import { AuthError, OfflineError, RemoteMovedError, type Change, type Remote } from "./remote";
+import { AuthError, OfflineError, RemoteMovedError, hasHistory, type Change, type Remote, type RemoteHistory } from "./remote";
 
 export const CONFLICTS_DIR = ".conflits";
 
@@ -201,6 +201,11 @@ export class Workspace {
     if (content === null) throw new Error(`Impossible de déplacer ${from} : fichier pas encore téléchargé.`);
     await this.write(to, content, r.encoding);
     await this.remove(from);
+  }
+
+  /** The remote's history (versions of a file, deleted files), when there is a remote that keeps one. */
+  history(): RemoteHistory | null {
+    return hasHistory(this.remote) ? this.remote : null;
   }
 
   subscribe(listener: () => void): () => void {

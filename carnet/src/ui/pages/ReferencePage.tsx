@@ -5,6 +5,7 @@ import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
 import { useToday, useWs } from "../context";
+import { FileHistory } from "../components/FileHistory";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
 import { Markdown } from "../components/Markdown";
@@ -38,6 +39,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const [pdfMessage, setPdfMessage] = useState<string | null>(null);
   const [planning_, setPlanning] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [history, setHistory] = useState(false);
   const endPrint = useCallback(() => setPrinting(false), []);
   const photosRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -102,6 +104,9 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
           </a>
           <button className="lien-texte" onClick={() => setPrinting(true)} title="Une page à agrafer sur l'article imprimé, avec un code QR pour photographier ensuite les pages annotées">
             Imprimer la fiche
+          </button>
+          <button className="lien-texte" onClick={() => setHistory(true)} title="Les versions envoyées de cette référence, à relire ou remettre">
+            Versions
           </button>
           {r.fichierPdf ? (
             folderSupported() ? (
@@ -230,6 +235,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
         />
       ) : null}
       {editing ? <ParagraphEditor reference={id} paragraph={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
+      {history ? <FileHistory path={referencePath(id)} title={citation(r) || r.cle || id} onClose={() => setHistory(false)} /> : null}
       {printing ? <Suspense fallback={null}><PrintSheets sheets={[readingSheet(r, params, today, window.location.href)]} onDone={endPrint} /></Suspense> : null}
     </div>
   );

@@ -183,3 +183,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       dans l'ancienne appli.
 - [ ] Bilan de la semaine : les essais lancés dans la semaine apparaissent sous « Essais ».
 
+## Historique (dépôt relié)
+- [ ] Une note du jour → « Versions » : les envois de cette note (date, appareil) ; en ouvrir une,
+      « Remettre cette version » (la version actuelle reste dans l'historique). Pareil sur une
+      référence (« Versions » à côté de « Imprimer la fiche »).
+- [ ] À régler (ou Réglages → Sauvegarde → « fichiers supprimés récemment ») → « Chercher dans les 30
+      derniers envois » : ce qui a été supprimé (capture, note, référence…) ; « Remettre ».
+

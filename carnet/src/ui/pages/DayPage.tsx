@@ -8,6 +8,7 @@ import { isUrgent, requestAlert } from "../../core/requests";
 import { captures, categoryOf, library, noteFor, planning, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { GettingStarted } from "../components/GettingStarted";
+import { FileHistory } from "../components/FileHistory";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
 import { Markdown } from "../components/Markdown";
@@ -33,6 +34,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
   const [open, setOpen] = useState<PlanningItem | "new" | null>(null);
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
   const [editingAll, setEditingAll] = useState<string | null>(null);
+  const [history, setHistory] = useState(false);
 
   const save = (md: string) => ws.write(journalPath(day), md);
 
@@ -162,6 +164,9 @@ export function DayPage({ day: wanted }: { day?: string }) {
               </button>{" "}
               <button className="bouton petit discret" onClick={() => setEditingAll(note.content)} title="Modifier toute la note en Markdown">
                 Toute la note
+              </button>{" "}
+              <button className="bouton petit discret" onClick={() => setHistory(true)} title="Les versions envoyées de cette note, à relire ou remettre">
+                Versions
               </button>
             </span>
           ) : null}
@@ -211,6 +216,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
       </div>
 
       {open ? <ItemDialog item={open === "new" ? undefined : open} day={day} onClose={() => setOpen(null)} /> : null}
+      {history ? <FileHistory path={journalPath(day)} title={dayTitle(day)} onClose={() => setHistory(false)} /> : null}
     </div>
   );
 }

@@ -25,7 +25,7 @@ export const PAGES: readonly SearchEntry[] = [
   page("Boîte", "#/boite", "captures idées"),
   page("Recherche", "#/recherche"),
   page("Réglages", "#/reglages", "dépôt github thème outlook dossiers sauvegarde"),
-  page("À régler", "#/a-regler", "problèmes conflits"),
+  page("À régler", "#/a-regler", "problèmes conflits supprimés corbeille remettre restaurer historique"),
 ];
 
 /** « 12/03 », « 12/03/27 », « 12/03/2027 » → YYYY-MM-DD (this year by default), or null. */

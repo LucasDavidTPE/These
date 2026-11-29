@@ -375,6 +375,10 @@ export function SettingsPage() {
       <section className="carte">
         <h2>Sauvegarde</h2>
         <Backup />
+        <p className="petit discret">
+          Chaque envoi est gardé dans l'historique du dépôt : « Versions » sur une note ou une référence pour revenir en arrière, et les{" "}
+          <a href="#/a-regler">fichiers supprimés récemment</a> pour les remettre.
+        </p>
       </section>
 
       <section className="carte">

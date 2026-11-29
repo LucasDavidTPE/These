@@ -2319,3 +2319,21 @@ body.imprimer {
 .formulaire > .champ {
   flex: none;
 }
+
+/* ---- File history ---- */
+.version-texte {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 55vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+}
+
+.versions-liste .liste-ligne {
+  width: 100%;
+  text-align: left;
+}

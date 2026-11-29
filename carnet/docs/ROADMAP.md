@@ -107,6 +107,9 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
       erreur ; cocher, capturer, planifier, lire, garder le bilan) ; vues gardées en mémoire tant
       que rien ne change (une page qui se redessine ne relit plus les fichiers)
 - [x] Pistes (0.11.0)
+- [x] Historique (0.19.0) : versions précédentes d'une note ou d'une référence, fichiers supprimés
+      récemment, à remettre (lu dans l'historique GitHub, à la demande) ; testé dans un navigateur
+      contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Essais au labo (0.18.0) : ajouter un essai, « Démarré » / « Terminé », validité et motif,
       fiche de l'éprouvette, depuis le téléphone (format essai.json de l'ancienne appli, champs
       inconnus gardés) ; les essais de la semaine dans le bilan

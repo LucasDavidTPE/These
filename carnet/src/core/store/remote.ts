@@ -59,3 +59,35 @@ export class RemoteError extends Error {
     this.name = "RemoteError";
   }
 }
+
+/** A version of a file: the commit that wrote (or deleted) it. */
+export interface FileVersion {
+  commit: string;
+  /** ISO date-time of the commit. */
+  date: string;
+  message: string;
+}
+
+export interface RemovedFile {
+  path: string;
+  /** The commit that deleted it, and the one before (where its last content is). */
+  commit: string;
+  parent: string;
+  date: string;
+  message: string;
+}
+
+/**
+ * Optional: the history kept by the remote (nothing is ever erased without a trace).
+ * Read only, on the user's request.
+ */
+export interface RemoteHistory {
+  /** Commits that changed `path`, newest first. */
+  fileHistory(path: string, limit?: number): Promise<FileVersion[]>;
+  /** Content of `path` at `commit`, or null if it did not exist there. */
+  readAt(path: string, commit: string, encoding: Encoding): Promise<string | null>;
+  /** Files deleted by the last `commits` commits, newest first. */
+  recentRemovals(commits?: number): Promise<RemovedFile[]>;
+}
+
+export const hasHistory = (r: unknown): r is RemoteHistory => typeof r === "object" && r !== null && "fileHistory" in r && "readAt" in r && "recentRemovals" in r;

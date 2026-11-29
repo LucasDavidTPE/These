@@ -1,6 +1,82 @@
 import { useState } from "react";
+import { encodingFor } from "../../core/store/files";
+import type { RemovedFile } from "../../core/store/remote";
+import { describePath, restorable } from "../../core/trash";
 import { conflicts, fileProblems } from "../../core/views";
 import { useWs } from "../context";
+
+const when = (iso: string) => (iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+
+/** Files deleted in the last envois, from the repository's history: put one back. */
+function RecentlyDeleted() {
+  const ws = useWs();
+  const history = ws.history();
+  const [list, setList] = useState<RemovedFile[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const look = async () => {
+    if (!history) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setList(restorable(await history.recentRemovals(30), (p) => ws.exists(p)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async (r: RemovedFile) => {
+    setError(null);
+    try {
+      const content = await history!.readAt(r.path, r.parent, encodingFor(r.path));
+      if (content === null) throw new Error("Version introuvable dans l'historique.");
+      await ws.write(r.path, content, encodingFor(r.path));
+      setList((l) => (l ?? []).filter((x) => x.path !== r.path));
+      setDone(`${describePath(r.path)} remis.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  return (
+    <section className="carte">
+      <h2>Supprimés récemment</h2>
+      <p className="discret">Rien n'est effacé sans trace : ce qui a été supprimé reste dans l'historique du dépôt et peut être remis.</p>
+      {!history ? (
+        <p className="petit discret">Disponible une fois le dépôt relié (Réglages).</p>
+      ) : (
+        <div className="actions gauche">
+          <button className="bouton" onClick={() => void look()} disabled={busy}>
+            {busy ? "Lecture de l'historique…" : list ? "Chercher à nouveau" : "Chercher dans les 30 derniers envois"}
+          </button>
+        </div>
+      )}
+      {error ? <p className="erreur">{error}</p> : null}
+      {done ? <p className="succes">{done}</p> : null}
+      {list && !list.length ? <p className="petit discret">Rien de supprimé dans les 30 derniers envois.</p> : null}
+      {list?.length ? (
+        <ul className="liste">
+          {list.map((r) => (
+            <li key={`${r.commit}:${r.path}`} className="liste-ligne horizontale">
+              <span>
+                <span className="liste-titre">{describePath(r.path)}</span>
+                <span className="discret petit"> — supprimé le {when(r.date)}</span>
+              </span>
+              <span className="espace" />
+              <button className="bouton petit" onClick={() => void restore(r)}>
+                Remettre
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
 
 /** What needs a decision: two versions of the same file, unreadable files. */
 export function ProblemsPage() {
@@ -72,6 +148,8 @@ export function ProblemsPage() {
           </ul>
         </section>
       ) : null}
+
+      <RecentlyDeleted />
     </div>
   );
 }

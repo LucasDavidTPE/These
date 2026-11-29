@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
+import { FakeGitHub } from "./fake-github.mjs";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
@@ -135,6 +136,36 @@ try {
     if (!(await page.waitForSelector("main .page h1", { timeout: 8000 }).catch(() => null))) fail("page chargée à la demande, hors connexion");
     await ctx.close();
   }
+
+  // Connected to a repository (a fake GitHub): sync, earlier versions of a note, deleted files.
+  {
+    const gh = new FakeGitHub();
+    const day = "2026-11-20";
+    const note = (t) => `# vendredi 20 novembre 2026\n\n## À faire\n\n## Notes\n\n${t}\n`;
+    gh.push({ ".carnet.json": "{}\n", [`journal/${day}.md`]: note("Première version de la note.") }, "Carnet : journal (PC)", "2026-11-20T09:00:00Z");
+    gh.push({ [`journal/${day}.md`]: note("Deuxième version, réécrite."), "boite/2026-11-20-100000.md": "Capture à ne pas perdre\n" }, "Carnet : journal, boîte (téléphone)", "2026-11-20T12:00:00Z");
+    gh.push({ "boite/2026-11-20-100000.md": null }, "Carnet : boîte (PC)", "2026-11-20T18:00:00Z");
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block" });
+    await ctx.addInitScript(() => localStorage.setItem("carnet.reglages", JSON.stringify({ owner: "lucas", repo: "donnees", branch: "main", token: "jeton-de-test", device: "PC-TEST" })));
+    await ctx.route("https://api.github.com/**", (r) => gh.handle(r));
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`dépôt relié : ${e}`));
+    page.on("dialog", (d) => void d.accept());
+    await page.goto(`http://localhost:${PORT}/#/jour/${day}`);
+    if (!(await page.waitForSelector("text=Deuxième version, réécrite.", { timeout: 8000 }).catch(() => null))) fail("dépôt relié : la note du dépôt n'arrive pas");
+    await page.click("text=Versions");
+    await page.click(".versions-liste li:nth-child(2) button");
+    if (!(await page.waitForSelector("text=Première version de la note.", { timeout: 5000 }).catch(() => null))) fail("dépôt relié : version précédente");
+    await page.click("text=Remettre cette version");
+    for (let i = 0; i < 50 && !gh.content(`journal/${day}`.concat(".md"))?.includes("Première"); i++) await page.waitForTimeout(200);
+    if (!gh.content(`journal/${day}.md`)?.includes("Première version")) fail("dépôt relié : version remise non envoyée");
+    await page.goto(`http://localhost:${PORT}/#/a-regler`);
+    await page.click("text=Chercher dans les 30 derniers envois");
+    await page.click(".liste >> text=Remettre");
+    for (let i = 0; i < 50 && gh.content("boite/2026-11-20-100000.md") === undefined; i++) await page.waitForTimeout(200);
+    if (gh.content("boite/2026-11-20-100000.md") !== "Capture à ne pas perdre\n") fail("dépôt relié : fichier supprimé non remis");
+    await ctx.close();
+  }
   await browser.close();
 } catch (e) {
   fail(String(e));
@@ -150,4 +181,4 @@ if (failures.length) {
   console.error(`✗ ${failures.length} problème(s) :\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien et le hors connexion, sans erreur`);
+console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion et un dépôt relié (historique), sans erreur`);

@@ -126,3 +126,41 @@ describe("GitHubRemote", () => {
     expect(parseRepo("these-carnet")).toBeNull();
   });
 });
+
+describe("GitHubRemote history", () => {
+  it("versions of a file, newest first", async () => {
+    const api = fakeApi({
+      "GET /commits?sha=main&path=journal%2F2026-11-28.md&per_page=30": () => [
+        200,
+        [
+          { sha: "c3", commit: { message: "Carnet : journal (PC)", author: { date: "2026-11-28T18:00:00Z" } } },
+          { sha: "c1", commit: { message: "Carnet : journal (téléphone)", author: { date: "2026-11-28T08:00:00Z" } } },
+        ],
+      ],
+    });
+    expect(await new GitHubRemote(cfg, api.fetchFn).fileHistory("journal/2026-11-28.md")).toEqual([
+      { commit: "c3", date: "2026-11-28T18:00:00Z", message: "Carnet : journal (PC)" },
+      { commit: "c1", date: "2026-11-28T08:00:00Z", message: "Carnet : journal (téléphone)" },
+    ]);
+  });
+
+  it("content at a version (null where the file did not exist)", async () => {
+    const api = fakeApi({
+      "GET /contents/journal/2026-11-28.md?ref=c1": () => [200, { sha: "b1", content: `${b64("# Note — été\n").slice(0, 8)}\n${b64("# Note — été\n").slice(8)}` }],
+      "GET /contents/bibliotheque/paragraphes/a%20b.md?ref=c0": () => [404, { message: "Not Found" }],
+    });
+    const gh = new GitHubRemote(cfg, api.fetchFn);
+    expect(await gh.readAt("journal/2026-11-28.md", "c1", "utf-8")).toBe("# Note — été\n");
+    expect(await gh.readAt("bibliotheque/paragraphes/a b.md", "c0", "utf-8")).toBeNull();
+  });
+
+  it("files deleted by the recent commits, with the commit before", async () => {
+    const api = fakeApi({
+      "GET /commits?sha=main&per_page=30": () => [200, [{ sha: "c3" }, { sha: "c2" }, { sha: "c1" }]],
+      "GET /commits/c3": () => [200, { sha: "c3", parents: [{ sha: "c2" }], commit: { message: "Carnet : suppression", author: { date: "2026-11-28T18:00:00Z" } }, files: [{ filename: "capture/a.md", status: "removed" }, { filename: "journal/x.md", status: "modified" }] }],
+      "GET /commits/c2": () => [200, { sha: "c2", parents: [{ sha: "c1" }], commit: { message: "m", author: { date: "2026-11-27T18:00:00Z" } }, files: [] }],
+      "GET /commits/c1": () => [200, { sha: "c1", parents: [], commit: { message: "first", author: { date: "2026-11-26T18:00:00Z" } }, files: [{ filename: "z.md", status: "removed" }] }],
+    });
+    expect(await new GitHubRemote(cfg, api.fetchFn).recentRemovals()).toEqual([{ path: "capture/a.md", commit: "c3", parent: "c2", date: "2026-11-28T18:00:00Z", message: "Carnet : suppression" }]);
+  });
+});

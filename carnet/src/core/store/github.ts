@@ -4,7 +4,7 @@
  * head); a sync sends all pending changes in a single commit (Git Data API).
  */
 import { bytesToBase64, utf8Bytes, type Encoding } from "./files";
-import { AuthError, OfflineError, RemoteError, RemoteMovedError, type Change, type Remote, type RemoteSnapshot } from "./remote";
+import { AuthError, OfflineError, RemoteError, RemoteMovedError, type Change, type FileVersion, type Remote, type RemoteHistory, type RemoteSnapshot, type RemovedFile } from "./remote";
 
 export interface GitHubConfig {
   owner: string;
@@ -33,7 +33,7 @@ const API = "https://api.github.com";
 /** Above this, a text file is sent as a separate blob rather than inline in the tree. */
 const INLINE_MAX = 512 * 1024;
 
-export class GitHubRemote implements Remote {
+export class GitHubRemote implements Remote, RemoteHistory {
   private branch: string;
   private readonly fetchFn: FetchLike;
 
@@ -135,6 +135,51 @@ export class GitHubRemote implements Remote {
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
+  }
+
+  // ---- History (read only, on request) -----------------------------------------------------
+
+  async fileHistory(path: string, limit = 30): Promise<FileVersion[]> {
+    await this.ensureBranch();
+    const { status, data } = await this.call<{ sha: string; commit: { message: string; author: { date: string } | null; committer: { date: string } | null } }[]>(
+      "GET",
+      `/commits?sha=${encodeURIComponent(this.branch)}&path=${encodeURIComponent(path)}&per_page=${limit}`,
+    );
+    if (status === 409) return [];
+    if (status !== 200) this.fail(status, data, "Historique du fichier");
+    return data.map((c) => ({ commit: c.sha, date: c.commit.author?.date ?? c.commit.committer?.date ?? "", message: c.commit.message }));
+  }
+
+  async readAt(path: string, commit: string, encoding: Encoding): Promise<string | null> {
+    const { status, data } = await this.call<{ sha: string; content?: string }>("GET", `/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(commit)}`);
+    if (status === 404) return null;
+    if (status !== 200) this.fail(status, data, "Lecture d'une version");
+    // Large files come without inline content: read them as a blob.
+    if (!data.content) return this.readBlob(data.sha, encoding);
+    const b64 = data.content.replace(/\s+/g, "");
+    if (encoding === "base64") return b64;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  async recentRemovals(commits = 30): Promise<RemovedFile[]> {
+    await this.ensureBranch();
+    const list = await this.call<{ sha: string }[]>("GET", `/commits?sha=${encodeURIComponent(this.branch)}&per_page=${commits}`);
+    if (list.status === 409) return [];
+    if (list.status !== 200) this.fail(list.status, list.data, "Historique du dépôt");
+    const out: RemovedFile[] = [];
+    for (const { sha } of list.data) {
+      const one = await this.call<{ sha: string; parents: { sha: string }[]; commit: { message: string; author: { date: string } | null }; files?: { filename: string; status: string }[] }>("GET", `/commits/${sha}`);
+      if (one.status !== 200) this.fail(one.status, one.data, "Lecture d'un commit");
+      const parent = one.data.parents[0]?.sha;
+      if (!parent) continue;
+      for (const f of one.data.files ?? []) {
+        if (f.status === "removed") out.push({ path: f.filename, commit: sha, parent, date: one.data.commit.author?.date ?? "", message: one.data.commit.message });
+      }
+    }
+    return out;
   }
 
   /** First commit of an empty repository (the Git Data API refuses empty repositories). */
