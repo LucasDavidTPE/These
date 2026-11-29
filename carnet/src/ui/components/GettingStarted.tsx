@@ -29,7 +29,7 @@ export function GettingStarted() {
 
   const steps: { done: boolean; label: string; href: string; optional?: boolean }[] = [
     { done: isConfigured(settings), label: "Relier le carnet à ton dépôt privé (pour le retrouver sur tous tes appareils)", href: "#/reglages" },
-    { done: ["journal", "planning", "bibliotheque/references"].some((d) => ws.list(d).length > 0), label: "Reprendre les données de l'ancienne appli", href: "#/reglages" },
+    { done: ["journal", "planning", "bibliotheque/references"].some((d) => ws.list(d).length > 0), label: "Reprendre les données de l'ancienne appli (dossier « Espace », ou le classeur Excel de bibliographie)", href: "#/reglages" },
     { done: isStandalone(), label: "Installer le carnet sur cet appareil (icône, fenêtre à part)", href: "#/reglages" },
     ...(folderSupported() ? [{ done: hasFolder === true, label: "Choisir le dossier « espace » de ce PC (PDF, Word)", href: "#/reglages" }] : []),
     { done: ws.exists(AGENDA_PATH), label: "Afficher ton agenda Outlook", href: "#/reglages", optional: true },
