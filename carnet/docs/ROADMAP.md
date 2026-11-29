@@ -208,8 +208,9 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
    (décide le niveau 2)
 3. Python : dans quoi les scripts sont-ils lancés (VS Code, Spyder, Jupyter) ? Qu'est-ce qui
    coinçait dans l'ancien carnet de campagne ?
-4. « Souverain » : données qui t'appartiennent et survivent à la thèse, ou hébergement européen ?
-   (décide si le dépôt reste sur GitHub ou part sur Codeberg / un GitLab)
+4. ~~« Souverain »~~ — **réglé le 29/11/2026** : le dépôt GitHub privé garde les données du Carnet
+   (journal, références, planning, notes, figures) ; kDrive garde les fichiers lourds ou
+   sensibles (PDF de la biblio, manuscrits Word, données brutes), en dehors du dépôt.
 5. « Faire la vidéo » : voulait dire dicter ?
 6. Remplir une référence depuis son DOI (titre, auteurs, revue, comme le faisait l'ancienne appli
    avec Crossref) demanderait d'autoriser `api.crossref.org` en plus de GitHub, seulement quand
