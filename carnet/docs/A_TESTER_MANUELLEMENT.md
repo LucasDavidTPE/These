@@ -280,3 +280,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       vendredi suivant, la note du jour la contient (avec les tâches non faites de la veille, sans
       doublon). Une note déjà commencée n'est pas modifiée.
 
+## Recherche par genre
+- [ ] Recherche : sous le champ, les genres trouvés avec leur nombre (Journal, Référence,
+      Planning…) ; en choisir un ne garde que ses résultats.
+
