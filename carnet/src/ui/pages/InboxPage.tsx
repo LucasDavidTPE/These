@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { mediumDay } from "../../core/dates";
-import { capturePath } from "../../core/inbox";
+import { capturePath, referenceFromCapture } from "../../core/inbox";
 import { addNote, addTask, journalPath } from "../../core/journal";
 import { captures, noteFor, type Capture } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Icon } from "../components/Icon";
 import { Markdown } from "../components/Markdown";
+import { NewReferenceDialog } from "../components/NewReferenceDialog";
 
 /** Captures waiting to be sorted: into today's tasks, today's notes, or away. */
 export function InboxPage() {
@@ -13,6 +14,7 @@ export function InboxPage() {
   const today = useToday();
   const list = captures(ws);
   const [draft, setDraft] = useState("");
+  const [asRef, setAsRef] = useState<Capture | null>(null);
 
   const intoToday = async (c: Capture, how: "tache" | "note") => {
     const note = noteFor(ws, today, today).content;
@@ -68,6 +70,11 @@ export function InboxPage() {
               <button className="bouton petit" onClick={() => void intoToday(c, "note")} title="Le texte rejoint les notes d'aujourd'hui">
                 <Icon name="note" size={16} /> Note du jour
               </button>
+              {referenceFromCapture(c.content) ? (
+                <button className="bouton petit" onClick={() => setAsRef(c)} title="Une nouvelle référence (titre, lien, DOI repris), sur l'étagère « À lire »">
+                  → Référence
+                </button>
+              ) : null}
               <button className="icone discret" onClick={() => window.confirm("Supprimer cette capture ? (elle reste dans l'historique du dépôt)") && void ws.remove(c.path)} aria-label="Supprimer">
                 <Icon name="poubelle" size={18} />
               </button>
@@ -75,6 +82,7 @@ export function InboxPage() {
           </li>
         ))}
       </ul>
+      {asRef ? <NewReferenceDialog preset={referenceFromCapture(asRef.content) ?? undefined} onClose={() => setAsRef(null)} onCreated={() => ws.remove(asRef.path)} /> : null}
     </div>
   );
 }

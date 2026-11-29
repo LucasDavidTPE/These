@@ -83,6 +83,13 @@ try {
       await page.waitForSelector('textarea[aria-label="Texte de la capture"]');
       if ((await page.inputValue('textarea[aria-label="Texte de la capture"]')) !== "Partage du test\nhttps://doi.org/10.1/x") fail("partage : capture pré-remplie");
       await page.click(".feuille >> text=Enregistrer");
+      // … and becomes a reference from the inbox.
+      await page.goto(BASE + "#/boite");
+      await page.click("li:has-text('Partage du test') >> text=→ Référence");
+      if ((await page.inputValue(".feuille input >> nth=0")) !== "Partage du test") fail("capture → référence : titre");
+      await page.click(".feuille >> text=Créer");
+      await page.waitForTimeout(300);
+      if (await page.isVisible("text=Partage du test")) fail("capture → référence : capture non retirée");
 
       await page.goto(BASE + "#/semaine");
       await page.waitForTimeout(200);

@@ -43,3 +43,16 @@ export function sharedCapture(params: { get(name: string): string | null }): str
   const parts = [title, text.includes(link) ? "" : link, text].filter(Boolean);
   return [...new Set(parts)].join("\n");
 }
+
+/** A capture that looks like a reference (a link, a DOI): what to pre-fill the new reference with. */
+export function referenceFromCapture(text: string): { titre: string; url: string; doi: string } | null {
+  const doi = /\b(10\.\d{4,9}\/[^\s"<>]+?)[.,;)]?(?=\s|$)/.exec(text)?.[1] ?? "";
+  const url = /https?:\/\/\S+/.exec(text)?.[0]?.replace(/[.,;)]+$/, "") ?? "";
+  if (!doi && !url) return null;
+  const titre =
+    text
+      .split("\n")
+      .map((l) => l.replace(/https?:\/\/\S+/g, "").replace(/\bdoi:\s*\S+/gi, "").trim())
+      .find((l) => l.length > 3) ?? "";
+  return { titre, url: doi && url.includes(doi) ? "" : url, doi };
+}

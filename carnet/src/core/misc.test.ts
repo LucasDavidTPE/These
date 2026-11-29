@@ -176,3 +176,13 @@ describe("shared with the Carnet", async () => {
     expect(sharedCapture(q("demo"))).toBeNull();
   });
 });
+
+describe("capture to reference", async () => {
+  const { referenceFromCapture } = await import("./inbox");
+  it("takes the title, the link and the DOI", () => {
+    expect(referenceFromCapture("Fatigue des enrobés\nhttps://doi.org/10.1080/14680629.2003.9689946")).toEqual({ titre: "Fatigue des enrobés", url: "", doi: "10.1080/14680629.2003.9689946" });
+    expect(referenceFromCapture("Rapport FAA https://www.faa.gov/doc.pdf.")).toEqual({ titre: "Rapport FAA", url: "https://www.faa.gov/doc.pdf", doi: "" });
+    expect(referenceFromCapture("doi:10.2346/tire.12.400403")).toEqual({ titre: "", url: "", doi: "10.2346/tire.12.400403" });
+    expect(referenceFromCapture("Une idée sans lien")).toBeNull();
+  });
+});

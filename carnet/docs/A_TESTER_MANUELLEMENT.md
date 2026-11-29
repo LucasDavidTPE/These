@@ -242,4 +242,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       capture s'ouvre avec le titre et le lien ; « Enregistrer » la range dans la Boîte.
 - [ ] Appui long sur l'icône du Carnet : « Capturer » ouvre directement la capture ; « Aujourd'hui »,
       « Lectures », « Semaine ». (iPhone : pas de partage vers une appli web, raccourcis absents.)
+- [ ] Boîte : une capture qui contient un lien ou un DOI → « → Référence » : nouvelle référence
+      pré-remplie (titre, lien, DOI) ; la capture quitte la Boîte une fois la référence créée.
 
