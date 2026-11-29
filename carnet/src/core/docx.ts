@@ -14,7 +14,7 @@ export interface Run {
 }
 
 export interface Block {
-  kind: "title" | "h1" | "h2" | "p" | "ref" | "note";
+  kind: "title" | "h1" | "h2" | "p" | "li" | "ref" | "note";
   runs: Run[];
 }
 
@@ -75,7 +75,7 @@ const esc = (s: string) =>
     // Only the characters XML 1.0 allows (no control characters but tab and line breaks).
     .replace(/[^\t\n\r\u0020-\ufffd]/g, "");
 
-const STYLE: Record<Block["kind"], string | null> = { title: "Title", h1: "Heading1", h2: "Heading2", p: null, ref: "Bibliography", note: null };
+const STYLE: Record<Block["kind"], string | null> = { title: "Title", h1: "Heading1", h2: "Heading2", p: null, li: "ListParagraph", ref: "Bibliography", note: null };
 
 function runXml(r: Run): string {
   const props = `${r.bold ? "<w:b/>" : ""}${r.italic ? "<w:i/>" : ""}`;
@@ -84,7 +84,9 @@ function runXml(r: Run): string {
 
 function blockXml(b: Block): string {
   const style = STYLE[b.kind];
-  return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${b.runs.filter((r) => r.text).map(runXml).join("")}</w:p>`;
+  // A bullet without a numbering part: the character, then a tab to the hanging indent.
+  const bullet = b.kind === "li" ? '<w:r><w:t xml:space="preserve">•</w:t></w:r><w:r><w:tab/></w:r>' : "";
+  return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${bullet}${b.runs.filter((r) => r.text).map(runXml).join("")}</w:p>`;
 }
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
@@ -96,6 +98,7 @@ const STYLES = `${XML}<w:styles ${W}>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="240"/><w:jc w:val="left"/></w:pPr><w:rPr><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="120"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:jc w:val="left"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:tabs><w:tab w:val="left" w:pos="567"/></w:tabs><w:spacing w:after="60"/><w:ind w:left="567" w:hanging="283"/><w:jc w:val="left"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Bibliography"><w:name w:val="Bibliography"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="567" w:hanging="567"/><w:jc w:val="left"/></w:pPr></w:style>
 </w:styles>`;
 

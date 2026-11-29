@@ -12,7 +12,7 @@ import { FakeGitHub } from "./fake-github.mjs";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
-const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/lectures", "#/lectures/BIB-003", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -144,7 +144,7 @@ try {
     page.on("pageerror", (e) => fail(`trois ans de données : ${e}`));
     await page.goto(`http://localhost:${PORT}/?demo=grand#/`);
     await page.waitForSelector("main .page", { timeout: 60000 });
-    for (const hash of ["#/", "#/semaine", "#/frise", "#/tableau", "#/lectures", "#/etat-de-l-art", "#/campagnes", "#/journal", "#/recherche?q=rupture", "#/bilan"]) {
+    for (const hash of ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/etat-de-l-art", "#/campagnes", "#/journal", "#/recherche?q=rupture", "#/bilan"]) {
       const ms = await page.evaluate(async (h) => {
         const start = performance.now();
         location.hash = h.slice(1);

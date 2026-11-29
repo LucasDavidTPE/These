@@ -2434,3 +2434,30 @@ body.imprimer {
   text-transform: capitalize;
   color: var(--discret);
 }
+
+/* ---- Progress report preview ---- */
+.rapport-apercu h2 {
+  margin: 0 0 4px;
+  font-size: 1.3rem;
+}
+
+.rapport-apercu h3 {
+  margin: 18px 0 6px;
+  font-size: 1.05rem;
+}
+
+.rapport-apercu h4 {
+  margin: 12px 0 4px;
+  font-size: 0.95rem;
+}
+
+.rapport-apercu p,
+.rapport-apercu li {
+  margin: 4px 0;
+  font-size: 0.93rem;
+}
+
+.rapport-apercu ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}

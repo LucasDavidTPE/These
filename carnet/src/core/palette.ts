@@ -12,6 +12,7 @@ export const PAGES: readonly SearchEntry[] = [
   page("Semaine", "#/semaine", "agenda planning rendez-vous"),
   page("Frise de la thèse", "#/frise", "gantt planning phases jalons"),
   page("Tableau de bord", "#/tableau", "avancement progression"),
+  page("Rapport d'avancement", "#/rapport", "comité de suivi csi directeur word bilan annuel"),
   page("Lectures", "#/lectures", "bibliothèque références à lire"),
   page("État de l'art", "#/etat-de-l-art", "paragraphes brouillon word"),
   page("Demandes de documents", "#/demandes", "relance"),

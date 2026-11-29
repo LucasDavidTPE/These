@@ -13,6 +13,7 @@ export function MorePage() {
     ["#/etat-de-l-art", "note", "État de l'art"],
     ["#/frise", "frise", "Frise de la thèse"],
     ["#/tableau", "tableau", "Tableau de bord"],
+    ["#/rapport", "note", "Rapport d'avancement"],
     ["#/bilan", "tache", "Bilan de la semaine"],
     ["#/journal", "journal", "Journal"],
     ["#/echeances", "echeances", "Échéances"],

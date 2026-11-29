@@ -94,7 +94,7 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 
 ## Travail de nuit (28–29/11/2026)
 
-**À lire ce matin.** Le Carnet est passé de 0.7 à 0.22 cette nuit ; tout est publié sur le site
+**À lire ce matin.** Le Carnet est passé de 0.7 à 0.23 cette nuit ; tout est publié sur le site
 (chaque envoi passe les tests, puis se publie tout seul). En bref :
 - *Lectures* : fiches de lecture **imprimées avec code QR** (scanner après lecture → photos des
   pages annotées), **Zotero** dans les deux sens (fichier .ris/.bib/.json, sans doublon), pistes,
@@ -103,7 +103,8 @@ et le typage propres, `A_TESTER_MANUELLEMENT.md` à jour, et le rendu vérifié 
 - *Labo* : les **essais** se notent depuis le téléphone (démarré, terminé, valide/écarté), ou
   depuis un script Python (`carnet.essai`, `carnet.note`).
 - *Suivi* : bilan de la semaine pour le directeur, tableau de bord avec **une année de travail**
-  jour par jour et la **courbe de rédaction** face à l'objectif.
+  jour par jour et la **courbe de rédaction** face à l'objectif, et le **rapport d'avancement
+  pour le comité de suivi** en Word, tiré des notes.
 - *Sûreté* : **versions précédentes** et **fichiers supprimés** à remettre, conflits entre appareils
   **fusionnés** d'un geste, **hors connexion complet**, rapide avec **trois ans de données** (mesuré),
   accessibilité vérifiée.
@@ -153,6 +154,8 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Rapport d'avancement (0.23.0) : pour le comité de suivi ou le directeur, la période (depuis
+      le dernier comité du planning) tirée des notes, en Word (titres, listes) ; frise en annexe
 - [x] Trois ans de données (0.22.1) : `?demo=grand` (1 100 jours de journal, 700 références,
       400 éléments de planning, 300 paragraphes, 10 campagnes) ; sur un téléphone lent (processeur
       ×4 plus lent), toutes les pages en moins de 0,3 s, sauf le Journal (0,8 s → 0,15 s : les jours

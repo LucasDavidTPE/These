@@ -213,3 +213,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       fluides ; Journal par mois avec « Jours plus anciens » ; la recherche répond dès la première
       lettre.
 
+## Rapport d'avancement (comité de suivi)
+- [ ] Tableau de bord → « Rapport d'avancement » : la période commence au dernier comité de suivi du
+      planning (sinon il y a un an) ; aperçu : où en est la thèse, lectures, essais (écartés et
+      motifs), rédaction (mots, versions), congrès et réunions, six mois à venir.
+- [ ] « Télécharger en Word » : titres et listes à puces dans Word ; compléter « Difficultés ».
+      « Frise (SVG) » pour l'annexe.
+

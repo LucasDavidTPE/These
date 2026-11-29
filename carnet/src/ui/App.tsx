@@ -31,6 +31,7 @@ const ReviewPage = lazy(() => import("./pages/ReviewPage").then((m) => ({ defaul
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const StateOfArtPage = lazy(() => import("./pages/StateOfArtPage").then((m) => ({ default: m.StateOfArtPage })));
 const ZoteroPage = lazy(() => import("./pages/ZoteroPage").then((m) => ({ default: m.ZoteroPage })));
+const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ default: m.ReportPage })));
 const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 
 function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
@@ -136,6 +137,9 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
     case "demandes":
       page = <RequestsPage />;
       break;
+    case "rapport":
+      page = <ReportPage />;
+      break;
     case "zotero":
       page = <ZoteroPage />;
       break;
@@ -194,7 +198,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
           <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
           <NavLink href="#/frise" icon="frise" label="Frise" active={p === "frise"} />
-          <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau"} />
+          <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
           <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "etat-de-l-art"} />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
@@ -236,7 +240,7 @@ export function App({ capturing, setCapturing }: { capturing: boolean; setCaptur
           <Icon name="plus" size={26} />
         </button>
         <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero"} />
-        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "frise", "tableau", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
+        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "frise", "tableau", "rapport", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
       </nav>
 
       {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}

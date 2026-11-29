@@ -54,6 +54,10 @@ export function DashboardPage() {
           <h1>Tableau de bord</h1>
           <p className="discret">Où en est la thèse, d'un coup d'œil</p>
         </div>
+        <span className="espace" />
+        <a className="bouton petit" href="#/rapport" title="Pour le comité de suivi ou le directeur, en Word">
+          Rapport d'avancement
+        </a>
       </header>
 
       <section className="carte prochaine">
