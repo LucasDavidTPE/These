@@ -321,4 +321,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 13. Notes → **Tableau** : une ligne par référence, une colonne par étiquette ; « Couleurs » pour les
     colonnes par couleur. Cliquer une case : la liste de ses notes. Téléphone : le tableau défile
     de côté, la première colonne reste visible.
+14. Lecteur : une zone encadrée → « Copier l'image » → coller dans PowerPoint ou Word. Taper un
+    numéro de page en haut → Entrée. Faire défiler un long PDF sur le téléphone : pas de plantage.
 

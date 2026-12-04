@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { COLORS, colorOf, type Annotation, type Color } from "../../../core/annotations/model";
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   onSelect?(): void;
   onChange?(patch: Partial<Pick<Annotation, "color" | "note" | "tags">>): void;
   onRemove?(): void;
+  /** More actions on the selected card (copy the image of a zone…). */
+  extra?: ReactNode;
 }
 
 export const parseTags = (s: string) => [
@@ -24,7 +26,7 @@ export const parseTags = (s: string) => [
 ];
 
 /** One reading note: the passage, its colour, what you think of it and its tags. */
-export function AnnotationCard({ a, selected, focusNote, tagSuggestions, source, onSelect, onChange, onRemove }: Props) {
+export function AnnotationCard({ a, selected, focusNote, tagSuggestions, source, onSelect, onChange, onRemove, extra }: Props) {
   const [note, setNote] = useState(a.note);
   const [tags, setTags] = useState(a.tags.join(", "));
   const area = useRef<HTMLTextAreaElement>(null);
@@ -108,9 +110,12 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, source,
                 />
               ))}
             </span>
-            <button className="bouton petit discret" onClick={onRemove}>
-              Supprimer
-            </button>
+            <span className="annotation-actions">
+              {extra}
+              <button className="bouton petit discret" onClick={onRemove}>
+                Supprimer
+              </button>
+            </span>
           </div>
         </div>
       ) : (

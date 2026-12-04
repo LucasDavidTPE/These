@@ -36,6 +36,23 @@ export async function pagesText(doc: PdfDocument): Promise<string[]> {
   return out;
 }
 
+/** A box of a page (fractions) as a PNG image, about 1600 px wide for a full page width. */
+export async function zoneImage(doc: PdfDocument, pageNumber: number, [x, y, w, h]: [number, number, number, number]): Promise<Blob | null> {
+  const page = await doc.getPage(pageNumber);
+  const base = page.getViewport({ scale: 1 });
+  const vp = page.getViewport({ scale: Math.min(4, 1600 / base.width) });
+  const full = document.createElement("canvas");
+  full.width = Math.floor(vp.width);
+  full.height = Math.floor(vp.height);
+  await page.render({ canvas: full, viewport: vp }).promise;
+  const out = document.createElement("canvas");
+  out.width = Math.max(1, Math.round(w * full.width));
+  out.height = Math.max(1, Math.round(h * full.height));
+  out.getContext("2d")?.drawImage(full, Math.round(x * full.width), Math.round(y * full.height), out.width, out.height, 0, 0, out.width, out.height);
+  full.width = full.height = 0;
+  return new Promise((done) => out.toBlob(done, "image/png"));
+}
+
 // ---- The copy kept on this device -----------------------------------------------------------
 
 const CACHE = "pdf-sur-cet-appareil";

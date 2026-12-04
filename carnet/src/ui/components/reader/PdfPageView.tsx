@@ -47,7 +47,12 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
   } | null>(null);
 
   useEffect(() => {
-    if (!near) return;
+    if (!near) {
+      // Far from the screen: the image is released (a long PDF would fill the phone's memory).
+      if (canvas.current) canvas.current.width = canvas.current.height = 0;
+      text.current?.replaceChildren();
+      return;
+    }
     let cancelled = false;
     let task: { cancel(): void; promise: Promise<unknown> } | null = null;
     void (async () => {

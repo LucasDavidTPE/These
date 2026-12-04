@@ -262,4 +262,7 @@ trier, intuitif au possible ».
 - [x] Tableau de la littérature (0.42.0) : références × étiquettes (ou couleurs), nombre de notes par
       case, intensité selon le nombre, case vide = trou ; une case, une colonne ou un total ouvre les
       notes correspondantes ; sur le téléphone, les filtres défilent en rangées
+- [x] Lecteur (0.42.1) : « Copier l'image » d'une zone (figure nette, ≈ 1 600 px pour la largeur de
+      page ; téléchargée si le presse-papiers refuse) ; numéro de page à taper ; les pages loin de
+      l'écran libèrent leur image (un PDF de 300 pages ne remplit plus la mémoire du téléphone)
 

@@ -3087,6 +3087,7 @@ body.imprimer {
 
 .annotation-outils {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -3408,4 +3409,20 @@ kbd {
   .notes-page .page-titre p {
     display: none;
   }
+}
+
+.annotation-actions {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.lecteur-barre .lecteur-pages-num input[type="number"] {
+  width: 3.6em;
+  min-height: 30px;
+  padding: 2px 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
 }

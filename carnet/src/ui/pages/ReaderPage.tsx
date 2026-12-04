@@ -18,8 +18,9 @@ import {
 import { dayOf } from "../../core/dates";
 import { citation, patchReference, referencePath, type ReferencePatch } from "../../core/library";
 import { library } from "../../core/views";
+import { downloadBytes } from "../../platform/download";
 import { findFile, folderSupported } from "../../platform/folder";
-import { forgetPdf, keepPdf, keptPdf, openPdf, pagesText, type PdfDocument } from "../../platform/pdf";
+import { forgetPdf, keepPdf, keptPdf, openPdf, pagesText, zoneImage, type PdfDocument } from "../../platform/pdf";
 import { useApp, useWs } from "../context";
 import { Icon } from "../components/Icon";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
@@ -87,6 +88,8 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const [results, setResults] = useState<{ page: number; before: string; hit: string; after: string }[] | null>(null);
   const [lastRemoved, setLastRemoved] = useState<AnnotationDoc | null>(null);
   const [width, setWidth] = useState(800);
+  const [pageInput, setPageInput] = useState<string | null>(null);
+  const [copiedZone, setCopiedZone] = useState<string | null>(null);
   // Notes already in the PDF (Acrobat, Zotero, Edge…), offered once.
   const [found, setFound] = useState<{ doc: PdfDocument; notes: FoundNote[] } | null>(null);
   const [declined, setDeclined] = useState(() => store.get(`carnet.lecteur.import.${id}`) === "non");
@@ -410,6 +413,20 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const title = r ? citation(r) || r.cle || r.id : id;
   const importable = found && pdf && found.doc === pdf.doc && !declined ? addFoundNotes(ann, found.notes, new Date().toISOString()) : null;
 
+  /** The image of a boxed area, at a good resolution: to the clipboard, or downloaded. */
+  const copyZone = async (a: Annotation) => {
+    if (!pdf || !a.boxes[0]) return;
+    const blob = await zoneImage(pdf.doc, a.page, a.boxes[0]);
+    if (!blob) return;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    } catch {
+      downloadBytes(`${r?.cle || id}-p${a.page}.png`, "image/png", new Uint8Array(await blob.arrayBuffer()));
+    }
+    setCopiedZone(a.id);
+    setTimeout(() => setCopiedZone(null), 2500);
+  };
+
   const setZoomTo = (z: number) => {
     const page = current;
     setZoom(z);
@@ -475,6 +492,13 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
             }}
             onChange={(p) => change(a.id, p)}
             onRemove={() => remove(a.id)}
+            extra={
+              pdf && a.kind === "zone" ? (
+                <button className="bouton petit" onClick={() => void copyZone(a)} title="L'image de la zone (figure, tableau, équation), pour une présentation ou un brouillon">
+                  {copiedZone === a.id ? "Image copiée ✓" : "Copier l'image"}
+                </button>
+              ) : undefined
+            }
           />
         </div>
       ))}
@@ -492,9 +516,27 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
         </span>
         {pdf ? (
           <>
-            <span className="lecteur-pages-num petit" aria-live="polite">
-              p. {current} / {pdf.sizes.length}
-            </span>
+            <label className="lecteur-pages-num petit">
+              p.{" "}
+              <input
+                type="number"
+                min={1}
+                max={pdf.sizes.length}
+                value={pageInput ?? current}
+                aria-label={`Page (sur ${pdf.sizes.length})`}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setPageInput(e.target.value)}
+                onBlur={() => setPageInput(null)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  const n = Number(pageInput);
+                  if (n >= 1 && n <= pdf.sizes.length) goTo(n);
+                  setPageInput(null);
+                  (e.target as HTMLInputElement).blur();
+                }}
+              />{" "}
+              / {pdf.sizes.length}
+            </label>
             <span className="lecteur-groupe outils" role="radiogroup" aria-label="Outil">
               {(
                 [
