@@ -77,6 +77,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const [status, setStatus] = useState<Status>({ s: "recherche" });
   const [pdf, setPdf] = useState<Loaded | null>(null);
   const [zoom, setZoom] = useState(() => Number(store.get("carnet.lecteur.zoom")) || 1);
+  const [night, setNight] = useState(() => store.get("carnet.lecteur.nuit") === "1");
   const [tool, setTool] = useState<Tool>("texte");
   const [selected, setSelected] = useState<string | null>(focus ?? null);
   const [focusNote, setFocusNote] = useState(false);
@@ -352,6 +353,16 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
         e.preventDefault();
         e.stopPropagation(); // not the quick capture
         highlight("jaune", true);
+      } else if (!sel && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "j" || e.key === "k") && ann.annotations.length) {
+        // Next / previous note, in reading order.
+        e.preventDefault();
+        const list = ann.annotations;
+        const at = list.findIndex((a) => a.id === selected);
+        const next = at < 0 ? (e.key === "j" ? list.findIndex((a) => a.page >= current) : list.length - 1 - [...list].reverse().findIndex((a) => a.page <= current)) : at + (e.key === "j" ? 1 : -1);
+        const a = list[Math.min(list.length - 1, Math.max(0, next))]!;
+        setSelected(a.id);
+        setFocusNote(false);
+        goTo(a.page, a.boxes[0]?.[1] ?? 0);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         back();
@@ -506,7 +517,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   );
 
   return (
-    <div className={`page lecteur${panel ? " avec-panneau" : ""}${pdf ? " avec-pdf" : ""}`}>
+    <div className={`page lecteur${panel ? " avec-panneau" : ""}${pdf ? " avec-pdf" : ""}${night ? " nuit" : ""}`}>
       <div className="lecteur-barre" role="toolbar" aria-label="Lecture">
         <a href={`#/lectures/${id}`} className="bouton petit discret" aria-label="Retour à la fiche de la référence" title="Retour à la fiche">
           <Icon name="gauche" size={16} />
@@ -564,6 +575,19 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
           </>
         ) : null}
         <span className="lecteur-groupe fin">
+          {pdf ? (
+            <button
+              className={`bouton petit${night ? " actif" : ""}`}
+              aria-pressed={night}
+              title="Pages sombres, pour lire le soir"
+              onClick={() => {
+                setNight(!night);
+                store.set("carnet.lecteur.nuit", night ? "0" : "1");
+              }}
+            >
+              Nuit
+            </button>
+          ) : null}
           {pdf ? (
             <button
               className={`bouton petit${panel === "recherche" ? " actif" : ""}`}

@@ -269,4 +269,6 @@ trier, intuitif au possible ».
       dont le passage n'est dans aucun paragraphe de la référence, accents et espaces ignorés),
       « → Paragraphe » prérempli ; le Bilan de la semaine compte les passages annotés par référence
       et reprend jusqu'à six remarques
+- [x] Lecteur (0.43.1) : mode « Nuit » (pages inversées, retenu sur l'appareil) ; J / K pour aller
+      d'une note à la suivante / précédente
 

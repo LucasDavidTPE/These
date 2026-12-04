@@ -325,4 +325,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     numéro de page en haut → Entrée. Faire défiler un long PDF sur le téléphone : pas de plantage.
 15. État de l'art : « Passages à citer » liste les surlignages violets ; « → Paragraphe » → enregistrer :
     le passage disparaît de la liste. Bilan de la semaine : ligne « N passages annotés » et remarques.
+16. Lecteur : « Nuit » → pages sombres, surlignages lisibles ; recharger : le mode est gardé.
+    Taper J plusieurs fois : la note suivante s'ouvre et la page défile ; K revient en arrière.
 

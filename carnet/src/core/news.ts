@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.43.1", title: "Lire le soir, et au clavier", detail: "Dans le lecteur, « Nuit » assombrit les pages du PDF (couleurs des surlignages gardées). J et K passent d'une note à la suivante ou à la précédente, dans l'ordre de lecture.", href: "#/notes" },
   { version: "0.43.0", title: "De la lecture à l'écriture", detail: "L'État de l'art liste les passages surlignés « À citer » pas encore repris, avec « → Paragraphe ». Le Bilan de la semaine compte les passages annotés et reprend tes remarques.", href: "#/etat-de-l-art" },
   { version: "0.42.1", title: "Figures en image, aller à une page", detail: "Dans le lecteur, une zone encadrée → « Copier l'image » : la figure, nette, à coller dans une présentation. Le numéro de page se tape pour y aller. Les longs PDF restent légers sur le téléphone.", href: "#/notes" },
   { version: "0.42.0", title: "Le tableau de la littérature", detail: "Notes → Tableau : une ligne par référence, une colonne par étiquette (ou couleur), le nombre de notes dans chaque case. On voit qui parle de quoi, et les trous ; une case ouvre ses notes.", href: "#/notes?vue=tableau" },

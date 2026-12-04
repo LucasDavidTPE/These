@@ -3466,3 +3466,17 @@ kbd {
   width: auto;
   color: var(--accent);
 }
+
+/* Night reading: the page inverted (colours kept by the hue rotation), highlights lightened. */
+.lecteur.nuit .pdf-page {
+  background: #16181b;
+}
+
+.lecteur.nuit .pdf-page canvas {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+.lecteur.nuit .surligne {
+  mix-blend-mode: screen;
+  opacity: 0.4;
+}
