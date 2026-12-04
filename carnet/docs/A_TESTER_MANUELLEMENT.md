@@ -323,4 +323,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     de côté, la première colonne reste visible.
 14. Lecteur : une zone encadrée → « Copier l'image » → coller dans PowerPoint ou Word. Taper un
     numéro de page en haut → Entrée. Faire défiler un long PDF sur le téléphone : pas de plantage.
+15. État de l'art : « Passages à citer » liste les surlignages violets ; « → Paragraphe » → enregistrer :
+    le passage disparaît de la liste. Bilan de la semaine : ligne « N passages annotés » et remarques.
 

@@ -4,6 +4,7 @@
  * the files only; the Markdown version is ready to paste in an email to the supervisor, and can be
  * kept in the repository (`bilans/2026-S48.md`).
  */
+import { libraryNotes } from "./annotations/library";
 import { campaignFigures, campaignNotes, campaigns, trials } from "./campaigns";
 import { isoWeek, mediumDay, shiftDay, weekOf } from "./dates";
 import { journalPath, notesSection, tasks } from "./journal";
@@ -24,6 +25,8 @@ export interface WeekReview {
   tasksOpen: string[];
   notes: { day: string; text: string }[];
   readings: { id: string; label: string; title: string }[];
+  /** Notes taken on the PDFs this week, per reference, with the commented ones. */
+  readingNotes: { id: string; label: string; count: number; commented: { quote: string; note: string; page: number }[] }[];
   paragraphs: { theme: string; text: string; source: string }[];
   campaignNotes: { campaign: string; title: string; day: string; text: string }[];
   figures: { campaign: string; title: string; day: string }[];
@@ -64,6 +67,7 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
     tasksOpen: [],
     notes: [],
     readings: [],
+    readingNotes: [],
     paragraphs: [],
     campaignNotes: [],
     figures: [],
@@ -98,6 +102,15 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
   for (const ref of lib.refs) {
     if (ref.statut === "Lu" && inWeek(ref.dateLecture, monday, sunday)) r.readings.push({ id: ref.id, label: citation(ref) || ref.cle, title: ref.titre });
   }
+  const notesByRef = new Map<string, WeekReview["readingNotes"][number]>();
+  for (const n of libraryNotes(ws)) {
+    if (!inWeek(n.a.created.slice(0, 10), monday, sunday)) continue;
+    const e = notesByRef.get(n.refId) ?? { id: n.refId, label: n.ref ? citation(n.ref) || n.ref.cle : n.refId, count: 0, commented: [] };
+    e.count++;
+    if (n.a.note) e.commented.push({ quote: n.a.quote, note: n.a.note, page: n.a.page });
+    notesByRef.set(n.refId, e);
+  }
+  r.readingNotes = [...notesByRef.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fr"));
   for (const p of paragraphs(ws)) {
     if (!inWeek(p.date, monday, sunday)) continue;
     const ref = lib.byId.get(p.reference);
@@ -153,13 +166,23 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
 }
 
 export function isEmpty(r: WeekReview): boolean {
-  return !(r.tasksDone.length || r.notes.length || r.readings.length || r.paragraphs.length || r.campaignNotes.length || r.trials.length || r.figures.length || r.versions.length || r.feedback.length || r.requestsSent.length);
+  return !(r.tasksDone.length || r.notes.length || r.readings.length || r.readingNotes.length || r.paragraphs.length || r.campaignNotes.length || r.trials.length || r.figures.length || r.versions.length || r.feedback.length || r.requestsSent.length);
 }
 
 const short = (s: string, n = 160) => {
   const flat = s.replace(/\s+/g, " ").trim();
   return flat.length > n ? `${flat.slice(0, n - 1)}…` : flat;
 };
+
+function readingNotesLines(list: WeekReview["readingNotes"]): string[] {
+  if (!list.length) return [];
+  const total = list.reduce((n, x) => n + x.count, 0);
+  const out = [`- ${total} passage${total > 1 ? "s" : ""} annoté${total > 1 ? "s" : ""} : ${list.map((x) => `${x.label} (${x.count})`).join(", ")}`];
+  const commented = list.flatMap((x) => x.commented.map((c) => ({ ...c, label: x.label })));
+  for (const c of commented.slice(0, 6)) out.push(`  - ${c.quote ? `« ${short(c.quote, 90)} » — ` : ""}${short(c.note, 140)} (${c.label}, p. ${c.page})`);
+  if (commented.length > 6) out.push(`  - … et ${commented.length - 6} autre${commented.length - 6 > 1 ? "s" : ""} remarque${commented.length - 6 > 1 ? "s" : ""}`);
+  return out;
+}
 
 /** The review as Markdown, in French, ready for an email or the repository. */
 export function reviewMarkdown(r: WeekReview): string {
@@ -174,6 +197,7 @@ export function reviewMarkdown(r: WeekReview): string {
   );
   section("Lectures", [
     ...r.readings.map((x) => `- ${x.label} — *${x.title}*`),
+    ...readingNotesLines(r.readingNotes),
     ...(r.paragraphs.length ? [`- ${r.paragraphs.length} paragraphe${r.paragraphs.length > 1 ? "s" : ""} pour l'état de l'art (${[...new Set(r.paragraphs.map((p) => p.theme))].join(", ")})`] : []),
   ]);
   section("Essais", [

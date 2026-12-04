@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
-import { annotationsOf, noteMatrix, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { annotationsOf, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -293,5 +293,12 @@ describe("notes of the library", () => {
     });
     expect(noteMatrix(all, "couleur").cols.map((c) => c.key)).toEqual(["vert", "bleu", "rose"]);
     expect(noteMatrix(all, "couleur").rows[1]!.cells).toEqual([0, 0, 1]);
+  });
+
+  it("passages to cite not yet in a paragraph", () => {
+    const n = (id: string, quote: string, color: "violet" | "jaune" = "violet") => ({ refId: "BIB-001", ref: null, a: { id, kind: "surlignage" as const, page: 1, color, quote, note: "", tags: [], boxes: [], created: "", modified: "" } });
+    const list = [n("a", "Le module  chute fortement"), n("b", "Déjà repris ici"), n("c", "Jaune", "jaune"), n("d", "")];
+    const paragraphs = [{ reference: "BIB-001", text: "Comme le montrent les auteurs, « deja repris ici » (p. 1) [@BIB-001]" }, { reference: "BIB-002", text: "le module chute fortement" }];
+    expect(notesToCite(list, paragraphs).map((x) => x.a.id)).toEqual(["a"]);
   });
 });

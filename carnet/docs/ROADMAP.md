@@ -265,4 +265,8 @@ trier, intuitif au possible ».
 - [x] Lecteur (0.42.1) : « Copier l'image » d'une zone (figure nette, ≈ 1 600 px pour la largeur de
       page ; téléchargée si le presse-papiers refuse) ; numéro de page à taper ; les pages loin de
       l'écran libèrent leur image (un PDF de 300 pages ne remplit plus la mémoire du téléphone)
+- [x] De la lecture à l'écriture (0.43.0) : « Passages à citer » dans l'État de l'art (notes violettes
+      dont le passage n'est dans aucun paragraphe de la référence, accents et espaces ignorés),
+      « → Paragraphe » prérempli ; le Bilan de la semaine compte les passages annotés par référence
+      et reprend jusqu'à six remarques
 

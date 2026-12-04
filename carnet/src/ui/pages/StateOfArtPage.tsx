@@ -7,6 +7,7 @@ import { mediumDay } from "../../core/dates";
 import { slugify } from "../../core/text";
 import { Markdown } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
+import { libraryNotes, notesToCite, paragraphFromNote } from "../../core/annotations/library";
 
 /** The paragraphs written after each reading, gathered by theme: the draft of the state of the art. */
 export function StateOfArtPage() {
@@ -16,6 +17,9 @@ export function StateOfArtPage() {
   // The written cross-analysis of the workbook (imported with it), kept as Markdown.
   const analysis = ws.read("bibliotheque/analyse/analyse-croisee.md");
   const [editing, setEditing] = useState<Paragraph | "new" | null>(null);
+  const toCite = notesToCite(libraryNotes(ws), paragraphs(ws));
+  const [fromNote, setFromNote] = useState<{ ref: string; text: string; theme: string } | null>(null);
+  const [allToCite, setAllToCite] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const today = useToday();
 
@@ -59,6 +63,40 @@ export function StateOfArtPage() {
       </header>
       {groups.length === 0 ? (
         <p className="discret">Les paragraphes écrits depuis la fiche d'une référence (« Pour l'état de l'art ») se rangent ici par thème, prêts à être repris dans le manuscrit.</p>
+      ) : null}
+      {toCite.length ? (
+        <section className="carte a-citer">
+          <div className="carte-tete">
+            <h2>
+              Passages à citer <span className="discret">({toCite.length})</span>
+            </h2>
+            <a className="bouton petit" href="#/notes?couleur=violet">
+              Toutes les notes « À citer »
+            </a>
+          </div>
+          <p className="discret petit">Surlignés en violet dans les PDF, et pas encore repris dans un paragraphe.</p>
+          <ul className="a-citer-liste">
+            {(allToCite ? toCite : toCite.slice(0, 5)).map((n) => (
+              <li key={`${n.refId}:${n.a.id}`}>
+                <blockquote>« {n.a.quote} »</blockquote>
+                <p className="petit">
+                  <a href={`#/lire/${n.refId}?note=${n.a.id}`}>
+                    {n.ref ? citation(n.ref) || n.ref.cle : n.refId}, p. {n.a.page}
+                  </a>
+                  {n.a.note ? <span className="discret"> — {n.a.note}</span> : null}
+                </p>
+                <button className="bouton petit" onClick={() => setFromNote({ ref: n.refId, text: paragraphFromNote(n.refId, n.a), theme: n.a.tags[0] ?? "" })}>
+                  → Paragraphe
+                </button>
+              </li>
+            ))}
+          </ul>
+          {toCite.length > 5 && !allToCite ? (
+            <button className="lien-texte petit" onClick={() => setAllToCite(true)}>
+              Voir les {toCite.length}
+            </button>
+          ) : null}
+        </section>
       ) : null}
       {analysis ? (
         <details className="carte">
@@ -105,6 +143,7 @@ export function StateOfArtPage() {
           </ul>
         </section>
       ))}
+      {fromNote ? <ParagraphEditor reference={fromNote.ref} initialText={fromNote.text} initialTheme={fromNote.theme} onClose={() => setFromNote(null)} /> : null}
       {editing ? <ParagraphEditor reference="" paragraph={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );

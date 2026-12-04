@@ -3426,3 +3426,43 @@ kbd {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+.a-citer-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.a-citer-liste li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: start;
+  padding: 8px 10px;
+  border-left: 4px solid #b9a0f0;
+  background: var(--surface-2);
+  border-radius: 6px;
+}
+
+.a-citer-liste blockquote {
+  margin: 0;
+  grid-column: 1;
+}
+
+.a-citer-liste p {
+  margin: 0;
+  grid-column: 1;
+}
+
+.a-citer-liste button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.a-citer .lien-texte {
+  width: auto;
+  color: var(--accent);
+}

@@ -22,6 +22,8 @@ describe("weekly review", () => {
     expect(r.tasksOpen).toEqual(["Relire la section 2.3", "Préparer les figures σ(T) pour la réunion"]);
     expect(r.readings.map((x) => x.label)).toEqual(["Bernard & Moreau (2017)"]);
     expect(r.paragraphs).toHaveLength(1);
+    // Notes on the demo PDF: six on Thursday, one on Friday; those on Martin et al. are older.
+    expect(r.readingNotes.map((x) => [x.label, x.count, x.commented.length])).toEqual([["Bernard & Moreau (2017)", 7, 4]]);
     expect(r.campaignNotes.map((n) => n.title)).toEqual(["Capteur de température"]);
     expect(r.figures.map((f) => f.title).sort()).toEqual(["Températures de rupture, E3 et E4", "σ(T), essais 3 et 4"]);
     expect(r.writing[0]).toMatchObject({ document: "Thèse (démonstration)", words: 6080, goal: 22000 });
@@ -37,6 +39,7 @@ describe("weekly review", () => {
     for (const h of ["## Travail fait", "## Lectures", "## Essais", "## Rédaction", "## Semaine prochaine"]) expect(md).toContain(h);
     expect(md).toMatch(/- Thèse \(démonstration\) : 6\s080 mots sur 22\s000/); // French thousands separator
     expect(md).not.toMatch(/\n{3,}/);
+    expect(md).toContain("- 7 passages annotés : Bernard & Moreau (2017) (7)\n  - « The strain amplitude was kept below fifty microstrains » — Même limite que dans nos essais E3–E4 : à citer dans le protocole. (Bernard & Moreau (2017), p. 1)");
     expect(reviewPath("2026-11-23")).toBe("bilans/2026-S48.md");
   });
 

@@ -3,7 +3,7 @@
  * to the reading sheet of a reference, to a state-of-the-art paragraph, to Markdown.
  */
 import type { Block, Run } from "../docx";
-import { citation, FICHE_FIELDS, type FicheField, type Reference } from "../library";
+import { citation, FICHE_FIELDS, type FicheField, type Paragraph, type Reference } from "../library";
 import { memo } from "../memo";
 import { normalize } from "../text";
 import type { Reader } from "../views";
@@ -229,4 +229,15 @@ export function noteMatrix(list: readonly LibraryNote[], by: "etiquette" | "coul
   }));
   rows.sort((a, b) => a.label.localeCompare(b.label, "fr"));
   return { cols, rows };
+}
+
+/**
+ * Passages marked « À citer » (violet) not yet used: no paragraph of the same reference contains
+ * them (accents and spacing ignored). What remains to write in the state of the art.
+ */
+export function notesToCite(list: readonly LibraryNote[], paragraphs: readonly Pick<Paragraph, "reference" | "text">[]): LibraryNote[] {
+  const written = new Map<string, string>();
+  for (const p of paragraphs) written.set(p.reference, `${written.get(p.reference) ?? ""} ${normalize(p.text)}`);
+  const flat = (s: string) => normalize(s).replace(/\s+/g, " ").trim();
+  return list.filter((n) => n.a.color === "violet" && n.a.quote && !(written.get(n.refId) ?? "").replace(/\s+/g, " ").includes(flat(n.a.quote).slice(0, 60)));
 }

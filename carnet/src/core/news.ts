@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.43.0", title: "De la lecture à l'écriture", detail: "L'État de l'art liste les passages surlignés « À citer » pas encore repris, avec « → Paragraphe ». Le Bilan de la semaine compte les passages annotés et reprend tes remarques.", href: "#/etat-de-l-art" },
   { version: "0.42.1", title: "Figures en image, aller à une page", detail: "Dans le lecteur, une zone encadrée → « Copier l'image » : la figure, nette, à coller dans une présentation. Le numéro de page se tape pour y aller. Les longs PDF restent légers sur le téléphone.", href: "#/notes" },
   { version: "0.42.0", title: "Le tableau de la littérature", detail: "Notes → Tableau : une ligne par référence, une colonne par étiquette (ou couleur), le nombre de notes dans chaque case. On voit qui parle de quoi, et les trous ; une case ouvre ses notes.", href: "#/notes?vue=tableau" },
   { version: "0.41.0", title: "Tes anciens surlignages, et les étiquettes en lot", detail: "Un PDF déjà annoté dans Acrobat, Zotero ou Edge : le lecteur propose de reprendre ses surlignages et commentaires (couleur la plus proche). Dans Notes : étiqueter d'un coup toutes les notes affichées, renommer ou fusionner une étiquette. Les notes sont aussi dans la Recherche.", href: "#/notes" },
