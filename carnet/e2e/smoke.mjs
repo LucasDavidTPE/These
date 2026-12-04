@@ -13,7 +13,7 @@ import { FakeGitHub } from "./fake-github.mjs";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
-const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -187,6 +187,13 @@ try {
       if ((await page.locator(".notes-page .annotation").count()) !== 1 || !(await page.isVisible("text=Engineers need a description"))) fail("notes : filtre par étiquette");
       if (!(await page.isVisible("text=Pas assez précis pour le dimensionnement."))) fail("notes : commentaire enregistré");
       await page.click('button:has-text("Remplir la fiche de lecture")');
+      await page.goto(BASE + "#/notes?vue=tableau");
+      await page.waitForSelector(".matrice");
+      const cell = page.locator("tr:has-text('Martin et al.') .case-matrice").first();
+      const n = Number(await cell.textContent());
+      await cell.click();
+      await page.waitForTimeout(150);
+      if ((await page.locator(".notes-page .annotation").count()) !== n) fail("tableau : une case ouvre ses notes");
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       await page.click("summary:has-text('Fiche de lecture')");

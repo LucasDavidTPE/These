@@ -201,3 +201,32 @@ export function retag(ws: Pick<Reader, "read"> & object, notes: readonly Pick<Li
   }
   return out;
 }
+
+export interface NoteMatrix {
+  cols: { key: string; label: string; total: number }[];
+  rows: { refId: string; label: string; title: string; cells: number[]; total: number }[];
+}
+
+/**
+ * The literature matrix: one row per reference, one column per tag (the most used) or per colour,
+ * the number of notes in each cell. Shows at a glance which papers speak of what — and the gaps.
+ */
+export function noteMatrix(list: readonly LibraryNote[], by: "etiquette" | "couleur", maxCols = 12): NoteMatrix {
+  const cols =
+    by === "couleur"
+      ? COLORS.map(([c, label]) => ({ key: c as string, label, total: list.filter((n) => n.a.color === c).length })).filter((c) => c.total > 0)
+      : tagCounts(list)
+          .slice(0, maxCols)
+          .map(([t, total]) => ({ key: t, label: t, total }));
+  const byRef = new Map<string, LibraryNote[]>();
+  for (const n of list) byRef.set(n.refId, [...(byRef.get(n.refId) ?? []), n]);
+  const rows = [...byRef].map(([refId, notes]) => ({
+    refId,
+    label: notes[0]!.ref ? citation(notes[0]!.ref) || notes[0]!.ref.cle || refId : refId,
+    title: notes[0]!.ref?.titre ?? "",
+    cells: cols.map((c) => notes.filter((n) => (by === "couleur" ? n.a.color === c.key : n.a.tags.includes(c.key))).length),
+    total: notes.length,
+  }));
+  rows.sort((a, b) => a.label.localeCompare(b.label, "fr"));
+  return { cols, rows };
+}

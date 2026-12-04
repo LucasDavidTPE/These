@@ -318,4 +318,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 11. Notes → filtrer (ex. « module ») → « Étiqueter ces N notes… » → ajouter « module complexe ».
     Choisir une seule étiquette → « Renommer » ; donner le nom d'une étiquette existante → « Fusionner ».
 12. Recherche : un mot d'un passage surligné → résultat « Note de lecture » → ouvre le PDF à la note.
+13. Notes → **Tableau** : une ligne par référence, une colonne par étiquette ; « Couleurs » pour les
+    colonnes par couleur. Cliquer une case : la liste de ses notes. Téléphone : le tableau défile
+    de côté, la première colonne reste visible.
 

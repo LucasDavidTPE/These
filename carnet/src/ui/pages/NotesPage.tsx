@@ -1,5 +1,20 @@
 import { useState, type CSSProperties } from "react";
-import { annotationsOf, ficheFromNotes, filterNotes, groupNotes, libraryNotes, libraryTags, notesBlocks, notesMarkdown, paragraphFromNote, retag, tagCounts, type GroupBy, type LibraryNote } from "../../core/annotations/library";
+import {
+  annotationsOf,
+  ficheFromNotes,
+  filterNotes,
+  groupNotes,
+  libraryNotes,
+  libraryTags,
+  noteMatrix,
+  notesBlocks,
+  notesMarkdown,
+  paragraphFromNote,
+  retag,
+  tagCounts,
+  type GroupBy,
+  type LibraryNote,
+} from "../../core/annotations/library";
 import { COLORS, annotationsJson, annotationsPath, updateAnnotation, type Annotation, type Color } from "../../core/annotations/model";
 import { dayOf, mediumDay } from "../../core/dates";
 import { PARAMETERS_PATH, patchReference, readAxisNames, referencePath } from "../../core/library";
@@ -33,12 +48,14 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [axis, setAxis] = useState<number | null>(() => Number(initial?.get("axe")) || null);
   const [refs, setRefs] = useState<string[]>(() => initial?.getAll("ref") ?? []);
   const [withNote, setWithNote] = useState(false);
-  const [by, setBy] = useState<GroupBy>(() => (GROUPS.find(([g]) => g === initial?.get("par"))?.[0] ?? "reference"));
+  const [by, setBy] = useState<GroupBy>(() => GROUPS.find(([g]) => g === initial?.get("par"))?.[0] ?? "reference");
   const [selected, setSelected] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const [paragraph, setParagraph] = useState<{ ref: string; text: string; theme: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [tagText, setTagText] = useState("");
+  const [view, setView] = useState<"liste" | "tableau">(() => (initial?.get("vue") === "tableau" ? "tableau" : "liste"));
+  const [matrixBy, setMatrixBy] = useState<"etiquette" | "couleur">("etiquette");
 
   const filter = { colors, tags: chosenTags, axis, refs, text, withNote };
   const list = filterNotes(all, filter);
@@ -94,7 +111,10 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const fillFiche = async (refId: string, notes: LibraryNote[]) => {
     const r = byId.get(refId);
     if (!r) return;
-    const fiche = ficheFromNotes(r.fiche, notes.map((n) => n.a));
+    const fiche = ficheFromNotes(
+      r.fiche,
+      notes.map((n) => n.a),
+    );
     await ws.write(referencePath(refId), patchReference(refId, ws.read(referencePath(refId)), { fiche }));
     flash(`fiche-${refId}`);
   };
@@ -123,7 +143,8 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
       {all.length === 0 ? (
         <section className="carte">
           <p>
-            <strong>Pas encore de notes.</strong> Ouvre une référence dans <a href="#/lectures">Lectures</a>, puis <strong>Lire et annoter</strong> : choisis le PDF, sélectionne un passage, donne-lui une couleur.
+            <strong>Pas encore de notes.</strong> Ouvre une référence dans <a href="#/lectures">Lectures</a>, puis <strong>Lire et annoter</strong> : choisis le PDF, sélectionne un passage, donne-lui
+            une couleur.
           </p>
           <ul className="legende-couleurs">
             {COLORS.map(([c, name, hex]) => (
@@ -132,15 +153,29 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
               </li>
             ))}
           </ul>
-          <p className="discret petit">Toutes les notes arrivent ici : on les trie par couleur, par étiquette, par axe de thèse, on cherche dedans, et on les envoie vers la fiche de lecture, l'état de l'art ou Word.</p>
+          <p className="discret petit">
+            Toutes les notes arrivent ici : on les trie par couleur, par étiquette, par axe de thèse, on cherche dedans, et on les envoie vers la fiche de lecture, l'état de l'art ou Word.
+          </p>
         </section>
       ) : (
         <>
           <section className="carte notes-filtres">
-            <input type="search" value={text} placeholder="Chercher dans les passages, les commentaires, les références…" aria-label="Chercher dans les notes" onChange={(e) => (setText(e.target.value), setLimit(PAGE))} />
+            <input
+              type="search"
+              value={text}
+              placeholder="Chercher dans les passages, les commentaires, les références…"
+              aria-label="Chercher dans les notes"
+              onChange={(e) => (setText(e.target.value), setLimit(PAGE))}
+            />
             <div className="puces-filtre" role="group" aria-label="Couleurs">
               {COLORS.map(([c, name, hex]) => (
-                <button key={c} className={`puce-filtre couleur${colors.includes(c) ? " actif" : ""}`} style={{ "--c": hex } as CSSProperties} aria-pressed={colors.includes(c)} onClick={() => setColors(toggle(colors, c))}>
+                <button
+                  key={c}
+                  className={`puce-filtre couleur${colors.includes(c) ? " actif" : ""}`}
+                  style={{ "--c": hex } as CSSProperties}
+                  aria-pressed={colors.includes(c)}
+                  onClick={() => setColors(toggle(colors, c))}
+                >
                   {name} <span className="discret">{colorCounts.get(c) ?? 0}</span>
                 </button>
               ))}
@@ -179,14 +214,53 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
               </div>
             ) : null}
             <div className="notes-barre">
-              <span className="discret petit">Regrouper par</span>
-              <div className="segments" role="radiogroup" aria-label="Regrouper par">
-                {GROUPS.map(([g, label]) => (
-                  <button key={g} role="radio" aria-checked={by === g} className={by === g ? "actif" : ""} onClick={() => setBy(g)}>
+              <div className="segments" role="radiogroup" aria-label="Affichage">
+                {(
+                  [
+                    ["liste", "Liste"],
+                    ["tableau", "Tableau"],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    role="radio"
+                    aria-checked={view === v}
+                    className={view === v ? "actif" : ""}
+                    onClick={() => setView(v)}
+                    title={v === "tableau" ? "Références × étiquettes : qui parle de quoi, et les trous" : undefined}
+                  >
                     {label}
                   </button>
                 ))}
               </div>
+              {view === "liste" ? (
+                <>
+                  <span className="discret petit">par</span>
+                  <div className="segments" role="radiogroup" aria-label="Regrouper par">
+                    {GROUPS.map(([g, label]) => (
+                      <button key={g} role="radio" aria-checked={by === g} className={by === g ? "actif" : ""} onClick={() => setBy(g)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="discret petit">colonnes</span>
+                  <div className="segments" role="radiogroup" aria-label="Colonnes du tableau">
+                    {(
+                      [
+                        ["etiquette", "Étiquettes"],
+                        ["couleur", "Couleurs"],
+                      ] as const
+                    ).map(([v, label]) => (
+                      <button key={v} role="radio" aria-checked={matrixBy === v} className={matrixBy === v ? "actif" : ""} onClick={() => setMatrixBy(v)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
               <span className="discret petit">
                 {filtered ? `${list.length} note${list.length > 1 ? "s" : ""} · ${nRefs} réf.` : ""}
                 {filtered ? (
@@ -219,9 +293,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
             </div>
             {list.length ? (
               <details className="notes-tri">
-                <summary className="petit">
-                  {chosenTags.length === 1 ? `Étiqueter ces ${list.length} notes, renommer #${chosenTags[0]}…` : `Étiqueter ces ${list.length} notes…`}
-                </summary>
+                <summary className="petit">{chosenTags.length === 1 ? `Étiqueter ces ${list.length} notes, renommer #${chosenTags[0]}…` : `Étiqueter ces ${list.length} notes…`}</summary>
                 <form
                   className="notes-tri-corps"
                   onSubmit={(e) => {
@@ -260,74 +332,95 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
 
           {list.length === 0 ? <p className="discret">Aucune note ne correspond.</p> : null}
 
-          {visible.map(({ g, notes }) => {
-            const ref = by === "reference" ? byId.get(g.key) : undefined;
-            return (
-              <section key={g.key || "-"} className="notes-groupe">
-                <header className="notes-groupe-tete">
-                  {by === "reference" ? (
-                    <>
+          {view === "tableau" && list.length ? (
+            <Matrix
+              m={noteMatrix(list, matrixBy, 14)}
+              by={matrixBy}
+              onPick={(refId, key) => {
+                if (refId) setRefs([refId]);
+                if (key) {
+                  if (matrixBy === "couleur") setColors([key as Color]);
+                  else setChosenTags([key]);
+                }
+                setView("liste");
+                setBy(refId ? "reference" : by);
+              }}
+            />
+          ) : null}
+
+          {view === "liste" &&
+            visible.map(({ g, notes }) => {
+              const ref = by === "reference" ? byId.get(g.key) : undefined;
+              return (
+                <section key={g.key || "-"} className="notes-groupe">
+                  <header className="notes-groupe-tete">
+                    {by === "reference" ? (
+                      <>
+                        <h2>
+                          <a href={`#/lectures/${g.key}`}>{g.label}</a> <span className="discret petit">{g.notes.length}</span>
+                        </h2>
+                        {ref?.titre ? <p className="discret petit titre-ref">{ref.titre}</p> : null}
+                        <p className="notes-groupe-outils">
+                          <a className="lien-texte" href={`#/lire/${g.key}`}>
+                            Ouvrir le PDF
+                          </a>
+                          <button
+                            className="lien-texte"
+                            onClick={() => void fillFiche(g.key, g.notes)}
+                            title="Chaque couleur va dans sa rubrique de la fiche : À retenir → objectif, Méthode → méthode, Résultat → résultats, Limite → limites, À citer → pour ma thèse"
+                          >
+                            {done === `fiche-${g.key}` ? "Fiche remplie ✓" : "Remplir la fiche de lecture"}
+                          </button>
+                        </p>
+                      </>
+                    ) : (
                       <h2>
-                        <a href={`#/lectures/${g.key}`}>{g.label}</a> <span className="discret petit">{g.notes.length}</span>
+                        {by === "etiquette" && g.key ? `#${g.label}` : by === "date" ? mediumDay(g.key) : g.label} <span className="discret petit">{g.notes.length}</span>
                       </h2>
-                      {ref?.titre ? <p className="discret petit titre-ref">{ref.titre}</p> : null}
-                      <p className="notes-groupe-outils">
-                        <a className="lien-texte" href={`#/lire/${g.key}`}>
-                          Ouvrir le PDF
-                        </a>
-                        <button className="lien-texte" onClick={() => void fillFiche(g.key, g.notes)} title="Chaque couleur va dans sa rubrique de la fiche : À retenir → objectif, Méthode → méthode, Résultat → résultats, Limite → limites, À citer → pour ma thèse">
-                          {done === `fiche-${g.key}` ? "Fiche remplie ✓" : "Remplir la fiche de lecture"}
-                        </button>
-                      </p>
-                    </>
-                  ) : (
-                    <h2>
-                      {by === "etiquette" && g.key ? `#${g.label}` : by === "date" ? mediumDay(g.key) : g.label} <span className="discret petit">{g.notes.length}</span>
-                    </h2>
-                  )}
-                </header>
-                <div className="annotations">
-                  {notes.map((n) => {
-                    const key = `${g.key}:${n.refId}:${n.a.id}`;
-                    const r = n.ref;
-                    return (
-                      <div key={key}>
-                        <AnnotationCard
-                          a={n.a}
-                          selected={selected === key}
-                          tagSuggestions={tags}
-                          source={by === "reference" ? undefined : { label: r ? `${r.cle || n.refId} — ${r.titre}` : n.refId, href: `#/lectures/${n.refId}` }}
-                          onSelect={() => setSelected(selected === key ? null : key)}
-                          onChange={(p) => change(n, p)}
-                          onRemove={undefined}
-                        />
-                        {selected === key ? (
-                          <p className="notes-actions">
-                            <a className="bouton petit" href={`#/lire/${n.refId}?note=${n.a.id}`}>
-                              Voir dans le PDF
-                            </a>
-                            <button className="bouton petit" onClick={() => setParagraph({ ref: n.refId, text: paragraphFromNote(n.refId, n.a), theme: n.a.tags[0] ?? "" })}>
-                              → Paragraphe d'état de l'art
-                            </button>
-                            <button
-                              className="bouton petit discret"
-                              onClick={() => {
-                                void navigator.clipboard?.writeText(`« ${n.a.quote} » (${r?.cle || n.refId}, p. ${n.a.page})${n.a.note ? ` — ${n.a.note}` : ""}`);
-                                flash(key);
-                              }}
-                            >
-                              {done === key ? "Copié ✓" : "Copier"}
-                            </button>
-                          </p>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-          {list.length > limit ? (
+                    )}
+                  </header>
+                  <div className="annotations">
+                    {notes.map((n) => {
+                      const key = `${g.key}:${n.refId}:${n.a.id}`;
+                      const r = n.ref;
+                      return (
+                        <div key={key}>
+                          <AnnotationCard
+                            a={n.a}
+                            selected={selected === key}
+                            tagSuggestions={tags}
+                            source={by === "reference" ? undefined : { label: r ? `${r.cle || n.refId} — ${r.titre}` : n.refId, href: `#/lectures/${n.refId}` }}
+                            onSelect={() => setSelected(selected === key ? null : key)}
+                            onChange={(p) => change(n, p)}
+                            onRemove={undefined}
+                          />
+                          {selected === key ? (
+                            <p className="notes-actions">
+                              <a className="bouton petit" href={`#/lire/${n.refId}?note=${n.a.id}`}>
+                                Voir dans le PDF
+                              </a>
+                              <button className="bouton petit" onClick={() => setParagraph({ ref: n.refId, text: paragraphFromNote(n.refId, n.a), theme: n.a.tags[0] ?? "" })}>
+                                → Paragraphe d'état de l'art
+                              </button>
+                              <button
+                                className="bouton petit discret"
+                                onClick={() => {
+                                  void navigator.clipboard?.writeText(`« ${n.a.quote} » (${r?.cle || n.refId}, p. ${n.a.page})${n.a.note ? ` — ${n.a.note}` : ""}`);
+                                  flash(key);
+                                }}
+                              >
+                                {done === key ? "Copié ✓" : "Copier"}
+                              </button>
+                            </p>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          {view === "liste" && list.length > limit ? (
             <button className="bouton" onClick={() => setLimit(limit + PAGE)}>
               Afficher {Math.min(PAGE, list.length - limit)} de plus ({list.length - limit} restantes)
             </button>
@@ -335,6 +428,69 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
         </>
       )}
       {paragraph ? <ParagraphEditor reference={paragraph.ref} initialText={paragraph.text} initialTheme={paragraph.theme} onClose={() => setParagraph(null)} /> : null}
+    </div>
+  );
+}
+
+/** The literature matrix: a click on a cell shows its notes. */
+function Matrix({ m, by, onPick }: { m: ReturnType<typeof noteMatrix>; by: "etiquette" | "couleur"; onPick(refId: string | null, key: string | null): void }) {
+  if (!m.cols.length) return <p className="discret">Aucune étiquette sur ces notes : ajoute-en dans le lecteur, ou d'un coup avec « Étiqueter ces notes ».</p>;
+  const max = Math.max(1, ...m.rows.flatMap((r) => r.cells));
+  return (
+    <div className="matrice-cadre">
+      <p className="discret petit matrice-legende">
+        {m.rows.length} référence{m.rows.length > 1 ? "s" : ""} × {m.cols.length} {by === "couleur" ? "couleurs" : "étiquettes les plus utilisées"} — nombre de notes ; une case vide est un trou.
+      </p>
+      <table className="matrice" aria-label="Notes par référence et par étiquette">
+        <thead>
+          <tr>
+            <th scope="col">Référence</th>
+            {m.cols.map((c) => (
+              <th key={c.key} scope="col">
+                <button className="lien-texte" onClick={() => onPick(null, c.key)} title={`Les ${c.total} notes ${by === "couleur" ? `« ${c.label} »` : `#${c.label}`}`}>
+                  {by === "couleur" ? <span className="teinte fixe" style={{ "--c": COLORS.find(([x]) => x === c.key)?.[2] } as CSSProperties} /> : "#"}
+                  {c.label}
+                </button>
+              </th>
+            ))}
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {m.rows.map((r) => (
+            <tr key={r.refId}>
+              <th scope="row">
+                <a href={`#/lectures/${r.refId}`} title={r.title}>
+                  {r.label}
+                </a>
+              </th>
+              {r.cells.map((n, i) => (
+                <td key={m.cols[i]!.key}>
+                  {n ? (
+                    <button
+                      className="case-matrice"
+                      style={{ "--f": String(0.15 + (0.85 * n) / max) } as CSSProperties}
+                      onClick={() => onPick(r.refId, m.cols[i]!.key)}
+                      aria-label={`${r.label}, ${m.cols[i]!.label} : ${n} note${n > 1 ? "s" : ""}`}
+                    >
+                      {n}
+                    </button>
+                  ) : (
+                    <span className="case-vide" aria-label="aucune">
+                      ·
+                    </span>
+                  )}
+                </td>
+              ))}
+              <td>
+                <button className="lien-texte" onClick={() => onPick(r.refId, null)}>
+                  {r.total}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -3309,3 +3309,103 @@ kbd {
 .lecteur-import span {
   flex: 1 1 260px;
 }
+
+/* ---- Literature matrix ------------------------------------------------------------------------ */
+
+.matrice-cadre {
+  overflow-x: auto;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  background: var(--surface);
+}
+
+.matrice {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 100%;
+}
+
+.matrice-legende {
+  margin: 0;
+  padding: 10px 12px 4px;
+  position: sticky;
+  left: 0;
+  max-width: 90vw;
+}
+
+.matrice th,
+.matrice td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--bord);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.matrice thead th {
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.matrice thead .lien-texte {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+}
+
+.matrice tbody th {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  font-weight: 500;
+  background: var(--surface);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.matrice td .lien-texte {
+  width: auto;
+  color: var(--accent);
+}
+
+.case-matrice {
+  min-width: 34px;
+  min-height: 30px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--texte);
+  background: color-mix(in srgb, var(--accent) calc(var(--f) * 55%), var(--surface));
+}
+
+.case-vide {
+  color: var(--bord);
+}
+
+.puces-filtre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Phone: each row of chips scrolls sideways instead of filling the screen. */
+@media (max-width: 899px) {
+  .notes-filtres .puces-filtre {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -14px;
+    padding: 0 14px;
+  }
+
+  .notes-filtres .puce-filtre {
+    flex: none;
+  }
+
+  .notes-page .page-titre p {
+    display: none;
+  }
+}

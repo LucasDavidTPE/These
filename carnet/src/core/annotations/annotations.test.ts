@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
-import { annotationsOf, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { annotationsOf, noteMatrix, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -277,5 +277,21 @@ describe("notes of the library", () => {
     expect(renamed).toHaveLength(1);
     expect(parseAnnotations("BIB-001", renamed[0]!.content).annotations.map((a) => a.tags)).toEqual([["module"], ["module"]]);
     expect(retag(ws, all, { remove: "absente" }, now)).toEqual([]);
+  });
+
+  it("literature matrix: references × tags or colours", () => {
+    const all = libraryNotes(ws);
+    expect(noteMatrix(all, "etiquette")).toEqual({
+      cols: [
+        { key: "module", label: "module", total: 2 },
+        { key: "méthode", label: "méthode", total: 1 },
+      ],
+      rows: [
+        { refId: "BIB-001", label: "Olard & Di Benedetto (2003)", title: "General 2S2P1D model", cells: [2, 1], total: 2 },
+        { refId: "BIB-002", label: "Pham (2015)", title: "TSRST", cells: [0, 0], total: 1 },
+      ],
+    });
+    expect(noteMatrix(all, "couleur").cols.map((c) => c.key)).toEqual(["vert", "bleu", "rose"]);
+    expect(noteMatrix(all, "couleur").rows[1]!.cells).toEqual([0, 0, 1]);
   });
 });

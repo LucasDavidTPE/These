@@ -259,4 +259,7 @@ trier, intuitif au possible ».
 - [x] Étiquettes en lot (0.41.0) : ajouter ou retirer une étiquette sur toutes les notes affichées,
       renommer une étiquette partout ou la fusionner dans une autre
 - [x] Les notes de lecture dans la Recherche (genre « Note de lecture », ouvre le PDF à la note)
+- [x] Tableau de la littérature (0.42.0) : références × étiquettes (ou couleurs), nombre de notes par
+      case, intensité selon le nombre, case vide = trou ; une case, une colonne ou un total ouvre les
+      notes correspondantes ; sur le téléphone, les filtres défilent en rangées
 
