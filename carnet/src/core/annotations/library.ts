@@ -1,0 +1,149 @@
+/**
+ * All the reading notes of the library: gathered, filtered, grouped, counted and exported —
+ * to the reading sheet of a reference, to a state-of-the-art paragraph, to Markdown.
+ */
+import { citation, FICHE_FIELDS, type FicheField, type Reference } from "../library";
+import { memo } from "../memo";
+import { normalize } from "../text";
+import type { Reader } from "../views";
+import { library } from "../views";
+import { ANNOTATIONS_DIR, COLORS, colorOf, parseAnnotations, type Annotation, type Color } from "./model";
+
+export interface LibraryNote {
+  refId: string;
+  ref: Reference | null;
+  a: Annotation;
+}
+
+/** Every annotation of every reference (memoised until a file changes). */
+export function libraryNotes(ws: Reader): LibraryNote[] {
+  return memo(ws, "libraryNotes", () => {
+    const { byId } = library(ws);
+    const out: LibraryNote[] = [];
+    for (const f of ws.list(ANNOTATIONS_DIR)) {
+      const m = /\/(BIB-\d{3,})\.json$/.exec(f.path);
+      if (!m) continue;
+      for (const a of parseAnnotations(m[1]!, f.content).annotations) out.push({ refId: m[1]!, ref: byId.get(m[1]!) ?? null, a });
+    }
+    return out;
+  });
+}
+
+/** Number of notes per reference (for the lists). */
+export function notesCount(ws: Reader): Map<string, number> {
+  return memo(ws, "notesCount", () => {
+    const m = new Map<string, number>();
+    for (const n of libraryNotes(ws)) m.set(n.refId, (m.get(n.refId) ?? 0) + 1);
+    return m;
+  });
+}
+
+export interface NotesFilter {
+  colors?: readonly Color[];
+  tags?: readonly string[];
+  refs?: readonly string[];
+  axis?: number | null;
+  /** Words to find in the quote, the note, the tags or the reference (accents ignored). */
+  text?: string;
+  /** Only the notes with a comment. */
+  withNote?: boolean;
+}
+
+export function filterNotes(list: readonly LibraryNote[], f: NotesFilter): LibraryNote[] {
+  const words = normalize(f.text ?? "")
+    .split(" ")
+    .filter(Boolean);
+  return list.filter(({ refId, ref, a }) => {
+    if (f.colors?.length && !f.colors.includes(a.color)) return false;
+    if (f.tags?.length && !f.tags.every((t) => a.tags.includes(t))) return false;
+    if (f.refs?.length && !f.refs.includes(refId)) return false;
+    if (f.axis !== undefined && f.axis !== null && ref?.axe !== f.axis) return false;
+    if (f.withNote && !a.note.trim()) return false;
+    if (words.length) {
+      const hay = normalize(`${a.quote} ${a.note} ${a.tags.join(" ")} ${ref ? `${citation(ref)} ${ref.titre}` : refId}`);
+      if (!words.every((w) => hay.includes(w))) return false;
+    }
+    return true;
+  });
+}
+
+export type GroupBy = "reference" | "couleur" | "etiquette" | "date";
+
+/** Groups in a useful order: references by citation, colours in their order, tags by count, dates newest first. */
+export function groupNotes(list: readonly LibraryNote[], by: GroupBy): { key: string; label: string; notes: LibraryNote[] }[] {
+  const groups = new Map<string, { key: string; label: string; notes: LibraryNote[] }>();
+  const put = (key: string, label: string, n: LibraryNote) => {
+    const g = groups.get(key) ?? { key, label, notes: [] };
+    g.notes.push(n);
+    groups.set(key, g);
+  };
+  for (const n of list) {
+    if (by === "reference") put(n.refId, n.ref ? citation(n.ref) || n.ref.titre || n.refId : n.refId, n);
+    else if (by === "couleur") put(n.a.color, colorOf(n.a.color)[1], n);
+    else if (by === "date") put(n.a.modified.slice(0, 10), n.a.modified.slice(0, 10), n);
+    else if (n.a.tags.length) for (const t of n.a.tags) put(t, t, n);
+    else put("", "Sans étiquette", n);
+  }
+  const out = [...groups.values()];
+  for (const g of out) g.notes.sort((x, y) => x.refId.localeCompare(y.refId) || x.a.page - y.a.page || (x.a.boxes[0]?.[1] ?? 0) - (y.a.boxes[0]?.[1] ?? 0));
+  if (by === "couleur") out.sort((a, b) => COLORS.findIndex(([c]) => c === a.key) - COLORS.findIndex(([c]) => c === b.key));
+  else if (by === "date") out.sort((a, b) => b.key.localeCompare(a.key));
+  else if (by === "etiquette") out.sort((a, b) => (a.key === "" ? 1 : b.key === "" ? -1 : b.notes.length - a.notes.length || a.label.localeCompare(b.label, "fr")));
+  else out.sort((a, b) => a.label.localeCompare(b.label, "fr"));
+  return out;
+}
+
+/** Tags of the library with their count, most used first. */
+export function tagCounts(list: readonly LibraryNote[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const n of list) for (const t of n.a.tags) m.set(t, (m.get(t) ?? 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+}
+
+/** « « quote » (p. 3) — note » : one line of a note, for exports. */
+export function noteLine(a: Annotation): string {
+  const q = a.quote ? `« ${a.quote} »` : a.kind === "zone" ? "[zone de la page]" : "";
+  return [q, `(p. ${a.page})`, a.note ? `— ${a.note}` : ""].filter(Boolean).join(" ");
+}
+
+/** The notes of a group as Markdown: by reference, in reading order, with the colour meaning. */
+export function notesMarkdown(title: string, list: readonly LibraryNote[]): string {
+  const L = [`# ${title}`, ""];
+  for (const g of groupNotes(list, "reference")) {
+    L.push(`## ${g.label}`, "");
+    if (g.notes[0]?.ref?.titre) L.push(`*${g.notes[0].ref.titre}*`, "");
+    for (const { a } of g.notes) L.push(`- **${colorOf(a.color)[1]}** ${noteLine(a)}${a.tags.length ? ` \`${a.tags.join("` `")}\`` : ""}`);
+    L.push("");
+  }
+  return L.join("\n").trimEnd() + "\n";
+}
+
+/** Where each colour goes in the reading sheet (« fiche ») of the old app. */
+export const COLOR_TO_FICHE: Record<Color, FicheField> = {
+  jaune: "objectif",
+  vert: "methode",
+  bleu: "resultats",
+  rose: "limites",
+  violet: "pourThese",
+};
+
+/**
+ * The reading sheet filled from the notes of a reference: for each field, its notes in reading
+ * order (what was already written in the field is kept, then the notes that are not in it yet).
+ */
+export function ficheFromNotes(current: Readonly<Record<FicheField, string>>, notes: readonly Annotation[]): Record<FicheField, string> {
+  const out = { ...current } as Record<FicheField, string>;
+  for (const [field] of FICHE_FIELDS) {
+    const lines = notes
+      .filter((a) => COLOR_TO_FICHE[a.color] === field)
+      .map((a) => `- ${noteLine(a)}`)
+      .filter((l) => !out[field].includes(l));
+    if (lines.length) out[field] = [out[field].trim(), ...lines].filter(Boolean).join("\n");
+  }
+  return out;
+}
+
+/** A state-of-the-art paragraph started from a note: the comment, then the quote, cited. */
+export function paragraphFromNote(refId: string, a: Annotation): string {
+  return [a.note.trim(), a.quote ? `« ${a.quote} » (p. ${a.page})` : "", `[@${refId}]`].filter(Boolean).join(" ");
+}

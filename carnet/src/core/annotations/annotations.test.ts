@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import { emptyFiche } from "./testing";
+import { ficheFromNotes, filterNotes, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { addAnnotation, annotationsJson, annotationsPath, cleanQuote, mergeAnnotationDocs, newId, parseAnnotations, removeAnnotation, selectionBoxes, updateAnnotation, type AnnotationDoc } from "./model";
+
+const T0 = "2026-12-05T09:00:00Z";
+const hl = (page: number, y: number, extra: Partial<Parameters<typeof addAnnotation>[1]> = {}) => ({ kind: "surlignage" as const, page, color: "jaune" as const, quote: "q", note: "", tags: [], boxes: [[0.1, y, 0.5, 0.02] as [number, number, number, number]], ...extra });
+
+describe("annotation file", () => {
+  it("round-trips, in reading order, with French field names", () => {
+    let d: AnnotationDoc = { reference: "BIB-003", pdf: { fingerprint: "abc", pages: 12 }, annotations: [] };
+    d = addAnnotation(d, hl(3, 0.5, { quote: "Le module chute", note: "important", tags: ["module"], color: "bleu" }), T0, "id2");
+    d = addAnnotation(d, hl(1, 0.2), T0, "id1");
+    d = addAnnotation(d, hl(3, 0.1, { kind: "zone", quote: "" }), T0, "id3");
+    const text = annotationsJson(d);
+    const raw = JSON.parse(text) as { pdf: unknown; annotations: { id: string; couleur: string; texte?: string; etiquettes?: string[] }[] };
+    expect(raw.pdf).toEqual({ empreinte: "abc", pages: 12 });
+    expect(raw.annotations.map((a) => a.id)).toEqual(["id1", "id3", "id2"]);
+    expect(raw.annotations[2]).toMatchObject({ couleur: "bleu", texte: "Le module chute", etiquettes: ["module"] });
+    expect(parseAnnotations("BIB-003", text)).toEqual(d);
+    expect(annotationsPath("BIB-003")).toBe("bibliotheque/annotations/BIB-003.json");
+  });
+
+  it("reads leniently: broken file, unknown colour, boxes out of the page", () => {
+    expect(parseAnnotations("BIB-1", "{ cassé").annotations).toEqual([]);
+    const d = parseAnnotations("BIB-1", JSON.stringify({ annotations: [{ id: "x", page: 2, couleur: "orange", zones: [[0.1, 1.4, -2, 0.1], [1, 2]] }, { page: 1 }, { id: "y", page: 0 }] }));
+    expect(d.annotations).toHaveLength(1);
+    expect(d.annotations[0]).toMatchObject({ color: "jaune", kind: "surlignage", boxes: [[0.1, 1, 0, 0.1]] });
+  });
+
+  it("updates, removes, and merges two devices' versions without losing a note", () => {
+    const base = addAnnotation({ reference: "BIB-1", pdf: null, annotations: [] }, hl(1, 0.1), T0, "a");
+    const pc = updateAnnotation(addAnnotation(base, hl(2, 0.1), T0, "b"), "a", { note: "écrit sur le PC" }, "2026-12-05T10:00:00Z");
+    const phone = updateAnnotation(addAnnotation(base, hl(3, 0.1), T0, "c"), "a", { note: "écrit sur le téléphone" }, "2026-12-05T11:00:00Z");
+    const m = mergeAnnotationDocs(pc, phone);
+    expect(m.annotations.map((a) => a.id)).toEqual(["a", "b", "c"]);
+    expect(m.annotations[0]!.note).toBe("écrit sur le téléphone");
+    expect(removeAnnotation(m, "b").annotations.map((a) => a.id)).toEqual(["a", "c"]);
+  });
+
+  it("merges selection rectangles into one box per line; cleans the quote", () => {
+    const boxes = selectionBoxes(
+      [
+        { x: 100, y: 200, width: 50, height: 10 },
+        { x: 150, y: 201, width: 60, height: 10 },
+        { x: 80, y: 214, width: 120, height: 10 },
+        { x: 5, y: 5, width: 0, height: 0 },
+      ],
+      1000,
+      2000,
+    );
+    expect(boxes).toEqual([
+      [0.1, 0.1, 0.11, 0.0055],
+      [0.08, 0.107, 0.12, 0.005],
+    ]);
+    expect(cleanQuote("le mo-\ndule  complexe\nmesuré")).toBe("le module complexe mesuré");
+    expect(newId(() => 0)).toBe("aaaaaaaa");
+  });
+});
+
+describe("notes of the library", () => {
+  const files: Record<string, string> = {
+    "bibliotheque/references/BIB-001.json": JSON.stringify({ cle: "Olard2003", titre: "General 2S2P1D model", auteurs: "Olard, F.; Di Benedetto, H.", annee: 2003, axe: 3 }),
+    "bibliotheque/references/BIB-002.json": JSON.stringify({ cle: "Pham2015", titre: "TSRST", auteurs: "Pham, N.", annee: 2015, axe: 4 }),
+    "bibliotheque/annotations/BIB-001.json": annotationsJson(
+      addAnnotation(addAnnotation({ reference: "BIB-001", pdf: null, annotations: [] }, hl(2, 0.3, { color: "vert", quote: "essai de module complexe", tags: ["module", "méthode"] }), T0, "m1"), hl(5, 0.2, { color: "bleu", quote: "δ = 0,3", note: "à comparer avec E3", tags: ["module"] }), T0, "m2"),
+    ),
+    "bibliotheque/annotations/BIB-002.json": annotationsJson(addAnnotation({ reference: "BIB-002", pdf: null, annotations: [] }, hl(1, 0.5, { color: "rose", quote: "seulement deux éprouvettes", note: "faible" }), "2026-12-04T09:00:00Z", "p1")),
+    "bibliotheque/annotations/notes.md": "x",
+  };
+  const ws = {
+    read: (p: string) => files[p] ?? null,
+    list: (prefix: string) => Object.entries(files).filter(([p]) => p.startsWith(`${prefix}/`)).map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
+  };
+
+  it("gathers, counts, filters", () => {
+    const all = libraryNotes(ws);
+    expect(all).toHaveLength(3);
+    expect(notesCount(ws).get("BIB-001")).toBe(2);
+    expect(filterNotes(all, { colors: ["bleu", "rose"] }).map((n) => n.a.id)).toEqual(["m2", "p1"]);
+    expect(filterNotes(all, { tags: ["module", "méthode"] }).map((n) => n.a.id)).toEqual(["m1"]);
+    expect(filterNotes(all, { axis: 4 }).map((n) => n.a.id)).toEqual(["p1"]);
+    expect(filterNotes(all, { text: "eprouvettes" }).map((n) => n.a.id)).toEqual(["p1"]);
+    expect(filterNotes(all, { text: "olard comparer" }).map((n) => n.a.id)).toEqual(["m2"]);
+    expect(filterNotes(all, { withNote: true }).map((n) => n.a.id)).toEqual(["m2", "p1"]);
+    expect(tagCounts(all)).toEqual([
+      ["module", 2],
+      ["méthode", 1],
+    ]);
+  });
+
+  it("groups by reference, colour, tag and date", () => {
+    const all = libraryNotes(ws);
+    expect(groupNotes(all, "reference").map((g) => [g.label, g.notes.length])).toEqual([
+      ["Olard & Di Benedetto (2003)", 2],
+      ["Pham (2015)", 1],
+    ]);
+    expect(groupNotes(all, "couleur").map((g) => g.label)).toEqual(["Méthode", "Résultat", "Limite, critique"]);
+    expect(groupNotes(all, "etiquette").map((g) => [g.key, g.notes.length])).toEqual([
+      ["module", 2],
+      ["méthode", 1],
+      ["", 1],
+    ]);
+    expect(groupNotes(all, "date").map((g) => g.key)).toEqual(["2026-12-05", "2026-12-04"]);
+  });
+
+  it("exports: Markdown, reading sheet by colour, state-of-the-art paragraph", () => {
+    const all = libraryNotes(ws);
+    const md = notesMarkdown("Module complexe", all);
+    expect(md).toContain("## Olard & Di Benedetto (2003)\n\n*General 2S2P1D model*");
+    expect(md).toContain("- **Résultat** « δ = 0,3 » (p. 5) — à comparer avec E3 `module`");
+    const notes1 = all.filter((n) => n.refId === "BIB-001").map((n) => n.a);
+    const fiche = ficheFromNotes({ ...emptyFiche(), methode: "Déjà écrit." }, notes1);
+    expect(fiche.methode).toBe("Déjà écrit.\n- « essai de module complexe » (p. 2)");
+    expect(fiche.resultats).toBe("- « δ = 0,3 » (p. 5) — à comparer avec E3");
+    // Twice: nothing added twice.
+    expect(ficheFromNotes(fiche, notes1)).toEqual(fiche);
+    expect(paragraphFromNote("BIB-001", notes1[1]!)).toBe("à comparer avec E3 « δ = 0,3 » (p. 5) [@BIB-001]");
+  });
+});
