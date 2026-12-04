@@ -1,3 +1,4 @@
+import { mergeAnnotationFiles } from "./core/annotations/model";
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { dayOf } from "./core/dates";
@@ -85,7 +86,7 @@ async function start() {
     // IndexedDB unavailable (very old browser, some private modes): memory only.
     local = new MemoryLocalStore();
   }
-  const ws = await Workspace.open(local, { device: settings.device, autoSyncDelay: SYNC_AFTER_CHANGE_MS });
+  const ws = await Workspace.open(local, { device: settings.device, autoSyncDelay: SYNC_AFTER_CHANGE_MS, merge: mergeAnnotationFiles });
   if (demo) {
     if (!ws.list("").length) {
       const { demoFiles, largeDemoFiles } = await import("./core/demo");

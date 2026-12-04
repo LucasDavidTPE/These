@@ -1,7 +1,8 @@
 /**
  * Browser smoke test of the built site, in demonstration mode (`npm run build && npm run test:e2e`).
  * Every page opens without a console error on a phone and on a PC, and the everyday actions work:
- * tick a task, capture, plan an appointment, mark a reading as read, keep the weekly review.
+ * tick a task, capture, plan an appointment, mark a reading as read, highlight a PDF passage and
+ * find it among the reading notes, keep the weekly review.
  * Every page passes the WCAG 2 A/AA checks of axe-core (contrast in both themes, names, roles).
  */
 import { spawn } from "node:child_process";
@@ -12,7 +13,7 @@ import { FakeGitHub } from "./fake-github.mjs";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
-const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -133,6 +134,40 @@ try {
       await page.keyboard.press("Enter");
       await page.waitForTimeout(300);
       if (!(await page.evaluate(() => location.hash)).startsWith("#/frise")) fail("palette Ctrl+K");
+      // Reading the demonstration PDF: a passage selected, highlighted « Limite », found in the notes.
+      await page.goto(BASE + "#/lire/BIB-001");
+      await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 15000 });
+      const picked = await page.evaluate(() => {
+        const span = [...document.querySelectorAll('.pdf-page[data-page="1"] .textLayer span')].find((x) => x.textContent.includes("Engineers need a description"));
+        if (!span) return false;
+        const text = span.firstChild;
+        const at = text.textContent.indexOf("Engineers need a description");
+        const r = document.createRange();
+        r.setStart(text, at);
+        r.setEnd(text, at + "Engineers need a description".length);
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        return true;
+      });
+      if (!picked) fail("lecteur : texte du PDF introuvable");
+      await page.waitForSelector(".selection-barre", { timeout: 3000 }).catch(() => fail("lecteur : barre de surlignage absente"));
+      await page.click('.selection-barre [aria-label="Surligner : Limite, critique"]').catch(() => null);
+      await page.waitForSelector(".annotation.choisi textarea", { timeout: 3000 }).catch(() => fail("lecteur : note créée et ouverte"));
+      await page.fill(".annotation.choisi textarea", "Pas assez précis pour le dimensionnement.");
+      await page.fill(".annotation.choisi input", "dimensionnement");
+      await page.keyboard.press("Enter");
+      if ((await page.locator(".surligne").count()) < 6) fail("lecteur : surlignage affiché");
+      await page.goto(BASE + "#/notes");
+      await page.waitForSelector(".notes-groupe");
+      await page.click('.puce-filtre:has-text("#dimensionnement")').catch(() => fail("notes : étiquette nouvelle"));
+      await page.waitForTimeout(150);
+      if ((await page.locator(".notes-page .annotation").count()) !== 1 || !(await page.isVisible("text=Engineers need a description"))) fail("notes : filtre par étiquette");
+      if (!(await page.isVisible("text=Pas assez précis pour le dimensionnement."))) fail("notes : commentaire enregistré");
+      await page.click('button:has-text("Remplir la fiche de lecture")');
+      await page.goto(BASE + "#/lectures/BIB-001");
+      await page.waitForTimeout(200);
+      await page.click("summary:has-text('Fiche de lecture')");
+      if (!(await page.locator(".formulaire textarea").evaluateAll((ts) => ts.some((t) => t.value.includes("« Engineers need a description » (p. 1) — Pas assez précis"))))) fail("notes : fiche remplie par couleur");
       await page.goto(BASE + "#/etat-de-l-art");
       await page.waitForTimeout(200);
       const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click("text=Tout en Word")]);

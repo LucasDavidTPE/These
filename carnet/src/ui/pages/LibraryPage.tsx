@@ -4,6 +4,7 @@ import { normalize } from "../../core/text";
 import { isOpenLead } from "../../core/leads";
 import { isUrgent, requestAlert } from "../../core/requests";
 import { leads, library, requests } from "../../core/views";
+import { notesCount } from "../../core/annotations/library";
 import { useToday, useWs } from "../context";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
 import { readingSheet } from "../../core/sheets";
@@ -27,6 +28,8 @@ export function StateBadge({ state }: { state: string }) {
 /** The reading list: what to read now first (score of the old workbook), then the rest. */
 export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const ws = useWs();
+  const counts = notesCount(ws);
+  const nNotes = [...counts.values()].reduce((a, b) => a + b, 0);
   const today = useToday();
   const { refs, params } = library(ws);
   const shelf: Shelf = SHELVES.some(([s]) => s === wanted) ? (wanted as Shelf) : "a-lire";
@@ -59,6 +62,9 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         <span className="espace" />
         <a className="bouton petit" href="#/demandes">
           Demandes{urgent ? <span className="compteur">{urgent}</span> : null}
+        </a>
+        <a className="bouton petit" href="#/notes" title="Tous les passages surlignés dans les PDF, à trier par couleur, étiquette, axe">
+          Notes{nNotes ? ` (${nNotes})` : ""}
         </a>
         <a className="bouton petit" href="#/pistes">
           Pistes{openLeads ? ` (${openLeads})` : ""}
@@ -144,7 +150,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
               </span>
               <span className="liste-detail deux-lignes">{r.ref.titre}</span>
               <span className="discret petit">
-                {[r.ref.priorite, r.hours ? `≈ ${r.hours} h` : "", r.ref.statut === "Lu" && r.ref.dateLecture ? `lu le ${r.ref.dateLecture.split("-").reverse().join("/")}` : ""]
+                {[r.ref.priorite, r.hours ? `≈ ${r.hours} h` : "", counts.get(r.ref.id) ? `${counts.get(r.ref.id)} note${counts.get(r.ref.id)! > 1 ? "s" : ""}` : "", r.ref.statut === "Lu" && r.ref.dateLecture ? `lu le ${r.ref.dateLecture.split("-").reverse().join("/")}` : ""]
                   .filter(Boolean)
                   .join(" · ")}
               </span>

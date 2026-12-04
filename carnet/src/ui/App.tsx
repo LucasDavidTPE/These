@@ -32,6 +32,8 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ de
 const StateOfArtPage = lazy(() => import("./pages/StateOfArtPage").then((m) => ({ default: m.StateOfArtPage })));
 const ZoteroPage = lazy(() => import("./pages/ZoteroPage").then((m) => ({ default: m.ZoteroPage })));
 const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ default: m.ReportPage })));
+const ReaderPage = lazy(() => import("./pages/ReaderPage").then((m) => ({ default: m.ReaderPage })));
+const NotesPage = lazy(() => import("./pages/NotesPage").then((m) => ({ default: m.NotesPage })));
 const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 
 function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
@@ -119,6 +121,12 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "lectures":
       page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} toPhotos={route.query.has("photos")} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} />;
       break;
+    case "lire":
+      page = route.args[0] ? <ReaderPage key={route.args[0]} id={route.args[0]} startPage={Number(route.query.get("page")) || undefined} focus={route.query.get("note") ?? undefined} /> : <NotesPage />;
+      break;
+    case "notes":
+      page = <NotesPage key={route.query.toString()} initial={route.query} />;
+      break;
     case "campagnes":
       page = route.args[0] ? <CampaignPage key={route.args[0]} slug={route.args[0]} /> : <CampaignsPage />;
       break;
@@ -200,7 +208,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
           <NavLink href="#/frise" icon="frise" label="Frise" active={p === "frise"} />
           <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
-          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "etat-de-l-art"} />
+          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "etat-de-l-art" || p === "lire" || p === "notes"} />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
           <NavLink href="#/manuscrits" icon="journal" label="Manuscrits" active={p === "manuscrits"} />
@@ -240,7 +248,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         <button className="capturer-rond" onClick={() => setCapturing(true)} aria-label="Capturer">
           <Icon name="plus" size={26} />
         </button>
-        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero"} />
+        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "lire" || p === "notes"} />
         <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "frise", "tableau", "rapport", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
       </nav>
 

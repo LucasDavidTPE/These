@@ -1,0 +1,291 @@
+import { useState, type CSSProperties } from "react";
+import { annotationsOf, ficheFromNotes, filterNotes, groupNotes, libraryNotes, libraryTags, notesBlocks, notesMarkdown, paragraphFromNote, tagCounts, type GroupBy, type LibraryNote } from "../../core/annotations/library";
+import { COLORS, annotationsJson, annotationsPath, updateAnnotation, type Annotation, type Color } from "../../core/annotations/model";
+import { dayOf, mediumDay } from "../../core/dates";
+import { PARAMETERS_PATH, patchReference, readAxisNames, referencePath } from "../../core/library";
+import { library } from "../../core/views";
+import { downloadBytes, downloadText } from "../../platform/download";
+import { useWs } from "../context";
+import { ParagraphEditor } from "../components/ParagraphEditor";
+import { AnnotationCard } from "../components/reader/AnnotationCard";
+
+const GROUPS: [GroupBy, string][] = [
+  ["reference", "Référence"],
+  ["couleur", "Couleur"],
+  ["etiquette", "Étiquette"],
+  ["date", "Date"],
+];
+const PAGE = 150;
+
+/**
+ * Every reading note of the library in one place: find, filter by colour, tag or axis, group, edit,
+ * and take further — to the reading sheet, to a state-of-the-art paragraph, to Word or Markdown.
+ */
+export function NotesPage({ initial }: { initial?: URLSearchParams }) {
+  const ws = useWs();
+  const { byId } = library(ws);
+  const all = libraryNotes(ws);
+  const tags = libraryTags(ws);
+  const axes = readAxisNames(ws.read(PARAMETERS_PATH));
+  const [text, setText] = useState(initial?.get("q") ?? "");
+  const [colors, setColors] = useState<Color[]>(() => (initial?.getAll("couleur") ?? []).filter((c): c is Color => COLORS.some(([x]) => x === c)));
+  const [chosenTags, setChosenTags] = useState<string[]>(() => initial?.getAll("etiquette") ?? []);
+  const [axis, setAxis] = useState<number | null>(() => Number(initial?.get("axe")) || null);
+  const [refs, setRefs] = useState<string[]>(() => initial?.getAll("ref") ?? []);
+  const [withNote, setWithNote] = useState(false);
+  const [by, setBy] = useState<GroupBy>(() => (GROUPS.find(([g]) => g === initial?.get("par"))?.[0] ?? "reference"));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+  const [paragraph, setParagraph] = useState<{ ref: string; text: string; theme: string } | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const filter = { colors, tags: chosenTags, axis, refs, text, withNote };
+  const list = filterNotes(all, filter);
+  const groups = groupNotes(list, by);
+  const filtered = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) > 0;
+  const nRefs = new Set(list.map((n) => n.refId)).size;
+  // Counts on what the other filters leave, so that a chip never promises notes that are not there.
+  const colorCounts = new Map<string, number>();
+  for (const n of filterNotes(all, { ...filter, colors: [] })) colorCounts.set(n.a.color, (colorCounts.get(n.a.color) ?? 0) + 1);
+  const tagChips = tagCounts(filterNotes(all, { ...filter, tags: [] })).slice(0, 30);
+  for (const t of chosenTags) if (!tagChips.some(([x]) => x === t)) tagChips.push([t, 0]);
+  const axisCounts = new Map<number, number>();
+  for (const n of filterNotes(all, { ...filter, axis: null })) if (n.ref?.axe) axisCounts.set(n.ref.axe, (axisCounts.get(n.ref.axe) ?? 0) + 1);
+
+  const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
+  const flash = (what: string) => {
+    setDone(what);
+    setTimeout(() => setDone(null), 2500);
+  };
+
+  const change = (n: LibraryNote, patch: Partial<Pick<Annotation, "color" | "note" | "tags">>) => {
+    const doc = annotationsOf(ws, n.refId);
+    void ws.write(annotationsPath(n.refId), annotationsJson(updateAnnotation(doc, n.a.id, patch, new Date().toISOString())));
+  };
+
+  const title = refs.length === 1 && byId.get(refs[0]!) ? `Notes — ${byId.get(refs[0]!)!.titre || refs[0]}` : chosenTags.length ? `Notes — ${chosenTags.join(", ")}` : "Notes de lecture";
+  const today = dayOf(new Date());
+  const subtitle = `${list.length} note${list.length > 1 ? "s" : ""} sur ${nRefs} référence${nRefs > 1 ? "s" : ""} — Carnet, ${mediumDay(today)}`;
+
+  const copyMarkdown = async () => {
+    const md = notesMarkdown(title, list);
+    try {
+      await navigator.clipboard.writeText(md);
+      flash("md");
+    } catch {
+      downloadText(`notes-${today}.md`, "text/markdown", md);
+    }
+  };
+  const word = async () => {
+    const { docxFromBlocks } = await import("../../core/docx");
+    const blocks = notesBlocks(title, subtitle, groups, by !== "reference");
+    downloadBytes(`notes-${today}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docxFromBlocks(blocks, title, new Date().toISOString()));
+  };
+  const fillFiche = async (refId: string, notes: LibraryNote[]) => {
+    const r = byId.get(refId);
+    if (!r) return;
+    const fiche = ficheFromNotes(r.fiche, notes.map((n) => n.a));
+    await ws.write(referencePath(refId), patchReference(refId, ws.read(referencePath(refId)), { fiche }));
+    flash(`fiche-${refId}`);
+  };
+
+  // The first notes only (a few hundred cards stay fast on a phone).
+  const visible: { g: (typeof groups)[number]; notes: LibraryNote[] }[] = [];
+  let left = limit;
+  for (const g of groups) {
+    if (left <= 0) break;
+    const notes = g.notes.slice(0, left);
+    left -= notes.length;
+    visible.push({ g, notes });
+  }
+
+  return (
+    <div className="page large notes-page">
+      <header className="page-titre">
+        <h1>Notes de lecture</h1>
+        <p className="discret">
+          {all.length
+            ? `${all.length} note${all.length > 1 ? "s" : ""} sur ${new Set(all.map((n) => n.refId)).size} référence${new Set(all.map((n) => n.refId)).size > 1 ? "s" : ""}. Les passages surlignés dans les PDF, avec leurs commentaires et leurs étiquettes.`
+            : "Les passages surlignés dans les PDF, avec leurs commentaires et leurs étiquettes, tous ici."}
+        </p>
+      </header>
+
+      {all.length === 0 ? (
+        <section className="carte">
+          <p>
+            <strong>Pas encore de notes.</strong> Ouvre une référence dans <a href="#/lectures">Lectures</a>, puis <strong>Lire et annoter</strong> : choisis le PDF, sélectionne un passage, donne-lui une couleur.
+          </p>
+          <ul className="legende-couleurs">
+            {COLORS.map(([c, name, hex]) => (
+              <li key={c}>
+                <span className="teinte fixe" style={{ "--c": hex } as CSSProperties} /> {name}
+              </li>
+            ))}
+          </ul>
+          <p className="discret petit">Toutes les notes arrivent ici : on les trie par couleur, par étiquette, par axe de thèse, on cherche dedans, et on les envoie vers la fiche de lecture, l'état de l'art ou Word.</p>
+        </section>
+      ) : (
+        <>
+          <section className="carte notes-filtres">
+            <input type="search" value={text} placeholder="Chercher dans les passages, les commentaires, les références…" aria-label="Chercher dans les notes" onChange={(e) => (setText(e.target.value), setLimit(PAGE))} />
+            <div className="puces-filtre" role="group" aria-label="Couleurs">
+              {COLORS.map(([c, name, hex]) => (
+                <button key={c} className={`puce-filtre couleur${colors.includes(c) ? " actif" : ""}`} style={{ "--c": hex } as CSSProperties} aria-pressed={colors.includes(c)} onClick={() => setColors(toggle(colors, c))}>
+                  {name} <span className="discret">{colorCounts.get(c) ?? 0}</span>
+                </button>
+              ))}
+              <button className={`puce-filtre${withNote ? " actif" : ""}`} aria-pressed={withNote} onClick={() => setWithNote(!withNote)}>
+                Avec un commentaire
+              </button>
+            </div>
+            {tagChips.length ? (
+              <div className="puces-filtre" role="group" aria-label="Étiquettes">
+                {tagChips.map(([t, n]) => (
+                  <button key={t} className={`puce-filtre${chosenTags.includes(t) ? " actif" : ""}`} aria-pressed={chosenTags.includes(t)} onClick={() => setChosenTags(toggle(chosenTags, t))}>
+                    #{t} <span className="discret">{n}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {axisCounts.size || axis ? (
+              <div className="puces-filtre" role="group" aria-label="Axes de la thèse">
+                {[...axisCounts.keys(), ...(axis && !axisCounts.has(axis) ? [axis] : [])]
+                  .sort((a, b) => a - b)
+                  .map((x) => (
+                    <button key={x} className={`puce-filtre${axis === x ? " actif" : ""}`} aria-pressed={axis === x} onClick={() => setAxis(axis === x ? null : x)}>
+                      Axe {x}
+                      {axes.get(x) ? ` · ${axes.get(x)}` : ""} <span className="discret">{axisCounts.get(x) ?? 0}</span>
+                    </button>
+                  ))}
+              </div>
+            ) : null}
+            {refs.length ? (
+              <div className="puces-filtre" role="group" aria-label="Références">
+                {refs.map((r) => (
+                  <button key={r} className="puce-filtre actif" aria-label={`Retirer le filtre ${r}`} onClick={() => setRefs(refs.filter((x) => x !== r))}>
+                    {byId.get(r)?.cle || r} ×
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className="notes-barre">
+              <span className="discret petit">Regrouper par</span>
+              <div className="segments" role="radiogroup" aria-label="Regrouper par">
+                {GROUPS.map(([g, label]) => (
+                  <button key={g} role="radio" aria-checked={by === g} className={by === g ? "actif" : ""} onClick={() => setBy(g)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="discret petit">
+                {filtered ? `${list.length} note${list.length > 1 ? "s" : ""} · ${nRefs} réf.` : ""}
+                {filtered ? (
+                  <>
+                    {" · "}
+                    <button
+                      className="lien-texte"
+                      onClick={() => {
+                        setText("");
+                        setColors([]);
+                        setChosenTags([]);
+                        setAxis(null);
+                        setRefs([]);
+                        setWithNote(false);
+                      }}
+                    >
+                      tout afficher
+                    </button>
+                  </>
+                ) : null}
+              </span>
+              <span className="notes-exports">
+                <button className="bouton petit" onClick={() => void copyMarkdown()} disabled={!list.length} title="Les notes affichées, en Markdown, pour un mail ou un brouillon">
+                  {done === "md" ? "Copié ✓" : "Copier"}
+                </button>
+                <button className="bouton petit" onClick={() => void word()} disabled={!list.length} title="Les notes affichées, regroupées comme à l'écran, dans un fichier Word">
+                  Word
+                </button>
+              </span>
+            </div>
+          </section>
+
+          {list.length === 0 ? <p className="discret">Aucune note ne correspond.</p> : null}
+
+          {visible.map(({ g, notes }) => {
+            const ref = by === "reference" ? byId.get(g.key) : undefined;
+            return (
+              <section key={g.key || "-"} className="notes-groupe">
+                <header className="notes-groupe-tete">
+                  {by === "reference" ? (
+                    <>
+                      <h2>
+                        <a href={`#/lectures/${g.key}`}>{g.label}</a> <span className="discret petit">{g.notes.length}</span>
+                      </h2>
+                      {ref?.titre ? <p className="discret petit titre-ref">{ref.titre}</p> : null}
+                      <p className="notes-groupe-outils">
+                        <a className="lien-texte" href={`#/lire/${g.key}`}>
+                          Ouvrir le PDF
+                        </a>
+                        <button className="lien-texte" onClick={() => void fillFiche(g.key, g.notes)} title="Chaque couleur va dans sa rubrique de la fiche : À retenir → objectif, Méthode → méthode, Résultat → résultats, Limite → limites, À citer → pour ma thèse">
+                          {done === `fiche-${g.key}` ? "Fiche remplie ✓" : "Remplir la fiche de lecture"}
+                        </button>
+                      </p>
+                    </>
+                  ) : (
+                    <h2>
+                      {by === "etiquette" && g.key ? `#${g.label}` : by === "date" ? mediumDay(g.key) : g.label} <span className="discret petit">{g.notes.length}</span>
+                    </h2>
+                  )}
+                </header>
+                <div className="annotations">
+                  {notes.map((n) => {
+                    const key = `${g.key}:${n.refId}:${n.a.id}`;
+                    const r = n.ref;
+                    return (
+                      <div key={key}>
+                        <AnnotationCard
+                          a={n.a}
+                          selected={selected === key}
+                          tagSuggestions={tags}
+                          source={by === "reference" ? undefined : { label: r ? `${r.cle || n.refId} — ${r.titre}` : n.refId, href: `#/lectures/${n.refId}` }}
+                          onSelect={() => setSelected(selected === key ? null : key)}
+                          onChange={(p) => change(n, p)}
+                          onRemove={undefined}
+                        />
+                        {selected === key ? (
+                          <p className="notes-actions">
+                            <a className="bouton petit" href={`#/lire/${n.refId}?note=${n.a.id}`}>
+                              Voir dans le PDF
+                            </a>
+                            <button className="bouton petit" onClick={() => setParagraph({ ref: n.refId, text: paragraphFromNote(n.refId, n.a), theme: n.a.tags[0] ?? "" })}>
+                              → Paragraphe d'état de l'art
+                            </button>
+                            <button
+                              className="bouton petit discret"
+                              onClick={() => {
+                                void navigator.clipboard?.writeText(`« ${n.a.quote} » (${r?.cle || n.refId}, p. ${n.a.page})${n.a.note ? ` — ${n.a.note}` : ""}`);
+                                flash(key);
+                              }}
+                            >
+                              {done === key ? "Copié ✓" : "Copier"}
+                            </button>
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+          {list.length > limit ? (
+            <button className="bouton" onClick={() => setLimit(limit + PAGE)}>
+              Afficher {Math.min(PAGE, list.length - limit)} de plus ({list.length - limit} restantes)
+            </button>
+          ) : null}
+        </>
+      )}
+      {paragraph ? <ParagraphEditor reference={paragraph.ref} initialText={paragraph.text} initialTheme={paragraph.theme} onClose={() => setParagraph(null)} /> : null}
+    </div>
+  );
+}

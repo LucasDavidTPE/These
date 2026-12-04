@@ -47,6 +47,8 @@ export interface AnnotationDoc {
   /** pdf.js fingerprint of the PDF annotated, and its page count: to warn when another PDF is opened. */
   pdf: { fingerprint: string; pages: number } | null;
   annotations: Annotation[];
+  /** Ids of the notes deleted, so that a merge with another device does not bring them back. */
+  removed?: string[];
 }
 
 const txt = (v: unknown) => (typeof v === "string" ? v : "");
@@ -90,8 +92,17 @@ export function parseAnnotations(ref: string, text: string | null): AnnotationDo
   const p = obj(b.pdf);
   return {
     reference: ref,
-    pdf: txt(p.empreinte) ? { fingerprint: txt(p.empreinte), pages: typeof p.pages === "number" ? p.pages : 0 } : null,
-    annotations: (Array.isArray(b.annotations) ? b.annotations : []).map(readAnnotation).filter((a): a is Annotation => a !== null).sort(byPosition),
+    pdf: txt(p.empreinte)
+      ? {
+          fingerprint: txt(p.empreinte),
+          pages: typeof p.pages === "number" ? p.pages : 0,
+        }
+      : null,
+    annotations: (Array.isArray(b.annotations) ? b.annotations : [])
+      .map(readAnnotation)
+      .filter((a): a is Annotation => a !== null)
+      .sort(byPosition),
+    ...(Array.isArray(b.supprimees) && b.supprimees.length ? { removed: b.supprimees.filter((x): x is string => typeof x === "string") } : {}),
   };
 }
 
@@ -114,6 +125,7 @@ export function annotationsJson(doc: AnnotationDoc): string {
       cree: a.created,
       modifie: a.modified,
     })),
+    ...(doc.removed?.length ? { supprimees: doc.removed } : {}),
   });
 }
 
@@ -130,21 +142,27 @@ export function newId(random: () => number = Math.random): string {
 }
 
 export function addAnnotation(doc: AnnotationDoc, a: Omit<Annotation, "id" | "created" | "modified">, now: string, id = newId()): AnnotationDoc {
-  return { ...doc, annotations: [...doc.annotations, { ...a, id, created: now, modified: now }].sort(byPosition) };
+  return {
+    ...doc,
+    annotations: [...doc.annotations, { ...a, id, created: now, modified: now }].sort(byPosition),
+  };
 }
 
 export function updateAnnotation(doc: AnnotationDoc, id: string, patch: Partial<Pick<Annotation, "color" | "note" | "tags" | "quote" | "boxes">>, now: string): AnnotationDoc {
-  return { ...doc, annotations: doc.annotations.map((a) => (a.id === id ? { ...a, ...patch, modified: now } : a)) };
+  return {
+    ...doc,
+    annotations: doc.annotations.map((a) => (a.id === id ? { ...a, ...patch, modified: now } : a)),
+  };
 }
 
 /** Removed from the file (the previous version stays in the repository's history). */
 export function removeAnnotation(doc: AnnotationDoc, id: string): AnnotationDoc {
-  return { ...doc, annotations: doc.annotations.filter((a) => a.id !== id) };
+  return { ...doc, annotations: doc.annotations.filter((a) => a.id !== id), removed: [...new Set([...(doc.removed ?? []), id])] };
 }
 
 /**
  * Two versions of the same reference's notes (two devices, offline): every note of both; for one
- * changed on both sides, the latest change wins. Nothing is lost but an older edit of the same note.
+ * changed on both sides, the latest change wins; one deleted on either side stays deleted.
  */
 export function mergeAnnotationDocs(a: AnnotationDoc, b: AnnotationDoc): AnnotationDoc {
   const byId = new Map(a.annotations.map((x) => [x.id, x]));
@@ -152,7 +170,13 @@ export function mergeAnnotationDocs(a: AnnotationDoc, b: AnnotationDoc): Annotat
     const y = byId.get(x.id);
     if (!y || x.modified > y.modified) byId.set(x.id, x);
   }
-  return { reference: a.reference, pdf: a.pdf ?? b.pdf, annotations: [...byId.values()].sort(byPosition) };
+  const removed = [...new Set([...(a.removed ?? []), ...(b.removed ?? [])])];
+  return {
+    reference: a.reference,
+    pdf: a.pdf ?? b.pdf,
+    annotations: [...byId.values()].filter((x) => !removed.includes(x.id)).sort(byPosition),
+    ...(removed.length ? { removed } : {}),
+  };
 }
 
 /**
@@ -180,4 +204,12 @@ export function cleanQuote(s: string): string {
     .replace(/(\p{L})-\s*\n\s*(\p{Ll})/gu, "$1$2")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Merge on sync of a notes file changed on two devices (see `WorkspaceOptions.merge`). */
+export function mergeAnnotationFiles(path: string, ours: string, theirs: string): string | null {
+  const m = /^bibliotheque\/annotations\/(BIB-\d+)\.json$/.exec(path);
+  if (!m) return null;
+  const merged = annotationsJson(mergeAnnotationDocs(parseAnnotations(m[1]!, ours), parseAnnotations(m[1]!, theirs)));
+  return merged;
 }

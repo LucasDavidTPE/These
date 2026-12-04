@@ -161,6 +161,7 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
       contre un GitHub simulé (synchronisation, version remise, fichier remis)
 - [x] Deux appareils en conflit, testé dans un navigateur (0.19.0) : PC et téléphone changent la même
       note sans réseau ; au retour, une version gardée, l'autre rangée dans « À régler », rien perdu
+- [x] Lire et annoter les PDF (0.40.0) : voir « Bibliothèque annotée » plus bas
 - [x] PDF sur kDrive (0.39.0) : lien kDrive privé par référence, ouvert partout (téléphone compris) ;
       lien de partage public signalé. L'API kDrive n'accepte pas d'appels depuis le site (vérifié le
       29/11, même avec une application OAuth déclarée) : pas d'ouverture directe ni de liste des fichiers
@@ -219,3 +220,36 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
    avec Crossref) demanderait d'autoriser `api.crossref.org` en plus de GitHub, seulement quand
    on clique « Compléter depuis le DOI ». D'accord ? (La règle actuelle : le site ne parle qu'à
    GitHub ; je ne l'ai pas changée.)
+
+## Bibliothèque annotée (nuit du 4 au 5 décembre)
+
+Demande : « un truc où je puisse prendre des notes sur les PDF et ensuite pouvoir facilement tout
+trier, intuitif au possible ».
+
+- [x] Modèle des notes (`src/core/annotations/`) : un fichier par référence,
+      `bibliotheque/annotations/BIB-xxx.json` (clés en français comme le reste) ; positions en
+      fractions de page (indépendantes du zoom et de l'appareil) ; empreinte du PDF annoté pour
+      prévenir si un autre PDF est ouvert ; notes supprimées retenues pour qu'une fusion ne les
+      ramène pas. Le PDF ne va jamais dans le dépôt
+- [x] Lecteur (`#/lire/BIB-xxx`) : pdf.js chargé à la demande, pages dessinées près de l'écran
+      seulement, couche de texte pour sélectionner ; sélection → cinq couleurs à sens fixe (1 à 5 au
+      clavier), « + note » (N), « Copier » avec la référence et la page ; outils Zone (encadrer une
+      figure, un tableau) et Note (épingle) ; panneau des notes (filtre par couleur, commentaire,
+      étiquettes avec suggestions, couleur, supprimer, Ctrl+Z) ; recherche dans le PDF ; zoom ;
+      reprend à la page quittée ; sur le téléphone, panneau en tiroir et barre de couleurs en bas
+- [x] Le PDF gardé sur l'appareil (stockage du navigateur) après la première ouverture : choisir
+      le fichier (téléphone : téléchargé depuis kDrive) ou le prendre dans le dossier « espace » (PC)
+- [x] Notes de lecture (`#/notes`) : toutes les notes de la bibliothèque, recherche sans accents,
+      filtres couleur / étiquette / axe / avec commentaire / référence (compteurs justes), regroupées
+      par référence, couleur, étiquette ou date ; modifiables sur place ; « Voir dans le PDF »,
+      « → Paragraphe d'état de l'art », copier ; export Markdown et Word des notes affichées
+- [x] « Remplir la fiche de lecture » : chaque couleur dans sa rubrique de la fiche de l'ancienne
+      appli (sans doublon si on recommence)
+- [x] Sur la fiche d'une référence : « Lire et annoter », ses notes (lisibles sans le PDF, sur le
+      téléphone) ; nombre de notes dans les Lectures ; « Notes » dans Ctrl+K
+- [x] Deux appareils qui annotent le même PDF hors ligne : les notes sont réunies à la
+      synchronisation, sans copie de conflit (testé)
+- [x] Démo : un article fictif écrit pour l'occasion (`public/demo/Bernard2017.pdf`, fait par
+      `scripts/demo-pdf.py`, reproductible) et ses notes ; test navigateur : sélectionner, surligner,
+      commenter, étiqueter, retrouver dans les notes, remplir la fiche ; accessibilité des 3 pages
+

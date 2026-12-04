@@ -1,0 +1,233 @@
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { colorOf, selectionBoxes, type Annotation, type Box } from "../../../core/annotations/model";
+import { pdfjs, type PdfDocument } from "../../../platform/pdf";
+
+export type Tool = "texte" | "zone" | "note";
+
+export interface PageSelection {
+  page: number;
+  boxes: Box[];
+  text: string;
+  /** Where to show the colour bar, as fractions of the page. */
+  anchor: [number, number];
+}
+
+interface Props {
+  doc: PdfDocument;
+  page: number;
+  /** Size of the page at scale 1 (PDF points). */
+  size: [number, number];
+  /** Width shown on screen (CSS pixels). */
+  width: number;
+  /** Rendered only when near the screen. */
+  near: boolean;
+  annotations: readonly Annotation[];
+  selected: string | null;
+  tool: Tool;
+  onSelect(id: string | null): void;
+  onArea(page: number, box: Box, kind: "zone" | "note"): void;
+}
+
+/** The largest canvas phones accept without failing silently (iOS: about 16 megapixels). */
+const MAX_PIXELS = 12_000_000;
+
+export function PdfPageView({ doc, page, size, width, near, annotations, selected, tool, onSelect, onArea }: Props) {
+  const scale = width / size[0];
+  const height = Math.round(size[1] * scale);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const text = useRef<HTMLDivElement>(null);
+  const [drawnAt, setDrawnAt] = useState("");
+  const key = `${width}:${height}`;
+  const drawn = near && drawnAt === key;
+  const [drag, setDrag] = useState<{
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!near) return;
+    let cancelled = false;
+    let task: { cancel(): void; promise: Promise<unknown> } | null = null;
+    void (async () => {
+      const p = await doc.getPage(page);
+      if (cancelled || !canvas.current || !text.current) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (width * height)));
+      const vp = p.getViewport({ scale: scale * dpr });
+      const c = canvas.current;
+      c.width = Math.floor(vp.width);
+      c.height = Math.floor(vp.height);
+      task = p.render({ canvas: c, viewport: vp });
+      try {
+        await task.promise;
+      } catch {
+        return; // cancelled (zoom, page left)
+      }
+      if (cancelled) return;
+      setDrawnAt(`${width}:${height}`);
+      const { TextLayer } = await pdfjs();
+      const box = text.current;
+      box.replaceChildren();
+      const layer = new TextLayer({
+        textContentSource: await p.getTextContent(),
+        container: box,
+        viewport: p.getViewport({ scale }),
+      });
+      await layer.render().catch(() => undefined);
+      // As in Firefox's reader: an element at the end so that a selection does not jump.
+      const end = document.createElement("div");
+      end.className = "fin-texte";
+      if (!cancelled) box.append(end);
+    })();
+    return () => {
+      cancelled = true;
+      task?.cancel();
+    };
+  }, [doc, page, scale, width, height, near]);
+
+  const at = (e: ReactPointerEvent): [number, number] => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+  };
+
+  /** Click on a highlight (the text layer is above them, so it is found by position). */
+  const onClick = (e: React.MouseEvent) => {
+    if (tool !== "texte") return;
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    const hit = [...annotations].reverse().find((a) => a.boxes.some(([bx, by, bw, bh]) => x >= bx - 0.003 && x <= bx + bw + 0.003 && y >= by - 0.004 && y <= by + bh + 0.004));
+    onSelect(hit?.id ?? null);
+  };
+
+  const style = {
+    width,
+    height,
+    "--total-scale-factor": scale,
+    "--scale-round-x": "1px",
+    "--scale-round-y": "1px",
+  } as CSSProperties;
+
+  return (
+    <div className={`pdf-page${tool !== "texte" ? " outil-" + tool : ""}`} data-page={page} style={style} onClick={onClick}>
+      <canvas ref={canvas} className={drawn ? "" : "en-cours"} aria-hidden="true" />
+      {!drawn ? <span className="pdf-page-num discret">{page}</span> : null}
+      <div className="surlignages" aria-hidden="true">
+        {annotations.flatMap((a) =>
+          a.kind === "note"
+            ? []
+            : a.boxes.map((b, i) => (
+                <div
+                  key={`${a.id}-${i}`}
+                  className={`${a.kind === "zone" ? "zone" : "surligne"}${a.id === selected ? " choisi" : ""}`}
+                  style={
+                    {
+                      left: `${b[0] * 100}%`,
+                      top: `${b[1] * 100}%`,
+                      width: `${b[2] * 100}%`,
+                      height: `${b[3] * 100}%`,
+                      "--c": colorOf(a.color)[2],
+                    } as CSSProperties
+                  }
+                />
+              )),
+        )}
+      </div>
+      <div ref={text} className="textLayer" />
+      {annotations
+        .filter((a) => a.kind === "note" || (a.note && a.kind !== "zone"))
+        .map((a) => {
+          const b = a.boxes[0];
+          if (!b) return null;
+          // A note on a highlight: in the margin, at the height of the passage (not over the text).
+          const left = a.kind === "note" ? b[0] : Math.max(0.93, Math.min(0.97, b[0] + b[2] + 0.01));
+          return (
+            <button
+              key={a.id}
+              className={`epingle${a.id === selected ? " choisi" : ""}`}
+              style={
+                {
+                  left: `${left * 100}%`,
+                  top: `${b[1] * 100}%`,
+                  "--c": colorOf(a.color)[2],
+                } as CSSProperties
+              }
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(a.id);
+              }}
+              aria-label={`Note page ${page} : ${a.note || a.quote}`.slice(0, 120)}
+              title={a.note || a.quote}
+            />
+          );
+        })}
+      {tool !== "texte" ? (
+        <div
+          className="pdf-dessin"
+          onPointerDown={(e) => {
+            const [x, y] = at(e);
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+            setDrag({ x0: x, y0: y, x1: x, y1: y });
+          }}
+          onPointerMove={(e) => {
+            if (!drag) return;
+            const [x, y] = at(e);
+            setDrag({ ...drag, x1: x, y1: y });
+          }}
+          onPointerUp={() => {
+            if (!drag) return;
+            const box: Box = [Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.abs(drag.x1 - drag.x0), Math.abs(drag.y1 - drag.y0)];
+            setDrag(null);
+            if (tool === "note") onArea(page, [drag.x1, drag.y1, 0, 0], "note");
+            else if (box[2] > 0.02 && box[3] > 0.01) onArea(page, box, "zone");
+          }}
+          onPointerCancel={() => setDrag(null)}
+        >
+          {drag && tool === "zone" ? (
+            <div
+              className="zone en-trace"
+              style={{
+                left: `${Math.min(drag.x0, drag.x1) * 100}%`,
+                top: `${Math.min(drag.y0, drag.y1) * 100}%`,
+                width: `${Math.abs(drag.x1 - drag.x0) * 100}%`,
+                height: `${Math.abs(drag.y1 - drag.y0) * 100}%`,
+              }}
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The text selected in a page of the reader, or null. */
+export function readSelection(root: HTMLElement): PageSelection | null {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+  const range = sel.getRangeAt(0);
+  const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+  const pageEl = start?.closest<HTMLElement>(".pdf-page");
+  if (!pageEl || !root.contains(pageEl)) return null;
+  const pr = pageEl.getBoundingClientRect();
+  const rects = [...range.getClientRects()]
+    .filter((r) => r.width > 0.5 && r.height > 0.5)
+    .filter((r) => r.top + r.height / 2 >= pr.top && r.top + r.height / 2 <= pr.bottom && r.left + r.width / 2 >= pr.left && r.left + r.width / 2 <= pr.right)
+    .map((r) => ({
+      x: r.left - pr.left,
+      y: r.top - pr.top,
+      width: r.width,
+      height: r.height,
+    }));
+  const boxes = selectionBoxes(rects, pr.width, pr.height);
+  if (!boxes.length) return null;
+  const last = boxes[boxes.length - 1]!;
+  return {
+    page: Number(pageEl.dataset.page),
+    boxes,
+    text: sel.toString(),
+    anchor: [last[0] + last[2] / 2, last[1] + last[3]],
+  };
+}

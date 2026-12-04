@@ -291,3 +291,25 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
       kDrive demandée la première fois). Sur le PC, « Ouvrir le PDF » ouvre toujours le fichier local.
 - [ ] Coller un lien de partage public (« Partager » dans kDrive) : le Carnet prévient en rouge.
 
+## Lire et annoter les PDF
+
+1. PC : Lectures → une référence → **Lire et annoter** → « Ouvrir … depuis le dossier » (ou
+   « Choisir le PDF… »). Les pages s'affichent ; la deuxième fois, le PDF s'ouvre tout seul.
+2. Sélectionner une phrase : la barre de couleurs apparaît sous la sélection. Cliquer une couleur
+   (ou taper 1 à 5) : le passage est surligné et sa carte s'ouvre à droite ; écrire une remarque,
+   des étiquettes (virgules), changer la couleur. « + note » (ou N) surligne et met le curseur dans
+   la remarque. Ctrl+Z annule ; Suppr supprime la note choisie.
+3. Outil **Zone** : encadrer une figure. Outil **Note** : cliquer pour épingler une remarque.
+4. Loupe : chercher un mot dans le PDF, cliquer un résultat pour y aller. Zoom − / + ; le
+   pourcentage remet à la largeur.
+5. Téléphone / iPad : télécharger le PDF depuis kDrive, puis « Choisir le PDF… » ; sélectionner
+   un passage : la barre de couleurs est en bas de l'écran. « Notes » ouvre le tiroir des notes.
+6. Ouvrir un autre PDF que celui annoté (autre édition) : un avertissement le signale.
+7. Lectures → **Notes** : filtrer par couleur, étiquette, axe ; regrouper par étiquette ; chercher
+   un mot sans accent ; cliquer une note pour la modifier, « Voir dans le PDF », « → Paragraphe
+   d'état de l'art » ; Copier (Markdown) et Word.
+8. « Remplir la fiche de lecture » (Notes ou fiche de la référence) : ouvrir la fiche de lecture,
+   chaque couleur est dans sa rubrique ; recommencer n'ajoute rien en double.
+9. Annoter le même PDF sur deux appareils hors connexion, puis synchroniser les deux : toutes les
+   notes sont là, rien dans « À régler ».
+

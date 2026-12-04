@@ -1,31 +1,100 @@
 import { describe, expect, it } from "vitest";
 import { emptyFiche } from "./testing";
-import { ficheFromNotes, filterNotes, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
-import { addAnnotation, annotationsJson, annotationsPath, cleanQuote, mergeAnnotationDocs, newId, parseAnnotations, removeAnnotation, selectionBoxes, updateAnnotation, type AnnotationDoc } from "./model";
+import { annotationsOf, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import {
+  addAnnotation,
+  annotationsJson,
+  annotationsPath,
+  cleanQuote,
+  mergeAnnotationDocs,
+  mergeAnnotationFiles,
+  newId,
+  parseAnnotations,
+  removeAnnotation,
+  selectionBoxes,
+  updateAnnotation,
+  type AnnotationDoc,
+} from "./model";
 
 const T0 = "2026-12-05T09:00:00Z";
-const hl = (page: number, y: number, extra: Partial<Parameters<typeof addAnnotation>[1]> = {}) => ({ kind: "surlignage" as const, page, color: "jaune" as const, quote: "q", note: "", tags: [], boxes: [[0.1, y, 0.5, 0.02] as [number, number, number, number]], ...extra });
+const hl = (page: number, y: number, extra: Partial<Parameters<typeof addAnnotation>[1]> = {}) => ({
+  kind: "surlignage" as const,
+  page,
+  color: "jaune" as const,
+  quote: "q",
+  note: "",
+  tags: [],
+  boxes: [[0.1, y, 0.5, 0.02] as [number, number, number, number]],
+  ...extra,
+});
 
 describe("annotation file", () => {
   it("round-trips, in reading order, with French field names", () => {
-    let d: AnnotationDoc = { reference: "BIB-003", pdf: { fingerprint: "abc", pages: 12 }, annotations: [] };
-    d = addAnnotation(d, hl(3, 0.5, { quote: "Le module chute", note: "important", tags: ["module"], color: "bleu" }), T0, "id2");
+    let d: AnnotationDoc = {
+      reference: "BIB-003",
+      pdf: { fingerprint: "abc", pages: 12 },
+      annotations: [],
+    };
+    d = addAnnotation(
+      d,
+      hl(3, 0.5, {
+        quote: "Le module chute",
+        note: "important",
+        tags: ["module"],
+        color: "bleu",
+      }),
+      T0,
+      "id2",
+    );
     d = addAnnotation(d, hl(1, 0.2), T0, "id1");
     d = addAnnotation(d, hl(3, 0.1, { kind: "zone", quote: "" }), T0, "id3");
     const text = annotationsJson(d);
-    const raw = JSON.parse(text) as { pdf: unknown; annotations: { id: string; couleur: string; texte?: string; etiquettes?: string[] }[] };
+    const raw = JSON.parse(text) as {
+      pdf: unknown;
+      annotations: {
+        id: string;
+        couleur: string;
+        texte?: string;
+        etiquettes?: string[];
+      }[];
+    };
     expect(raw.pdf).toEqual({ empreinte: "abc", pages: 12 });
     expect(raw.annotations.map((a) => a.id)).toEqual(["id1", "id3", "id2"]);
-    expect(raw.annotations[2]).toMatchObject({ couleur: "bleu", texte: "Le module chute", etiquettes: ["module"] });
+    expect(raw.annotations[2]).toMatchObject({
+      couleur: "bleu",
+      texte: "Le module chute",
+      etiquettes: ["module"],
+    });
     expect(parseAnnotations("BIB-003", text)).toEqual(d);
     expect(annotationsPath("BIB-003")).toBe("bibliotheque/annotations/BIB-003.json");
   });
 
   it("reads leniently: broken file, unknown colour, boxes out of the page", () => {
     expect(parseAnnotations("BIB-1", "{ cassé").annotations).toEqual([]);
-    const d = parseAnnotations("BIB-1", JSON.stringify({ annotations: [{ id: "x", page: 2, couleur: "orange", zones: [[0.1, 1.4, -2, 0.1], [1, 2]] }, { page: 1 }, { id: "y", page: 0 }] }));
+    const d = parseAnnotations(
+      "BIB-1",
+      JSON.stringify({
+        annotations: [
+          {
+            id: "x",
+            page: 2,
+            couleur: "orange",
+            zones: [
+              [0.1, 1.4, -2, 0.1],
+              [1, 2],
+            ],
+          },
+          { page: 1 },
+          { id: "y", page: 0 },
+        ],
+      }),
+    );
     expect(d.annotations).toHaveLength(1);
-    expect(d.annotations[0]).toMatchObject({ color: "jaune", kind: "surlignage", boxes: [[0.1, 1, 0, 0.1]] });
+    expect(d.annotations[0]).toMatchObject({
+      color: "jaune",
+      kind: "surlignage",
+      boxes: [[0.1, 1, 0, 0.1]],
+    });
   });
 
   it("updates, removes, and merges two devices' versions without losing a note", () => {
@@ -35,7 +104,15 @@ describe("annotation file", () => {
     const m = mergeAnnotationDocs(pc, phone);
     expect(m.annotations.map((a) => a.id)).toEqual(["a", "b", "c"]);
     expect(m.annotations[0]!.note).toBe("écrit sur le téléphone");
-    expect(removeAnnotation(m, "b").annotations.map((a) => a.id)).toEqual(["a", "c"]);
+    const removed = removeAnnotation(m, "b");
+    expect(removed.annotations.map((a) => a.id)).toEqual(["a", "c"]);
+    // Deleted on one device, still there on the other: stays deleted after the merge.
+    expect(mergeAnnotationDocs(pc, removed).annotations.map((a) => a.id)).toEqual(["a", "c"]);
+    expect(parseAnnotations("BIB-1", annotationsJson(removed)).removed).toEqual(["b"]);
+    // On sync: only the notes files are merged.
+    const merged = mergeAnnotationFiles("bibliotheque/annotations/BIB-1.json", annotationsJson(pc), annotationsJson(phone));
+    expect(parseAnnotations("BIB-1", merged).annotations.map((a) => a.id)).toEqual(["a", "b", "c"]);
+    expect(mergeAnnotationFiles("journal/2026-12-05.md", "a", "b")).toBeNull();
   });
 
   it("merges selection rectangles into one box per line; cleans the quote", () => {
@@ -60,17 +137,71 @@ describe("annotation file", () => {
 
 describe("notes of the library", () => {
   const files: Record<string, string> = {
-    "bibliotheque/references/BIB-001.json": JSON.stringify({ cle: "Olard2003", titre: "General 2S2P1D model", auteurs: "Olard, F.; Di Benedetto, H.", annee: 2003, axe: 3 }),
-    "bibliotheque/references/BIB-002.json": JSON.stringify({ cle: "Pham2015", titre: "TSRST", auteurs: "Pham, N.", annee: 2015, axe: 4 }),
+    "bibliotheque/references/BIB-001.json": JSON.stringify({
+      cle: "Olard2003",
+      titre: "General 2S2P1D model",
+      auteurs: "Olard, F.; Di Benedetto, H.",
+      annee: 2003,
+      axe: 3,
+    }),
+    "bibliotheque/references/BIB-002.json": JSON.stringify({
+      cle: "Pham2015",
+      titre: "TSRST",
+      auteurs: "Pham, N.",
+      annee: 2015,
+      axe: 4,
+    }),
     "bibliotheque/annotations/BIB-001.json": annotationsJson(
-      addAnnotation(addAnnotation({ reference: "BIB-001", pdf: null, annotations: [] }, hl(2, 0.3, { color: "vert", quote: "essai de module complexe", tags: ["module", "méthode"] }), T0, "m1"), hl(5, 0.2, { color: "bleu", quote: "δ = 0,3", note: "à comparer avec E3", tags: ["module"] }), T0, "m2"),
+      addAnnotation(
+        addAnnotation(
+          { reference: "BIB-001", pdf: null, annotations: [] },
+          hl(2, 0.3, {
+            color: "vert",
+            quote: "essai de module complexe",
+            tags: ["module", "méthode"],
+          }),
+          T0,
+          "m1",
+        ),
+        hl(5, 0.2, {
+          color: "bleu",
+          quote: "δ = 0,3",
+          note: "à comparer avec E3",
+          tags: ["module"],
+        }),
+        T0,
+        "m2",
+      ),
     ),
-    "bibliotheque/annotations/BIB-002.json": annotationsJson(addAnnotation({ reference: "BIB-002", pdf: null, annotations: [] }, hl(1, 0.5, { color: "rose", quote: "seulement deux éprouvettes", note: "faible" }), "2026-12-04T09:00:00Z", "p1")),
+    "bibliotheque/annotations/BIB-002.json": annotationsJson(
+      addAnnotation(
+        { reference: "BIB-002", pdf: null, annotations: [] },
+        hl(1, 0.5, {
+          color: "rose",
+          quote: "seulement deux éprouvettes",
+          note: "faible",
+        }),
+        "2026-12-04T09:00:00Z",
+        "p1",
+      ),
+    ),
     "bibliotheque/annotations/notes.md": "x",
   };
   const ws = {
     read: (p: string) => files[p] ?? null,
-    list: (prefix: string) => Object.entries(files).filter(([p]) => p.startsWith(`${prefix}/`)).map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
+    list: (prefix: string) =>
+      Object.entries(files)
+        .filter(([p]) => p.startsWith(`${prefix}/`))
+        .map(([path, content]) => ({
+          path,
+          content,
+          encoding: "utf-8" as const,
+          base: null,
+          dirty: false,
+          deleted: false,
+          rev: 0,
+          mtime: 0,
+        })),
   };
 
   it("gathers, counts, filters", () => {
@@ -116,5 +247,14 @@ describe("notes of the library", () => {
     // Twice: nothing added twice.
     expect(ficheFromNotes(fiche, notes1)).toEqual(fiche);
     expect(paragraphFromNote("BIB-001", notes1[1]!)).toBe("à comparer avec E3 « δ = 0,3 » (p. 5) [@BIB-001]");
+  });
+
+  it("Word blocks and the notes of one reference", () => {
+    const all = libraryNotes(ws);
+    const blocks = notesBlocks("Notes", "", groupNotes(all, "couleur"), true);
+    expect(blocks.map((b) => b.kind)).toEqual(["title", "h1", "li", "h1", "li", "h1", "li"]);
+    expect(blocks[4]!.runs.map((r) => r.text).join("")).toBe("Résultat — « δ = 0,3 » (p. 5) à comparer avec E3 [Olard & Di Benedetto (2003)]  #module");
+    expect(annotationsOf(ws, "BIB-002").annotations.map((a) => a.id)).toEqual(["p1"]);
+    expect(annotationsOf(ws, "BIB-009").annotations).toEqual([]);
   });
 });

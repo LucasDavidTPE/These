@@ -10,7 +10,7 @@ qui marche hors connexion. Les données sont des fichiers texte dans un dépôt 
 |---|---|
 | **Quotidien** | Aujourd'hui (tâches, notes, agenda Outlook, à lire), Semaine, Échéances, Journal, Capturer (`n`), Boîte, Recherche (`/`), « Aller à… » (`Ctrl K`) |
 | **Planning** | Frise de toute la thèse (le Gantt de l'ancienne appli, glisser pour déplacer, export SVG), « Ajouter à Outlook » pré-rempli |
-| **Lectures** | Bibliothèque de l'ancienne appli (mêmes formules), fiches, photos des pages annotées, fiches de lecture imprimées avec code QR, demandes de documents, pistes, Zotero (RIS / BibTeX dans les deux sens, doublons) |
+| **Lectures** | Bibliothèque de l'ancienne appli (mêmes formules), lecteur de PDF pour surligner et annoter (cinq couleurs, remarques, étiquettes ; le PDF reste sur l'appareil), toutes les notes à trier et exporter, fiches, photos des pages annotées, fiches de lecture imprimées avec code QR, demandes de documents, pistes, Zotero (RIS / BibTeX dans les deux sens, doublons) |
 | **État de l'art** | Paragraphes écrits ou dictés après chaque lecture, rangés par thème ; brouillon en Markdown ou en **Word** |
 | **Essais** | Campagnes, carnet de bord, scripts Python (`carnet.py`) dont les figures SVG arrivent dans le Carnet |
 | **Rédaction** | Manuscrits Word : plan, analyse, versions, fusion en un document, retours des relecteurs (Word ou PDF annoté) |

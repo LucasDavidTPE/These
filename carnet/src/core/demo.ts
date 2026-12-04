@@ -5,6 +5,7 @@
 import { dayTitle, mondayOf, shiftDay } from "./dates";
 import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
 import { paragraphContent, patchReference, referencePath } from "./library";
+import { annotationsJson, annotationsPath, type Annotation, type Box } from "./annotations/model";
 import { planPath, progressPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
 import { stableJson } from "./store/files";
 import { ajouterParties, ecrireManuscrit, manuscritVide, modifierPartie } from "./word/plan";
@@ -53,7 +54,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
 
   // Fictional references (the demo is public: nothing of a real thesis).
   const refs: [string, Record<string, unknown>][] = [
-    ["BIB-001", { cle: "Bernard2017", axe: 2, titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-2), verification: "Vérifié" }],
+    ["BIB-001", { cle: "Bernard2017", fichierPdf: "Bernard2017.pdf", axe: 2, titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-2), verification: "Vérifié" }],
     ["BIB-002", { cle: "Martin2019", axe: 1, titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
     ["BIB-003", { cle: "Dubois2021", axe: 3, contribution: "Montre que l'essai de retrait empêché donne la température de rupture à quelques degrés près, et propose un protocole court pour les enrobés aéronautiques.", voirAussi: "Martin et al. (2019) ; Bernard & Moreau (2017) ; Inconnu (2001)", commentObtenir: "PDF libre sur le site de la revue.", titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
     ["BIB-004", { cle: "Garcia2018", titre: "Design methods in practice: a survey", auteurs: "Garcia, E.", annee: 2018, support: "International Journal of Engineering Practice", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
@@ -175,6 +176,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
       content: stableJson({ titre: "Températures de rupture, E3 et E4", script: "campagnes/serie-a/scripts/sigma_t.py", ligne: 34, date: `${d(-2)}T17:12:41`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"], commande: "python campagnes/serie-a/scripts/sigma_t.py" }),
     },
     ...refs.map(([id, r]) => ({ path: referencePath(id), content: patchReference(id, null, r) })),
+    ...demoNotes(d),
     {
       path: `bibliotheque/paragraphes/BIB-001-${d(-2)}-170000.md`,
       content: paragraphContent({ reference: "BIB-001", theme: "Modélisation", date: d(-2), text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]" }),
@@ -226,4 +228,42 @@ export function largeDemoFiles(today: string): { path: string; content: string }
     for (let n = 0; n < 20; n++) out.push({ path: `campagnes/${slug}/notes/${d(-(c * 60 + n))}_note-${n}.md`, content: noteContent(`Note ${n}`, phrase(30)) });
   }
   return out;
+}
+
+/**
+ * Reading notes on the demonstration PDF (`public/demo/Bernard2017.pdf`, made by
+ * `scripts/demo-pdf.py`, whose output gives the boxes), and a few on a reference without PDF.
+ */
+function demoNotes(d: (n: number) => string): { path: string; content: string }[] {
+  let n = 0;
+  const note = (page: number, color: Annotation["color"], quote: string, boxes: Box[], extra: Partial<Annotation> = {}, day = -2): Annotation => ({
+    id: `demo${String(++n).padStart(4, "0")}`,
+    kind: "surlignage",
+    page,
+    color,
+    quote,
+    note: "",
+    tags: [],
+    boxes,
+    created: `${d(day)}T10:${String(10 + n).padStart(2, "0")}:00Z`,
+    modified: `${d(day)}T10:${String(10 + n).padStart(2, "0")}:00Z`,
+    ...extra,
+  });
+  const bernard = [
+    note(1, "jaune", "to give one model, with few constants, that holds over the whole range of the tests", [[0.2727, 0.3848, 0.5796, 0.0166]], { tags: ["modèle"] }),
+    note(1, "vert", "The model combines two springs, two parabolic elements and one dashpot.", [[0.3197, 0.2269, 0.5301, 0.0166]], { tags: ["modèle", "rhéologie"] }),
+    note(1, "vert", "The strain amplitude was kept below fifty microstrains", [[0.4779, 0.4692, 0.3865, 0.0166]], { note: "Même limite que dans nos essais E3–E4 : à citer dans le protocole.", tags: ["module complexe", "protocole"] }),
+    note(2, "bleu", "is 3.8 percent", [[0.1458, 0.1342, 0.0945, 0.0166]], { note: "Écart moyen sur la norme : bon ordre de grandeur pour comparer avec nos calages.", tags: ["calage"] }),
+    note(2, "bleu", "", [[0.1142, 0.1865, 0.7312, 0.2779]], { kind: "zone", note: "La courbe maîtresse type, à refaire avec nos données.", tags: ["courbe maîtresse"] }),
+    note(2, "rose", "Only two specimens were tested per", [[0.5769, 0.5416, 0.2552, 0.0166]], { note: "Faible pour séparer dispersion et erreur du modèle.", tags: ["répétabilité"] }),
+    note(2, "violet", "Its constants are found from a standard series in a few minutes.", [[0.1703, 0.6664, 0.4448, 0.0166]], { tags: ["calage"] }, -1),
+  ];
+  const martin = [
+    note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.12, 0.3, 0.6, 0.017]], { tags: ["échelle"] }, -6),
+    note(7, "rose", "Few studies compare both scales on the same material.", [[0.12, 0.52, 0.55, 0.017]], { note: "C'est exactement le trou que ma thèse vise.", tags: ["échelle", "piste"] }, -6),
+  ];
+  return [
+    { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },
+    { path: annotationsPath("BIB-002"), content: annotationsJson({ reference: "BIB-002", pdf: null, annotations: martin }) },
+  ];
 }

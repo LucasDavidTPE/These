@@ -6,11 +6,11 @@ import { useWs } from "../context";
 import { Dialog } from "./Dialog";
 
 /** Write (or rewrite) a state-of-the-art paragraph, typed or dictated, under a theme. */
-export function ParagraphEditor({ reference, paragraph, onClose }: { reference: string; paragraph?: Paragraph; onClose: () => void }) {
+export function ParagraphEditor({ reference, paragraph, initialText, initialTheme, onClose }: { reference: string; paragraph?: Paragraph; initialText?: string; initialTheme?: string; onClose: () => void }) {
   const ws = useWs();
   const themes = [...new Set(paragraphs(ws).map((p) => p.theme))].sort((a, b) => a.localeCompare(b, "fr"));
-  const [theme, setTheme] = useState(paragraph?.theme ?? "");
-  const [text, setText] = useState(paragraph?.text ?? "");
+  const [theme, setTheme] = useState(paragraph?.theme ?? initialTheme ?? "");
+  const [text, setText] = useState(paragraph?.text ?? initialText ?? "");
 
   const save = async () => {
     if (!text.trim()) return;

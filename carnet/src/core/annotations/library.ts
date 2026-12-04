@@ -2,12 +2,13 @@
  * All the reading notes of the library: gathered, filtered, grouped, counted and exported —
  * to the reading sheet of a reference, to a state-of-the-art paragraph, to Markdown.
  */
+import type { Block, Run } from "../docx";
 import { citation, FICHE_FIELDS, type FicheField, type Reference } from "../library";
 import { memo } from "../memo";
 import { normalize } from "../text";
 import type { Reader } from "../views";
 import { library } from "../views";
-import { ANNOTATIONS_DIR, COLORS, colorOf, parseAnnotations, type Annotation, type Color } from "./model";
+import { ANNOTATIONS_DIR, COLORS, annotationsPath, colorOf, parseAnnotations, type Annotation, type AnnotationDoc, type Color } from "./model";
 
 export interface LibraryNote {
   refId: string;
@@ -27,6 +28,16 @@ export function libraryNotes(ws: Reader): LibraryNote[] {
     }
     return out;
   });
+}
+
+/** The notes on one reference (memoised until a file changes). */
+export function annotationsOf(ws: Pick<Reader, "read"> & object, ref: string): AnnotationDoc {
+  return memo(ws, `annotations:${ref}`, () => parseAnnotations(ref, ws.read(annotationsPath(ref))));
+}
+
+/** Every tag used, most used first (suggestions when tagging). */
+export function libraryTags(ws: Reader): string[] {
+  return memo(ws, "libraryTags", () => tagCounts(libraryNotes(ws)).map(([t]) => t));
 }
 
 /** Number of notes per reference (for the lists). */
@@ -146,4 +157,23 @@ export function ficheFromNotes(current: Readonly<Record<FicheField, string>>, no
 /** A state-of-the-art paragraph started from a note: the comment, then the quote, cited. */
 export function paragraphFromNote(refId: string, a: Annotation): string {
   return [a.note.trim(), a.quote ? `« ${a.quote} » (p. ${a.page})` : "", `[@${refId}]`].filter(Boolean).join(" ");
+}
+
+/** The notes as a Word document (blocks of `docx.ts`): one heading per group, the passages in italics. */
+export function notesBlocks(title: string, subtitle: string, groups: readonly { label: string; notes: readonly LibraryNote[] }[], showSource: boolean): Block[] {
+  const out: Block[] = [{ kind: "title", runs: [{ text: title }] }];
+  if (subtitle) out.push({ kind: "note", runs: [{ text: subtitle }] });
+  for (const g of groups) {
+    out.push({ kind: "h1", runs: [{ text: g.label }] });
+    for (const { a, ref, refId } of g.notes) {
+      const runs: Run[] = [{ text: `${colorOf(a.color)[1]} — `, bold: true }];
+      if (a.quote) runs.push({ text: `« ${a.quote} »`, italic: true }, { text: ` (p. ${a.page})` });
+      else runs.push({ text: `p. ${a.page}` });
+      if (a.note) runs.push({ text: ` ${a.note}` });
+      if (showSource) runs.push({ text: ` [${ref ? citation(ref) || ref.cle || refId : refId}]` });
+      if (a.tags.length) runs.push({ text: `  #${a.tags.join(" #")}`, italic: true });
+      out.push({ kind: "li", runs });
+    }
+  }
+  return out;
 }

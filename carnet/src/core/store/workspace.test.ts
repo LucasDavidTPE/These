@@ -138,6 +138,30 @@ describe("Workspace (sync)", () => {
     expect(a.ws.list(CONFLICTS_DIR)).toHaveLength(1);
   });
 
+  it("merges without a conflict copy the files it knows how to merge", async () => {
+    const remote = new FakeRemote();
+    const merge = (path: string, ours: string, theirs: string) => (path.startsWith("notes/") ? [...new Set([...theirs.split("\n"), ...ours.split("\n")])].sort().join("\n") : null);
+    const open = async () => {
+      const ws = await Workspace.open(new MemoryLocalStore(), { now: () => NOW, autoSyncDelay: null, device: "test", merge });
+      await ws.attach(remote, "lucas/donnees@main");
+      return ws;
+    };
+    const a = await open();
+    const b = await open();
+    await a.write("notes/x.txt", "base");
+    await a.sync();
+    await b.sync();
+    await a.write("notes/x.txt", "base\nde A");
+    await a.sync();
+    await b.write("notes/x.txt", "base\nde B");
+    await b.sync();
+    expect(b.list(CONFLICTS_DIR)).toHaveLength(0);
+    expect(remote.content("notes/x.txt")).toBe("base\nde A\nde B");
+    await a.sync();
+    expect(a.read("notes/x.txt")).toBe("base\nde A\nde B");
+    expect(a.pending() + b.pending()).toBe(0);
+  });
+
   it("does not create a conflict copy when both devices wrote the same thing", async () => {
     const remote = new FakeRemote();
     const a = await device(remote);

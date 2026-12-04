@@ -28,6 +28,11 @@ export interface WorkspaceOptions {
   now?: () => number;
   /** Delay before syncing after a local change (ms); null: never automatically (tests). */
   autoSyncDelay?: number | null;
+  /**
+   * Files changed on both sides that can be merged without asking (reading notes: the union of
+   * both). Returns the merged content, or null to keep both versions (conflict copy).
+   */
+  merge?: (path: string, ours: string, theirs: string) => string | null;
 }
 
 const META_HEAD = "head";
@@ -354,6 +359,12 @@ export class Workspace {
       const cur = this.files.get(path) ?? rec; // may have changed during the await
       if (same && cur.rev === rec.rev) {
         updates.push({ ...cur, base: sha, dirty: false });
+        continue;
+      }
+      const merged = !same && encoding === "utf-8" && !cur.deleted ? (this.options.merge?.(path, cur.content, content) ?? null) : null;
+      if (merged !== null) {
+        // Changed on both sides, merged: the union is sent (no conflict copy).
+        updates.push(merged === content ? clean : { ...cur, content: merged, base: sha, dirty: true, rev: cur.rev + 1, mtime: this.now() });
         continue;
       }
       if (!same) {

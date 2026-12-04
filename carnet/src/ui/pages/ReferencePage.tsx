@@ -3,6 +3,9 @@ import { dayOf } from "../../core/dates";
 import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, kdriveLink, readAxisNames, seeAlso, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
+import { annotationsOf, ficheFromNotes } from "../../core/annotations/library";
+import { AnnotationCard } from "../components/reader/AnnotationCard";
+import { go } from "../router";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
 import { useToday, useWs } from "../context";
 import { FileHistory } from "../components/FileHistory";
@@ -52,6 +55,8 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const [printing, setPrinting] = useState(false);
   const [history, setHistory] = useState(false);
   const [copied, setCopied] = useState<"ligne" | "bibtex" | null>(null);
+  const [allNotes, setAllNotes] = useState(false);
+  const [filled, setFilled] = useState(false);
   const endPrint = useCallback(() => setPrinting(false), []);
   const photosRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -73,6 +78,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
 
   const save = (patch: ReferencePatch) => ws.write(referencePath(id), patchReference(id, ws.read(referencePath(id)), patch));
   const mine = paragraphs(ws).filter((p) => p.reference === id);
+  const notes = annotationsOf(ws, id).annotations;
   const mc = currentMonth(today, params);
   const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
   const hours = params.tempsHeures[r.priorite] ?? 1;
@@ -145,8 +151,11 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
           <button className="lien-texte" onClick={() => void copy("bibtex")} title="L'entrée BibTeX (même clé que l'export de la bibliothèque)">
             {copied === "bibtex" ? "Copié ✓" : "BibTeX"}
           </button>
+          <a href={`#/lire/${id}`} title="Lire le PDF dans le Carnet, surligner, annoter">
+            Lire et annoter
+          </a>
           {r.fichierPdf && folderSupported() ? (
-            <button className="lien-texte" onClick={() => void openPdf()}>
+            <button className="lien-texte" onClick={() => void openPdf()} title="Ouvrir le PDF dans le lecteur de Windows">
               Ouvrir le PDF
             </button>
           ) : null}
@@ -244,6 +253,48 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
             </label>
           ) : null}
         </div>
+      </section>
+
+      <section className="carte notes-ref">
+        <div className="carte-tete">
+          <h2>
+            Notes de lecture{notes.length ? <span className="discret petit"> {notes.length}</span> : null}
+          </h2>
+          <a className="bouton principal petit" href={`#/lire/${id}`}>
+            Lire et annoter
+          </a>
+        </div>
+        {notes.length === 0 ? (
+          <p className="discret">Ouvre le PDF ici même, surligne en cinq couleurs (à retenir, méthode, résultat, limite, à citer), écris tes remarques : tout arrive dans les notes, lisibles partout, même sans le PDF.</p>
+        ) : (
+          <>
+            <div className="annotations">
+              {(allNotes ? notes : notes.slice(0, 5)).map((a) => (
+                <AnnotationCard key={a.id} a={a} selected={false} tagSuggestions={[]} onSelect={() => go(`#/lire/${id}?note=${a.id}`)} />
+              ))}
+            </div>
+            <p className="petit ligne-outils">
+              {notes.length > 5 && !allNotes ? (
+                <button className="lien-texte" onClick={() => setAllNotes(true)}>
+                  Voir les {notes.length} notes
+                </button>
+              ) : null}
+              <button
+                className="lien-texte"
+                onClick={() => {
+                  void save({ fiche: ficheFromNotes(r.fiche, notes) });
+                  setFilled(true);
+                }}
+                title="Chaque couleur va dans sa rubrique : À retenir → objectif, Méthode → méthode, Résultat → résultats, Limite → limites, À citer → pour ma thèse"
+              >
+                {filled ? "Fiche remplie ✓" : "Remplir la fiche de lecture avec les notes"}
+              </button>
+              <a className="lien-texte" href={`#/notes?ref=${id}`}>
+                Trier, exporter
+              </a>
+            </p>
+          </>
+        )}
       </section>
 
       <section className="carte">

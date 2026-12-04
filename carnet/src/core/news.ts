@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.40.0", title: "Lire et annoter les PDF", detail: "Sur une référence, « Lire et annoter » : sélectionne un passage, choisis sa couleur (à retenir, méthode, résultat, limite, à citer), écris ta remarque, étiquette-le. Toutes les notes se trient dans Lectures → Notes, partent vers la fiche de lecture, l'état de l'art ou Word. Le PDF reste sur l'appareil.", href: "#/notes" },
   { version: "0.39.0", title: "Les PDF sur kDrive, depuis le téléphone", detail: "Sur une référence, colle le lien kDrive de son PDF : « PDF (kDrive) » l'ouvre partout, téléphone compris. Le Carnet signale un lien de partage public.", href: "#/lectures" },
   { version: "0.38.0", title: "Recherche par genre", detail: "Sous la recherche : Journal, Référence, Planning, Figure… avec leur nombre ; un clic ne garde que ce genre.", href: "#/recherche" },
   { version: "0.37.0", title: "Tâches récurrentes", detail: "Réglages → Tâches récurrentes : ce qui revient certains jours (« sauvegarder les exports », le vendredi) s'ajoute tout seul à la note du jour.", href: "#/reglages" },
