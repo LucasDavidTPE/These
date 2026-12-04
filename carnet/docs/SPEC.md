@@ -74,6 +74,7 @@ carnet/
 | `bibliotheque/demandes/DEM-001.json` | une demande de document (format de l'ancienne appli) |
 | `bibliotheque/parametres.json` | plan de lecture (début, nombre de mois, barème) |
 | `bibliotheque/photos/BIB-001/2026-11-28-143005.jpg` | une page annotée (JPEG ≤ 1600 px) |
+| `bibliotheque/annotations/BIB-001.json` | les notes de lecture sur le PDF d'une référence (voir 4 bis) ; le PDF n'est jamais dans le dépôt |
 | `bibliotheque/paragraphes/BIB-001-2026-11-28-143005.md` | un paragraphe d'état de l'art (en-tête `reference`, `theme`, `date`, puis le texte) |
 | `campagnes/<slug>/campagne.json` | une campagne (format de l'ancienne appli ; le Carnet ne modifie que le statut) |
 | `campagnes/<slug>/notes/2026-11-28_titre.md` | une note du carnet de bord (`# Titre` puis le texte) |
@@ -120,6 +121,22 @@ carnet/
   `[@BIB-020]` remplacé par « Olard & Di Benedetto (2003) », références listées à la fin.
 - **Photos** : réduites sur l'appareil (1600 px, JPEG 0,8) ; un appareil ne télécharge une photo que
   lorsqu'il l'affiche, puis la garde (synchronisation légère).
+
+- **Lire et annoter** (`#/lire/BIB-001`, ajouté en 0.40) : le PDF lu par pdf.js (chargé à la
+  demande), choisi sur l'appareil ou pris dans le dossier « espace », puis gardé sur l'appareil
+  (stockage du navigateur, jamais synchronisé). Notes : surlignage (passage sélectionné), zone
+  (cadre), note épinglée ; cinq couleurs à sens fixe (jaune « À retenir », vert « Méthode », bleu
+  « Résultat », rose « Limite, critique », violet « À citer ») ; remarque et étiquettes.
+  Fichier `bibliotheque/annotations/BIB-001.json` :
+  `{ reference, pdf: { empreinte, pages }, annotations: [{ id, type, page, couleur, texte, note,
+  etiquettes, zones: [[x, y, l, h]…], cree, modifie }], supprimees: [id…] }` — positions en
+  fractions de la page (0 à 1, origine en haut à gauche), `empreinte` de pdf.js pour prévenir si un
+  autre PDF est ouvert, `supprimees` pour qu'une fusion ne ramène pas une note supprimée. Modifié
+  sur deux appareils : fusionné à la synchronisation (union par id, la plus récente gagne).
+  Les notes déjà dans un PDF (Acrobat, Zotero…) peuvent être reprises, une fois.
+- **Notes de lecture** (`#/notes`) : toutes les notes ; filtres couleur, étiquette, axe, référence,
+  texte ; regroupées ou en tableau références × étiquettes ; étiquettes en lot ; vers la fiche de
+  lecture (couleur → rubrique), un paragraphe d'état de l'art, Markdown, Word.
 
 ## 4 ter. Campagnes et scripts Python (phase C4)
 
