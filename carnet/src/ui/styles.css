@@ -3278,3 +3278,34 @@ kbd {
   gap: 4px 16px;
   margin: 8px 0 0;
 }
+
+.notes-tri summary {
+  cursor: pointer;
+  color: var(--discret);
+}
+
+.notes-tri-corps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.notes-tri-corps input {
+  flex: 1 1 200px;
+  width: auto;
+}
+
+.lecteur-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+}
+
+.lecteur-import span {
+  flex: 1 1 260px;
+}

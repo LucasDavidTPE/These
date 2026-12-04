@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.41.0", title: "Tes anciens surlignages, et les étiquettes en lot", detail: "Un PDF déjà annoté dans Acrobat, Zotero ou Edge : le lecteur propose de reprendre ses surlignages et commentaires (couleur la plus proche). Dans Notes : étiqueter d'un coup toutes les notes affichées, renommer ou fusionner une étiquette. Les notes sont aussi dans la Recherche.", href: "#/notes" },
   { version: "0.40.0", title: "Lire et annoter les PDF", detail: "Sur une référence, « Lire et annoter » : sélectionne un passage, choisis sa couleur (à retenir, méthode, résultat, limite, à citer), écris ta remarque, étiquette-le. Toutes les notes se trient dans Lectures → Notes, partent vers la fiche de lecture, l'état de l'art ou Word. Le PDF reste sur l'appareil.", href: "#/notes" },
   { version: "0.39.0", title: "Les PDF sur kDrive, depuis le téléphone", detail: "Sur une référence, colle le lien kDrive de son PDF : « PDF (kDrive) » l'ouvre partout, téléphone compris. Le Carnet signale un lien de partage public.", href: "#/lectures" },
   { version: "0.38.0", title: "Recherche par genre", detail: "Sous la recherche : Journal, Référence, Planning, Figure… avec leur nombre ; un clic ne garde que ce genre.", href: "#/recherche" },

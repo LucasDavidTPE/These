@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react";
 import { annotationsOf, libraryTags } from "../../core/annotations/library";
+import { addFoundNotes, readPdfNotes, type FoundNote } from "../../core/annotations/importPdf";
 import {
   COLORS,
   addAnnotation,
@@ -86,6 +87,9 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const [results, setResults] = useState<{ page: number; before: string; hit: string; after: string }[] | null>(null);
   const [lastRemoved, setLastRemoved] = useState<AnnotationDoc | null>(null);
   const [width, setWidth] = useState(800);
+  // Notes already in the PDF (Acrobat, Zotero, Edge…), offered once.
+  const [found, setFound] = useState<{ doc: PdfDocument; notes: FoundNote[] } | null>(null);
+  const [declined, setDeclined] = useState(() => store.get(`carnet.lecteur.import.${id}`) === "non");
   const pagesRef = useRef<HTMLDivElement>(null);
   const texts = useRef<string[] | null>(null);
   const undo = useRef<AnnotationDoc[]>([]);
@@ -140,6 +144,17 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   }, [id, demoPdf]);
 
   useEffect(() => () => void pdf?.doc.destroy(), [pdf]);
+
+  useEffect(() => {
+    if (!pdf) return;
+    let stop = false;
+    readPdfNotes(pdf.doc as never)
+      .then((notes) => !stop && setFound({ doc: pdf.doc, notes }))
+      .catch(() => undefined);
+    return () => {
+      stop = true;
+    };
+  }, [pdf]);
 
   const saveRef = (patch: ReferencePatch) => ws.write(referencePath(id), patchReference(id, ws.read(referencePath(id)), patch));
 
@@ -393,6 +408,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   for (const a of ann.annotations) counts.set(a.color, (counts.get(a.color) ?? 0) + 1);
   const mismatch = pdf && ann.pdf && ann.pdf.fingerprint && pdf.fingerprint && ann.pdf.fingerprint !== pdf.fingerprint && ann.annotations.length > 0;
   const title = r ? citation(r) || r.cle || r.id : id;
+  const importable = found && pdf && found.doc === pdf.doc && !declined ? addFoundNotes(ann, found.notes, new Date().toISOString()) : null;
 
   const setZoomTo = (z: number) => {
     const page = current;
@@ -528,6 +544,26 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
         <p className="lecteur-alerte" role="status">
           <Icon name="alerte" size={16} /> Ce PDF n'est pas celui qui a été annoté (autre édition ?) : les surlignages peuvent être décalés. Les notes restent justes.
         </p>
+      ) : null}
+
+      {importable && importable.added > 0 ? (
+        <div className="lecteur-import carte" role="status">
+          <span>
+            Ce PDF contient <strong>{importable.added} note{importable.added > 1 ? "s" : ""}</strong> faite{importable.added > 1 ? "s" : ""} dans un autre logiciel (Acrobat, Zotero, Edge…).
+          </span>
+          <button className="bouton petit principal" onClick={() => void commit(importable.doc).then(() => setPanel("notes"))}>
+            Les reprendre
+          </button>
+          <button
+            className="bouton petit discret"
+            onClick={() => {
+              store.set(`carnet.lecteur.import.${id}`, "non");
+              setDeclined(true);
+            }}
+          >
+            Non merci
+          </button>
+        </div>
       ) : null}
 
       <div className="lecteur-corps">

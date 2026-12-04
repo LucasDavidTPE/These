@@ -2,6 +2,7 @@
  * What the pages show, computed from the workspace. Pure functions of the files: the pages stay
  * thin, and all of this is tested under Node.
  */
+import { ANNOTATIONS_DIR, colorOf, parseAnnotations } from "./annotations/model";
 import { memo } from "./memo";
 import { dayTitle, mediumDay, shortDay } from "./dates";
 import { INBOX_DIR, captureMoment, captureTitle } from "./inbox";
@@ -234,6 +235,16 @@ export function searchEntries(ws: Reader): SearchEntry[] {
   const lib = library(ws);
   for (const r of lib.refs) {
     out.push({ id: `r:${r.id}`, kind: "Référence", title: citation(r) || r.titre, detail: r.titre, words: `${r.auteurs} ${r.cle} ${r.support} ${r.commentaire} ${r.contribution} ${Object.values(r.fiche).join(" ")}`, href: `#/lectures/${r.id}` });
+  }
+  // Reading notes on the PDFs: the passage is the title, the comment and tags are searched too.
+  for (const f of ws.list(ANNOTATIONS_DIR)) {
+    const m = /\/(BIB-\d+)\.json$/.exec(f.path);
+    if (!m) continue;
+    const r = lib.byId.get(m[1]!);
+    for (const a of parseAnnotations(m[1]!, f.content).annotations) {
+      const label = colorOf(a.color)[1];
+      out.push({ id: `n:${m[1]}:${a.id}`, kind: "Note de lecture", title: a.quote ? `« ${a.quote.length > 120 ? a.quote.slice(0, 119) + "…" : a.quote} »` : a.note.slice(0, 120) || `${label}, p. ${a.page}`, detail: `${label} · ${r ? citation(r) || r.cle : m[1]} · p. ${a.page}`, words: `${a.quote} ${a.note} ${a.tags.join(" ")}`, href: `#/lire/${m[1]}?note=${a.id}` });
+    }
   }
   for (const p of paragraphs(ws)) {
     const r = lib.byId.get(p.reference);

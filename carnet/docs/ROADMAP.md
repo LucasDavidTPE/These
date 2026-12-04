@@ -252,4 +252,11 @@ trier, intuitif au possible ».
 - [x] Démo : un article fictif écrit pour l'occasion (`public/demo/Bernard2017.pdf`, fait par
       `scripts/demo-pdf.py`, reproductible) et ses notes ; test navigateur : sélectionner, surligner,
       commenter, étiqueter, retrouver dans les notes, remplir la fiche ; accessibilité des 3 pages
+- [x] Reprendre les notes déjà dans un PDF (0.41.0) : surlignages, soulignés, barrés, commentaires
+      et cadres d'Acrobat, Zotero, Edge, Okular… lus par pdf.js, avec le texte surligné ; couleur la
+      plus proche des cinq (rouge → « Limite ») ; proposé une fois par PDF, sans doublon si on
+      recommence, une note supprimée ne revient pas (testé avec pdf.js et dans le navigateur)
+- [x] Étiquettes en lot (0.41.0) : ajouter ou retirer une étiquette sur toutes les notes affichées,
+      renommer une étiquette partout ou la fusionner dans une autre
+- [x] Les notes de lecture dans la Recherche (genre « Note de lecture », ouvre le PDF à la note)
 

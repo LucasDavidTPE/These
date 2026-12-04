@@ -312,4 +312,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
    chaque couleur est dans sa rubrique ; recommencer n'ajoute rien en double.
 9. Annoter le même PDF sur deux appareils hors connexion, puis synchroniser les deux : toutes les
    notes sont là, rien dans « À régler ».
+10. Un PDF déjà surligné dans Acrobat ou Zotero : l'ouvrir dans le lecteur → « Ce PDF contient
+    N notes… » → « Les reprendre » : surlignages (avec leur texte), commentaires et cadres arrivent
+    dans les notes. Rouvrir : plus de proposition. « Non merci » ne la montre plus sur cet appareil.
+11. Notes → filtrer (ex. « module ») → « Étiqueter ces N notes… » → ajouter « module complexe ».
+    Choisir une seule étiquette → « Renommer » ; donner le nom d'une étiquette existante → « Fusionner ».
+12. Recherche : un mot d'un passage surligné → résultat « Note de lecture » → ouvre le PDF à la note.
 

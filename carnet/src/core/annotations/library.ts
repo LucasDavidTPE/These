@@ -8,7 +8,7 @@ import { memo } from "../memo";
 import { normalize } from "../text";
 import type { Reader } from "../views";
 import { library } from "../views";
-import { ANNOTATIONS_DIR, COLORS, annotationsPath, colorOf, parseAnnotations, type Annotation, type AnnotationDoc, type Color } from "./model";
+import { ANNOTATIONS_DIR, COLORS, annotationsJson, annotationsPath, colorOf, parseAnnotations, type Annotation, type AnnotationDoc, type Color } from "./model";
 
 export interface LibraryNote {
   refId: string;
@@ -174,6 +174,30 @@ export function notesBlocks(title: string, subtitle: string, groups: readonly { 
       if (a.tags.length) runs.push({ text: `  #${a.tags.join(" #")}`, italic: true });
       out.push({ kind: "li", runs });
     }
+  }
+  return out;
+}
+
+/**
+ * Files to write to change the tags of many notes at once: `rename` replaces a tag by another
+ * everywhere (two tags merged if the new one exists), `add` / `remove` act on the notes given.
+ */
+export function retag(ws: Pick<Reader, "read"> & object, notes: readonly Pick<LibraryNote, "refId" | "a">[], change: { add: string } | { remove: string } | { rename: string; to: string }, now: string): { path: string; content: string }[] {
+  const ids = new Map<string, Set<string>>();
+  for (const n of notes) ids.set(n.refId, (ids.get(n.refId) ?? new Set()).add(n.a.id));
+  const out: { path: string; content: string }[] = [];
+  for (const [refId, set] of ids) {
+    const doc = annotationsOf(ws, refId);
+    let changed = false;
+    const annotations = doc.annotations.map((a) => {
+      if (!set.has(a.id)) return a;
+      const tags =
+        "add" in change ? (a.tags.includes(change.add) ? a.tags : [...a.tags, change.add]) : "remove" in change ? a.tags.filter((t) => t !== change.remove) : [...new Set(a.tags.map((t) => (t === change.rename ? change.to : t)))];
+      if (tags.join("\u0000") === a.tags.join("\u0000")) return a;
+      changed = true;
+      return { ...a, tags, modified: now };
+    });
+    if (changed) out.push({ path: annotationsPath(refId), content: annotationsJson({ ...doc, annotations }) });
   }
   return out;
 }

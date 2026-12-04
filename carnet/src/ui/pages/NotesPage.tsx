@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { annotationsOf, ficheFromNotes, filterNotes, groupNotes, libraryNotes, libraryTags, notesBlocks, notesMarkdown, paragraphFromNote, tagCounts, type GroupBy, type LibraryNote } from "../../core/annotations/library";
+import { annotationsOf, ficheFromNotes, filterNotes, groupNotes, libraryNotes, libraryTags, notesBlocks, notesMarkdown, paragraphFromNote, retag, tagCounts, type GroupBy, type LibraryNote } from "../../core/annotations/library";
 import { COLORS, annotationsJson, annotationsPath, updateAnnotation, type Annotation, type Color } from "../../core/annotations/model";
 import { dayOf, mediumDay } from "../../core/dates";
 import { PARAMETERS_PATH, patchReference, readAxisNames, referencePath } from "../../core/library";
@@ -7,7 +7,7 @@ import { library } from "../../core/views";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { ParagraphEditor } from "../components/ParagraphEditor";
-import { AnnotationCard } from "../components/reader/AnnotationCard";
+import { AnnotationCard, parseTags } from "../components/reader/AnnotationCard";
 
 const GROUPS: [GroupBy, string][] = [
   ["reference", "Référence"],
@@ -38,6 +38,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [limit, setLimit] = useState(PAGE);
   const [paragraph, setParagraph] = useState<{ ref: string; text: string; theme: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [tagText, setTagText] = useState("");
 
   const filter = { colors, tags: chosenTags, axis, refs, text, withNote };
   const list = filterNotes(all, filter);
@@ -81,6 +82,15 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
     const blocks = notesBlocks(title, subtitle, groups, by !== "reference");
     downloadBytes(`notes-${today}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docxFromBlocks(blocks, title, new Date().toISOString()));
   };
+  const applyTags = async (change: Parameters<typeof retag>[2], message: string) => {
+    const writes = retag(ws, change && "rename" in change ? all : list, change, new Date().toISOString());
+    if (writes.length) await ws.writeMany(writes);
+    setTagText("");
+    if ("rename" in change) setChosenTags(chosenTags.map((t) => (t === change.rename ? change.to : t)).filter((t, i, xs) => xs.indexOf(t) === i));
+    flash(message);
+  };
+  const newTag = parseTags(tagText)[0] ?? "";
+
   const fillFiche = async (refId: string, notes: LibraryNote[]) => {
     const r = byId.get(refId);
     if (!r) return;
@@ -207,6 +217,45 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                 </button>
               </span>
             </div>
+            {list.length ? (
+              <details className="notes-tri">
+                <summary className="petit">
+                  {chosenTags.length === 1 ? `Étiqueter ces ${list.length} notes, renommer #${chosenTags[0]}…` : `Étiqueter ces ${list.length} notes…`}
+                </summary>
+                <form
+                  className="notes-tri-corps"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (newTag) void applyTags({ add: newTag }, "etiquette");
+                  }}
+                >
+                  <input value={tagText} list="etiquettes-tri" placeholder="Une étiquette" aria-label="Étiquette à ajouter, retirer ou donner" onChange={(e) => setTagText(e.target.value)} />
+                  <datalist id="etiquettes-tri">
+                    {tags.map((t) => (
+                      <option key={t} value={t} />
+                    ))}
+                  </datalist>
+                  <button className="bouton petit" type="submit" disabled={!newTag} title={`Ajouter l'étiquette aux ${list.length} notes affichées`}>
+                    Ajouter aux {list.length}
+                  </button>
+                  <button className="bouton petit" type="button" disabled={!newTag || !list.some((n) => n.a.tags.includes(newTag))} onClick={() => void applyTags({ remove: newTag }, "etiquette")}>
+                    Retirer des {list.length}
+                  </button>
+                  {chosenTags.length === 1 ? (
+                    <button
+                      className="bouton petit"
+                      type="button"
+                      disabled={!newTag || newTag === chosenTags[0]}
+                      title="Partout dans la bibliothèque ; si l'étiquette existe déjà, les deux sont réunies"
+                      onClick={() => void applyTags({ rename: chosenTags[0]!, to: newTag }, "etiquette")}
+                    >
+                      {tags.includes(newTag) && newTag !== chosenTags[0] ? `Fusionner #${chosenTags[0]} dans #${newTag}` : `Renommer #${chosenTags[0]}`}
+                    </button>
+                  ) : null}
+                  {done === "etiquette" ? <span className="discret petit">Fait ✓</span> : null}
+                </form>
+              </details>
+            ) : null}
           </section>
 
           {list.length === 0 ? <p className="discret">Aucune note ne correspond.</p> : null}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyFiche } from "./testing";
-import { annotationsOf, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { searchEntries } from "../views";
+import { search } from "../search";
+import { annotationsOf, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -256,5 +258,24 @@ describe("notes of the library", () => {
     expect(blocks[4]!.runs.map((r) => r.text).join("")).toBe("Résultat — « δ = 0,3 » (p. 5) à comparer avec E3 [Olard & Di Benedetto (2003)]  #module");
     expect(annotationsOf(ws, "BIB-002").annotations.map((a) => a.id)).toEqual(["p1"]);
     expect(annotationsOf(ws, "BIB-009").annotations).toEqual([]);
+  });
+
+  it("are found by the global search, by passage, comment or tag", () => {
+    const entries = searchEntries(ws).filter((e) => e.kind === "Note de lecture");
+    expect(entries).toHaveLength(3);
+    const hit = search(entries, "eprouvettes")[0]!;
+    expect(hit).toMatchObject({ title: "« seulement deux éprouvettes »", detail: "Limite, critique · Pham (2015) · p. 1", href: "#/lire/BIB-002?note=p1" });
+  });
+
+  it("retags many notes at once: add, remove, rename (merging two tags)", () => {
+    const all = libraryNotes(ws);
+    const now = "2026-12-06T08:00:00Z";
+    const added = retag(ws, all, { add: "à relire" }, now);
+    expect(added.map((w) => w.path)).toEqual(["bibliotheque/annotations/BIB-001.json", "bibliotheque/annotations/BIB-002.json"]);
+    expect(parseAnnotations("BIB-002", added[1]!.content).annotations[0]).toMatchObject({ tags: ["à relire"], modified: now });
+    const renamed = retag(ws, all, { rename: "méthode", to: "module" }, now);
+    expect(renamed).toHaveLength(1);
+    expect(parseAnnotations("BIB-001", renamed[0]!.content).annotations.map((a) => a.tags)).toEqual([["module"], ["module"]]);
+    expect(retag(ws, all, { remove: "absente" }, now)).toEqual([]);
   });
 });

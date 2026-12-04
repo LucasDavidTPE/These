@@ -21,6 +21,29 @@ const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--stric
 const failures = [];
 const fail = (m) => failures.push(m);
 
+/** A PDF with a highlight and a sticky note, as Acrobat leaves them. */
+function annotatedPdf() {
+  const stream = "BT /F1 12 Tf 60 700 Td (The modulus drops) Tj 0 -20 Td (at high temperature) Tj ET";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R 7 0 R] >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Type /Annot /Subtype /Highlight /Rect [58 696 170 714] /QuadPoints [58 714 170 714 58 698 170 698] /C [1 1 0] /Contents (Key result) /F 4 >>",
+    "<< /Type /Annot /Subtype /Text /Rect [500 600 520 620] /Contents (Check the units) /F 4 >>",
+  ];
+  let s = "%PDF-1.4\n";
+  const pos = [];
+  objects.forEach((o, i) => {
+    pos.push(s.length);
+    s += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const x = s.length;
+  s += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${pos.map((q) => `${String(q).padStart(10, "0")} 00000 n \n`).join("")}`;
+  return new TextEncoder().encode(s + `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+}
+
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
     try {
@@ -168,6 +191,16 @@ try {
       await page.waitForTimeout(200);
       await page.click("summary:has-text('Fiche de lecture')");
       if (!(await page.locator(".formulaire textarea").evaluateAll((ts) => ts.some((t) => t.value.includes("« Engineers need a description » (p. 1) — Pas assez précis"))))) fail("notes : fiche remplie par couleur");
+      // A PDF chosen on the device, with notes made in another program: taken over in one click.
+      await page.goto(BASE + "#/lire/BIB-004");
+      await page.waitForSelector(".lecteur-ouvrir");
+      await page.setInputFiles('.lecteur-ouvrir input[type="file"]', { name: "Garcia2018.pdf", mimeType: "application/pdf", buffer: Buffer.from(annotatedPdf()) });
+      await page.waitForSelector(".lecteur-import", { timeout: 10000 }).catch(() => fail("lecteur : notes d'un autre logiciel non proposées"));
+      await page.click('.lecteur-import >> text=Les reprendre').catch(() => null);
+      await page.waitForTimeout(300);
+      if ((await page.locator(".lecteur-panneau .annotation").count()) !== 2) fail("lecteur : notes reprises du PDF");
+      if (!(await page.isVisible(".lecteur-panneau >> text=The modulus drops"))) fail("lecteur : texte surligné repris");
+      if (await page.isVisible(".lecteur-import")) fail("lecteur : proposition encore affichée après reprise");
       await page.goto(BASE + "#/etat-de-l-art");
       await page.waitForTimeout(200);
       const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click("text=Tout en Word")]);
