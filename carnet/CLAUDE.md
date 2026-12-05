@@ -24,7 +24,8 @@ forte (le site doit rester léger). Pas de serveur : site statique + API GitHub.
 - Données de l'utilisateur : petits fichiers texte (Markdown, JSON) dans un **dépôt GitHub privé**,
   un fichier par objet, **formats de l'ancienne appli conservés** (journal, planning, références…).
   Les gros fichiers (PDF, Word, données brutes) ne vont **jamais** dans le dépôt.
-- Le réseau : seulement `api.github.com` (politique CSP du site publié), une fois le dépôt relié.
+- Le réseau : `api.github.com` (une fois le dépôt relié) et `api.crossref.org` (seulement sur un
+  clic, accord du 05/12/2026) ; rien d'autre (politique CSP du site publié).
 - Rien n'est jamais effacé sans trace : suppression = historique git, ou dossier `.supprimes`.
 
 ## Commandes

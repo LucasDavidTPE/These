@@ -216,10 +216,8 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
    (journal, références, planning, notes, figures) ; kDrive garde les fichiers lourds ou
    sensibles (PDF de la biblio, manuscrits Word, données brutes), en dehors du dépôt.
 5. « Faire la vidéo » : voulait dire dicter ?
-6. Remplir une référence depuis son DOI (titre, auteurs, revue, comme le faisait l'ancienne appli
-   avec Crossref) demanderait d'autoriser `api.crossref.org` en plus de GitHub, seulement quand
-   on clique « Compléter depuis le DOI ». D'accord ? (La règle actuelle : le site ne parle qu'à
-   GitHub ; je ne l'ai pas changée.)
+6. ~~Crossref~~ — **réglé le 05/12/2026** : Lucas est d'accord. Le site peut interroger
+   `api.crossref.org`, seulement sur un clic (« Compléter avec Crossref » dans Importer des PDF).
 
 ## Bibliothèque annotée (nuit du 4 au 5 décembre)
 
@@ -318,3 +316,16 @@ trier, intuitif au possible ».
 - [x] Sélecteur de couleur lisible et animé (0.57.2) : nom de la couleur choisie, bulle au survol,
       flèches au clavier, animations coupées si « réduire les animations »
 
+## Importer ses PDF (5 décembre)
+
+Demande : « importer tous mes PDF d'avant, que les métadonnées soient trouvées et que ce soit
+ouvrable d'un clic ; je reste sur OneDrive ».
+
+- [x] Lectures → Importer des PDF (0.58.0) : un dossier du PC parcouru (sous-dossiers compris),
+      chaque PDF relié à sa référence (nom de fichier, numéro ou clé dans le nom, DOI, titre),
+      les autres proposés en nouvelles références remplies depuis le PDF (propriétés, XMP,
+      première page), les champs devinés marqués à vérifier ; illisibles et doublons à part
+- [x] Crossref sur demande (0.58.0) : DOI ou titre + premier auteur + année, rien d'autre ; CSP
+      ouverte à `api.crossref.org`
+- [x] `fichierPdf` : nom dans `bibliotheque/pdf/`, chemin dans « espace », ou `pdf:chemin` pour un
+      dossier hors « espace » (racine « pdf », à choisir une fois par PC dans Réglages)

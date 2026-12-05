@@ -4377,3 +4377,150 @@ kbd {
   color: var(--accent);
   font-weight: 600;
 }
+
+/* Import of a folder of PDFs (#/import-pdf). */
+.import-etapes {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.import-avance progress {
+  width: 100%;
+  height: 8px;
+}
+
+.import-courant {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.import-onglets {
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.import-onglets .compte {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.import-bilan > p:first-child {
+  margin-top: 0;
+}
+
+.import-outils .lien-texte {
+  width: auto;
+  color: var(--accent);
+}
+
+.import-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.import-lignes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.import-ligne {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--bord);
+}
+
+.import-ligne > input {
+  margin-top: 3px;
+}
+
+.import-ligne:not(.coche) .import-champs {
+  opacity: 0.6;
+}
+
+.import-fichier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 0.2rem;
+  overflow-wrap: anywhere;
+}
+
+.import-fichier .lien-texte {
+  font-weight: 600;
+  text-align: left;
+}
+
+.import-ligne p {
+  margin: 0.1rem 0;
+}
+
+.import-champs {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 5.5rem minmax(0, 1.3fr);
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  transition: opacity 0.2s ease;
+}
+
+.import-champs input {
+  min-width: 0;
+  font-size: 0.9rem;
+  padding: 5px 8px;
+}
+
+.import-champs .import-titre {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+/* Guessed from the first page or the file name: to check. */
+.import-champs input.incertain {
+  border-style: dashed;
+  border-color: var(--attente);
+}
+
+.import-revue {
+  grid-column: 1 / -1;
+}
+
+.badge.succes {
+  background: color-mix(in srgb, var(--succes) 18%, var(--surface));
+  color: var(--texte);
+}
+
+.badge.attention {
+  background: color-mix(in srgb, var(--attente) 20%, var(--surface));
+  color: var(--texte);
+}
+
+.import-pied {
+  position: sticky;
+  bottom: 0.5rem;
+  z-index: 2;
+  box-shadow: 0 -4px 18px rgb(0 0 0 / 10%);
+}
+
+@media (max-width: 700px) {
+  .import-champs {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+  }
+
+  .import-champs input[aria-label="DOI"] {
+    grid-column: 1 / -1;
+  }
+
+  .import-pied {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

@@ -8,15 +8,15 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
 
 /**
  * Content Security Policy of the published site: scripts and styles from the site only, network
- * requests to the site and to the GitHub API only. The token stored on the device cannot be sent
- * anywhere else. Not in development (Vite injects inline scripts there).
+ * requests to the site, the GitHub API and Crossref (asked only on a click in « Importer des PDF »,
+ * agreed by Lucas on 2026-12-05). The GitHub token is sent to api.github.com only (see core/store/github.ts). Not in development (Vite injects inline scripts there).
  */
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://api.github.com",
+  "connect-src 'self' https://api.github.com https://api.crossref.org",
   "manifest-src 'self'",
   "worker-src 'self'",
   "base-uri 'self'",
@@ -45,7 +45,14 @@ function serviceWorker(): Plugin {
       const built = Object.keys(bundle).filter((f) => !f.endsWith(".map") && f !== "sw.js");
       const pub = readdirSync(new URL("./public", import.meta.url)).filter((f) => f !== "robots.txt");
       const lazy = (f: string) => /(^|\/)pdf[.-]/.test(f);
-      const precache = ["./", "./index.html", ...[...built, ...pub].filter((f) => !lazy(f)).sort().map((f) => `./${f}`)];
+      const precache = [
+        "./",
+        "./index.html",
+        ...[...built, ...pub]
+          .filter((f) => !lazy(f))
+          .sort()
+          .map((f) => `./${f}`),
+      ];
       const version = `${pkg.version}-${createHash("sha256").update(built.sort().join("\n")).digest("hex").slice(0, 10)}`;
       const source = readFileSync(new URL("./src/sw.template.js", import.meta.url), "utf8")
         .replace("__VERSION__", version)

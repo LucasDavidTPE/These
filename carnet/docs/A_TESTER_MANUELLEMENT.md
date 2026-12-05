@@ -382,4 +382,13 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     une autre couleur affiche son nom dans une bulle ; un clic l'ouvre avec une petite animation. Au
     clavier, ← → changent la couleur. Sélectionner un passage : survoler une couleur de la barre affiche
     « Méthode 2 » sous la barre (sur iPad ou téléphone, en appuyant). Vérifier en thème sombre.
+39. **Importer des PDF** (PC, Edge ou Chrome) : Lectures → « Importer des PDF » → « Choisir le
+    dossier… » → ton dossier de PDF dans OneDrive. Attendre la lecture (barre de progression,
+    « Arrêter » possible). Vérifier les onglets : « À relier » (la référence proposée et pourquoi),
+    « Nouvelles » (titre, auteurs, année, DOI lus dans le PDF ; pointillés = deviné, à vérifier ;
+    un clic sur le nom ouvre le PDF), « Doublons », « Illisibles ». « Compléter avec Crossref » :
+    « Crossref ✓ », revue, volume et pages ajoutés. « Importer » → message de fin. Ouvrir une
+    référence importée : « Ouvrir le PDF » et « Lire et annoter » → « Ouvrir … depuis le dossier »
+    l'ouvrent. Sur l'autre PC : Réglages → Fichiers sur ce PC → « pdf » → le même dossier, puis
+    « Ouvrir le PDF ».
 

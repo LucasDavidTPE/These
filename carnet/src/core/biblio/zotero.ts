@@ -215,11 +215,11 @@ const BIBTEX_TYPES: Record<string, string> = {
   misc: "GEN",
 };
 
-const year = (s: string): number | null => {
+export const year = (s: string): number | null => {
   const m = /\b(1[5-9]\d\d|2\d\d\d)\b/.exec(s);
   return m ? Number(m[1]) : null;
 };
-const bareDoi = (s: string) =>
+export const bareDoi = (s: string) =>
   s
     .trim()
     .replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")

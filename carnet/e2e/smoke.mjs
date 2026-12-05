@@ -13,7 +13,39 @@ import { FakeGitHub } from "./fake-github.mjs";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
-const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/notes?vue=trier", "#/notes?vue=carte", "#/plan", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+const PAGES = [
+  "#/",
+  "#/semaine",
+  "#/frise",
+  "#/tableau",
+  "#/rapport",
+  "#/lectures",
+  "#/lectures/BIB-003",
+  "#/lire/BIB-001",
+  "#/lire/BIB-002",
+  "#/notes",
+  "#/notes?vue=tableau",
+  "#/notes?vue=trier",
+  "#/notes?vue=carte",
+  "#/import-pdf",
+  "#/plan",
+  "#/etat-de-l-art",
+  "#/demandes",
+  "#/pistes",
+  "#/zotero",
+  "#/campagnes",
+  "#/campagnes/serie-a",
+  "#/manuscrits",
+  "#/manuscrits/these",
+  "#/echeances",
+  "#/bilan",
+  "#/journal",
+  "#/boite",
+  "#/recherche?q=essai",
+  "#/reglages",
+  "#/a-regler",
+  "#/plus",
+];
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -42,6 +74,33 @@ function annotatedPdf() {
   const x = s.length;
   s += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${pos.map((q) => `${String(q).padStart(10, "0")} 00000 n \n`).join("")}`;
   return new TextEncoder().encode(s + `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+}
+
+/** A PDF as an article prints it: the title in large type, the authors, a DOI; useless properties. */
+function articlePdf() {
+  const lines = [
+    [18, 740, "Rutting of asphalt layers under heavy aircraft"],
+    [11, 712, "Jane Smith and Karl Lee"],
+    [8, 690, "Received 3 March 2010; published 2011. https://doi.org/10.1234/rut.2010.5"],
+  ];
+  const stream = lines.map(([size, y, t]) => `BT /F1 ${size} Tf 60 ${y} Td (${t}) Tj ET`).join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Title (Microsoft Word - rut_final.docx) /Author (admin) >>",
+  ];
+  let s = "%PDF-1.4\n";
+  const pos = [];
+  objects.forEach((o, i) => {
+    pos.push(s.length);
+    s += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const x = s.length;
+  s += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${pos.map((q) => `${String(q).padStart(10, "0")} 00000 n \n`).join("")}`;
+  return new TextEncoder().encode(s + `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n${x}\n%%EOF\n`);
 }
 
 async function waitForServer() {
@@ -80,7 +139,9 @@ try {
       if (hash === "#/" && name.startsWith("téléphone") && !(await page.isVisible(".nouveautes"))) fail(`${name} : « Quoi de neuf » absent`);
       await page.waitForTimeout(150);
       await page.evaluate(AXE);
-      const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`));
+      const violations = await page.evaluate(async () =>
+        (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+      );
       for (const v of violations) fail(`${name} ${hash} : accessibilité ${v}`);
     }
 
@@ -234,7 +295,7 @@ try {
       await page.goto(BASE + "#/lire/BIB-001");
       await page.waitForSelector('.lecteur-barre button:has-text("Plan")', { timeout: 15000 }).catch(() => fail("lecteur : sommaire du PDF"));
       await page.click('.lecteur-barre button:has-text("Plan")');
-      await page.click('.sommaire-pdf >> text=5. Discussion');
+      await page.click(".sommaire-pdf >> text=5. Discussion");
       await page.waitForTimeout(600);
       if ((await page.inputValue(".lecteur-pages-num input")) !== "2") fail("lecteur : le sommaire mène à la page");
       await page.click('.vignette[aria-label^="Page 1"]');
@@ -334,11 +395,11 @@ try {
       // Sorting the notes one by one: key 1 puts the first tag offered, Enter goes to the next.
       await page.goto(BASE + "#/notes?vue=trier");
       await page.waitForSelector(".triage");
-      if (!(await page.isVisible('.triage >> text=1 / 2'))) fail("trier : les notes sans étiquette");
+      if (!(await page.isVisible(".triage >> text=1 / 2"))) fail("trier : les notes sans étiquette");
       const first = (await page.locator(".triage-choix .puce-filtre").first().textContent())?.replace(/^\d\s*#/, "").trim();
       await page.keyboard.press("1");
       await page.waitForTimeout(200);
-      if (!(await page.isVisible('.triage >> text=1 étiquetée'))) fail("trier : touche 1");
+      if (!(await page.isVisible(".triage >> text=1 étiquetée"))) fail("trier : touche 1");
       await page.keyboard.press("Enter");
       await page.keyboard.press("Enter");
       await page.waitForSelector(".triage-fin");
@@ -348,13 +409,14 @@ try {
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       await page.click("summary:has-text('Fiche de lecture')");
-      if (!(await page.locator(".formulaire textarea").evaluateAll((ts) => ts.some((t) => t.value.includes("« Engineers need a description » (p. 1) — Pas assez précis"))))) fail("notes : fiche remplie par couleur");
+      if (!(await page.locator(".formulaire textarea").evaluateAll((ts) => ts.some((t) => t.value.includes("« Engineers need a description » (p. 1) — Pas assez précis")))))
+        fail("notes : fiche remplie par couleur");
       // A PDF chosen on the device, with notes made in another program: taken over in one click.
       await page.goto(BASE + "#/lire/BIB-004");
       await page.waitForSelector(".lecteur-ouvrir");
       await page.setInputFiles('.lecteur-ouvrir input[type="file"]', { name: "Garcia2018.pdf", mimeType: "application/pdf", buffer: Buffer.from(annotatedPdf()) });
       await page.waitForSelector(".lecteur-import", { timeout: 10000 }).catch(() => fail("lecteur : notes d'un autre logiciel non proposées"));
-      await page.click('.lecteur-import >> text=Les reprendre').catch(() => null);
+      await page.click(".lecteur-import >> text=Les reprendre").catch(() => null);
       await page.waitForTimeout(300);
       if ((await page.locator(".lecteur-panneau .annotation").count()) !== 2) fail("lecteur : notes reprises du PDF");
       if (!(await page.isVisible(".lecteur-panneau >> text=The modulus drops"))) fail("lecteur : texte surligné repris");
@@ -396,6 +458,86 @@ try {
     if (!(await page.waitForSelector("main .page", { timeout: 8000 }).catch(() => null))) fail("rechargement hors connexion");
     await page.goto(BASE + "#/manuscrits/these");
     if (!(await page.waitForSelector("main .page h1", { timeout: 8000 }).catch(() => null))) fail("page chargée à la demande, hors connexion");
+    await ctx.close();
+  }
+
+  // A folder of PDFs (a fake OneDrive folder, a fake Crossref): linked, read, completed, opened.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, locale: "fr-FR", serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`import de PDF : ${e.message}`));
+    const asked = [];
+    await ctx.route("https://api.crossref.org/**", (r) => {
+      asked.push(decodeURIComponent(r.request().url()));
+      const work = {
+        DOI: "10.1234/rut.2010.5",
+        title: ["Rutting of asphalt layers under heavy aircraft"],
+        author: [
+          { given: "Jane", family: "Smith" },
+          { given: "Karl", family: "Lee" },
+        ],
+        "container-title": ["Journal of Airfield Pavements"],
+        issued: { "date-parts": [[2011]] },
+        volume: "7",
+        page: "12-30",
+        type: "journal-article",
+      };
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok", message: work }) });
+    });
+    const files = {
+      "Bernard2017.pdf": [...readFileSync(new URL("../public/demo/Bernard2017.pdf", import.meta.url))],
+      "Chaussées/Smith rutting.pdf": [...articlePdf()],
+      "Chaussées/notes.pdf": [...new TextEncoder().encode("pas un pdf")],
+    };
+    await ctx.addInitScript((list) => {
+      const file = (name, bytes) => ({ kind: "file", name, getFile: async () => new File([new Uint8Array(bytes)], name, { type: "application/pdf" }) });
+      const dir = (name, entries) => ({
+        kind: "directory",
+        name,
+        async *values() {
+          yield* entries;
+        },
+        resolve: async () => null,
+        queryPermission: async () => "granted",
+        requestPermission: async () => "granted",
+        getDirectoryHandle: async (n) => entries.find((e) => e.kind === "directory" && e.name === n) ?? Promise.reject(new DOMException("absent", "NotFoundError")),
+        getFileHandle: async (n) => entries.find((e) => e.kind === "file" && e.name === n) ?? Promise.reject(new DOMException("absent", "NotFoundError")),
+      });
+      const tree = (prefix) => {
+        const here = Object.keys(list)
+          .filter((p) => p.startsWith(prefix))
+          .map((p) => p.slice(prefix.length));
+        const subs = [...new Set(here.filter((p) => p.includes("/")).map((p) => p.split("/")[0]))];
+        return [...here.filter((p) => !p.includes("/")).map((p) => file(p, list[prefix + p])), ...subs.map((d) => dir(d, tree(`${prefix}${d}/`)))];
+      };
+      window.showDirectoryPicker = async () => dir("Articles", tree(""));
+    }, files);
+    await page.goto(BASE + "#/import-pdf");
+    await page.click("text=Choisir le dossier…");
+    await page.waitForSelector(".import-bilan", { timeout: 20000 }).catch(() => fail("import de PDF : dossier non parcouru"));
+    // The new one, read on its first page.
+    const titre = await page.inputValue('.import-ligne input[aria-label="Titre"]').catch(() => "");
+    if (titre !== "Rutting of asphalt layers under heavy aircraft") fail(`import de PDF : titre lu « ${titre} »`);
+    if ((await page.inputValue('.import-ligne input[aria-label="Auteurs"]').catch(() => "")) !== "Smith, J.; Lee, K.") fail("import de PDF : auteurs lus");
+    if ((await page.inputValue('.import-ligne input[aria-label="DOI"]').catch(() => "")) !== "10.1234/rut.2010.5") fail("import de PDF : DOI lu");
+    if (asked.length) fail("import de PDF : Crossref interrogé sans clic");
+    await page.click("text=Compléter avec Crossref");
+    await page.waitForSelector("text=Crossref ✓", { timeout: 10000 }).catch(() => fail("import de PDF : Crossref"));
+    if (asked.length !== 1 || !asked[0].endsWith("/works/10.1234/rut.2010.5")) fail(`import de PDF : Crossref interrogé avec ${asked.join(" ; ")}`);
+    if (!(await page.isVisible("text=Journal of Airfield Pavements, vol. 7, p. 12-30"))) fail("import de PDF : revue de Crossref");
+    await page.click(".import-onglets >> text=À relier");
+    if (!(await page.isVisible(".import-ligne >> text=même nom de fichier"))) fail("import de PDF : Bernard2017.pdf à relier");
+    await page.click(".import-onglets >> text=Illisibles");
+    if (!(await page.isVisible("text=Chaussées/notes.pdf"))) fail("import de PDF : fichier illisible signalé");
+    await page.click("text=/^Importer : relier 1 PDF, ajouter 1 référence$/").catch(() => fail("import de PDF : bouton d'import"));
+    await page.waitForSelector(".import-debut .succes", { timeout: 5000 }).catch(() => fail("import de PDF : message de fin"));
+    const added = /\((BIB-\d+)\)/.exec((await page.textContent(".import-debut .succes").catch(() => "")) ?? "")?.[1];
+    // The new reference opens its PDF from the folder.
+    await page.goto(BASE + `#/lire/${added}`);
+    await page.click("text=/Ouvrir « Smith rutting.pdf » depuis le dossier/").catch(() => fail("import de PDF : bouton d'ouverture"));
+    await page.waitForSelector(".pdf-page .textLayer span", { timeout: 15000 }).catch(() => fail("import de PDF : PDF ouvert depuis le dossier"));
+    await page.goto(BASE + `#/lectures/${added}`);
+    if (!(await page.waitForSelector("text=Journal of Airfield Pavements", { timeout: 5000 }).catch(() => null))) fail("import de PDF : référence enregistrée avec Crossref");
     await ctx.close();
   }
 
@@ -493,12 +635,13 @@ try {
     for (let i = 0; i < 50 && !copy(); i++) await tel.page.waitForTimeout(200);
     const kept = gh.content(`journal/${day}.md`) ?? "";
     const other = copy() ? gh.content(copy()) : "";
-    if (!(kept.includes("téléphone") && other.includes("PC"))) fail(`deux appareils : attendu la version du téléphone gardée et celle du PC mise de côté (gardée : ${JSON.stringify(kept.slice(-40))}, copie : ${copy() ?? "aucune"})`);
+    if (!(kept.includes("téléphone") && other.includes("PC")))
+      fail(`deux appareils : attendu la version du téléphone gardée et celle du PC mise de côté (gardée : ${JSON.stringify(kept.slice(-40))}, copie : ${copy() ?? "aucune"})`);
     await tel.page.goto(`http://localhost:${PORT}/#/a-regler`);
     if (!(await tel.page.waitForSelector("text=Deux versions d'un même fichier", { timeout: 5000 }).catch(() => null))) fail("deux appareils : la copie n'apparaît pas dans « À régler »");
-    await tel.page.click("button:has-text(\"Comparer\")");
+    await tel.page.click('button:has-text("Comparer")');
     if (!(await tel.page.isVisible(".diff-add >> text=Version écrite sur le PC."))) fail("deux appareils : différences");
-    await tel.page.click("button:has-text(\"Fusionner\")");
+    await tel.page.click('button:has-text("Fusionner")');
     for (let i = 0; i < 50 && copy(); i++) await tel.page.waitForTimeout(200);
     const merged = gh.content(`journal/${day}.md`) ?? "";
     if (copy() || !(merged.includes("téléphone") && merged.includes("PC"))) fail(`deux appareils : fusion (${JSON.stringify(merged.slice(-80))})`);
@@ -522,4 +665,6 @@ if (failures.length) {
   console.error(`✗ ${failures.length} problème(s) :\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion, trois ans de données, un dépôt relié (historique) et deux appareils en conflit, sans erreur`);
+console.log(
+  `✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion, trois ans de données, un dépôt relié (historique) et deux appareils en conflit, sans erreur`,
+);

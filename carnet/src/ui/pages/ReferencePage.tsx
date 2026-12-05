@@ -25,7 +25,8 @@ import { lastPage } from "../../platform/prefs";
 import { PLAN_PATH, parsePlan, sectionsOfReference } from "../../core/annotations/plan";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { go } from "../router";
-import { findFile, folderSupported, openFile } from "../../platform/folder";
+import { findPdf, folderSupported, openFile } from "../../platform/folder";
+import { pdfMissing, pdfName } from "../../core/biblio/pdfImport";
 import { useToday, useWs } from "../context";
 import { FileHistory } from "../components/FileHistory";
 import { Icon } from "../components/Icon";
@@ -140,11 +141,9 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
 
   const openPdf = async () => {
     setPdfMessage(null);
-    const f = await findFile([`bibliotheque/pdf/${r.fichierPdf}`, `pdf/${r.fichierPdf}`, r.fichierPdf]);
-    if (f === "pas-de-dossier") setPdfMessage("Choisis d'abord le dossier « espace » sur ce PC (Réglages → Dossiers sur ce PC).");
-    else if (f === "refuse") setPdfMessage("Accès au dossier refusé.");
-    else if (!f) setPdfMessage(`« ${r.fichierPdf} » n'est pas dans le dossier choisi (ni dans bibliotheque/pdf).`);
-    else openFile(f);
+    const f = await findPdf(r.fichierPdf);
+    if (f instanceof File) openFile(f);
+    else setPdfMessage(pdfMissing(r.fichierPdf, f));
   };
 
   return (
@@ -188,7 +187,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
             Lire et annoter
           </a>
           {r.fichierPdf && folderSupported() ? (
-            <button className="lien-texte" onClick={() => void openPdf()} title="Ouvrir le PDF dans le lecteur de Windows">
+            <button className="lien-texte" onClick={() => void openPdf()} title={`${pdfName(r.fichierPdf)} — ouvrir dans le lecteur de Windows`}>
               Ouvrir le PDF
             </button>
           ) : null}
@@ -197,7 +196,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
               PDF (kDrive)
             </a>
           ) : r.fichierPdf && !folderSupported() ? (
-            <span className="discret" title={`${r.fichierPdf} — colle son lien kDrive plus bas pour l'ouvrir ici`}>
+            <span className="discret" title={`${pdfName(r.fichierPdf)} — colle son lien kDrive plus bas pour l'ouvrir ici`}>
               PDF : sur le PC
             </span>
           ) : null}

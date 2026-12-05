@@ -20,7 +20,7 @@ questions : *qu'est-ce que je fais aujourd'hui ? où j'en suis ? où est ce truc
 | Agenda | Outlook reste l'agenda. Niveau 1 (fait) : « Ajouter à Outlook » ouvre Outlook sur le web sur l'évènement déjà rempli (compte école ou personnel ; fichier .ics en secours). Niveau 2 (C5) : afficher le calendrier Outlook publié. Niveau 3 (synchro dans les deux sens) : seulement si l'école autorise l'accès d'une appli au calendrier. |
 | Gardé | Journal, Planning (semaine, échéances), Bibliothèque, Manuscrits **avec la fusion Word**, Campagnes refaites autour des scripts Python (graphes SVG). |
 | Retiré du Carnet | Figures / atelier COMSOL, Traitement 2S2P1D, ChaussSpec, Numériseur, Présentations, Gantt : outils ponctuels, ils restent dans l'ancienne appli. |
-| Réseau | Seulement `api.github.com`, une fois le dépôt relié par l'utilisateur. Politique CSP du site : aucune autre destination possible. |
+| Réseau | `api.github.com`, une fois le dépôt relié par l'utilisateur ; `api.crossref.org` seulement sur un clic (« Compléter avec Crossref », accord du 05/12/2026). Politique CSP du site : aucune autre destination possible. |
 
 ## 3. Architecture
 
@@ -118,6 +118,18 @@ carnet/
   « Ouvrir le PDF » sur le PC (le fichier est cherché dans `bibliotheque/pdf/`, `pdf/` puis à la
   racine du dossier choisi dans Réglages → Fichiers sur ce PC) ; paragraphes pour l'état de l'art ;
   photos des pages annotées ; commentaire et fiche de lecture enregistrés en quittant le champ.
+- **Importer des PDF** (`#/import-pdf`, 0.58.0, PC avec Edge ou Chrome) : un dossier choisi est
+  parcouru (sous-dossiers compris). Chaque PDF est relié à une référence, dans cet ordre : le
+  fichier que la référence nomme déjà, le même nom de fichier ailleurs (chemin mis à jour), son
+  numéro ou sa clé dans le nom (`BIB-020_…`, `Olard2003…`), le même DOI, un titre semblable
+  (mots communs ≥ 0,85). Une référence n'a qu'un PDF : les autres copies sont des doublons. Les
+  autres PDF deviennent de nouvelles références remplies avec ce que dit le PDF (propriétés et
+  XMP quand ils sont plausibles, sinon la plus grande ligne de la première page et les noms qui
+  suivent, l'année du ©, le DOI du texte, à défaut le nom du fichier) ; ce qui est deviné est
+  encadré en pointillé. « Compléter avec Crossref » (sur clic) envoie le DOI, ou le titre, le
+  premier auteur et l'année. `fichierPdf` garde la forme de l'ancienne appli (nom dans
+  `bibliotheque/pdf/`, ou chemin dans « espace ») ; un dossier hors « espace » devient la racine
+  « pdf » (`pdf:Articles/x.pdf`), à choisir une fois par PC (Réglages → Fichiers sur ce PC).
 - **État de l'art** : les paragraphes par thème ; « Copier le brouillon » donne le Markdown du thème,
   `[@BIB-020]` remplacé par « Olard & Di Benedetto (2003) », références listées à la fin.
 - **Photos** : réduites sur l'appareil (1600 px, JPEG 0,8) ; un appareil ne télécharge une photo que

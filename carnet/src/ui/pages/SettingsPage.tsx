@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { GitHubRemote, parseRepo } from "../../core/store/github";
 import { AGENDA_PATH, AGENDA_WORKFLOW } from "../../core/agenda";
 import { manuscripts, usedRoots } from "../../core/manuscripts";
+import { pdfPlaces } from "../../core/biblio/pdfImport";
+import { library } from "../../core/views";
 import { backupZip } from "../../platform/backup";
 import { folderSupported, forgetFolder, pickFolder, savedRoots } from "../../platform/folder";
 import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
@@ -53,8 +55,8 @@ function Connection() {
         </p>
       ) : (
         <p>
-          Pour l'instant, tout reste <strong>sur cet appareil</strong> ({ws.pending()} fichier{ws.pending() > 1 ? "s" : ""}). Relie le carnet à un dépôt GitHub privé pour le
-          retrouver sur tes autres appareils : ce qui est déjà écrit ici y sera envoyé.
+          Pour l'instant, tout reste <strong>sur cet appareil</strong> ({ws.pending()} fichier{ws.pending() > 1 ? "s" : ""}). Relie le carnet à un dépôt GitHub privé pour le retrouver sur tes autres
+          appareils : ce qui est déjà écrit ici y sera envoyé.
         </p>
       )}
       {ws.state.kind === "error" ? <p className="erreur">{ws.state.message}</p> : null}
@@ -63,12 +65,11 @@ function Connection() {
         <summary>Comment faire (une fois, environ 3 minutes)</summary>
         <ol>
           <li>
-            Sur <strong>github.com</strong> : bouton <em>New repository</em>, nom par exemple <code>these-carnet</code>, cocher <strong>Private</strong>, puis{" "}
-            <em>Create repository</em>.
+            Sur <strong>github.com</strong> : bouton <em>New repository</em>, nom par exemple <code>these-carnet</code>, cocher <strong>Private</strong>, puis <em>Create repository</em>.
           </li>
           <li>
-            Créer un <strong>jeton</strong> : ta photo en haut à droite → <em>Settings</em> → <em>Developer settings</em> → <em>Personal access tokens</em> →{" "}
-            <em>Fine-grained tokens</em> → <em>Generate new token</em>.
+            Créer un <strong>jeton</strong> : ta photo en haut à droite → <em>Settings</em> → <em>Developer settings</em> → <em>Personal access tokens</em> → <em>Fine-grained tokens</em> →{" "}
+            <em>Generate new token</em>.
             <ul>
               <li>Nom : « Carnet – PC bureau » (un jeton par appareil : si tu perds ton téléphone, tu révoques le sien seulement) ;</li>
               <li>Expiration : la plus longue proposée ;</li>
@@ -123,24 +124,25 @@ function Connection() {
 
 const ROOT_HELP: Record<string, string> = {
   espace: "l'ancien dossier « Espace » de la thèse : PDF de la bibliographie, copies des versions, documents générés",
+  pdf: "le dossier de tes PDF d'articles, choisi dans Lectures → Importer des PDF (le même dossier OneDrive sur chaque PC)",
   onedrive: "ton dossier OneDrive lui-même (« OneDrive - école… ») : des parties de manuscrit y sont rangées",
 };
 
 /** The folders of large files on this PC, by root name (espace, onedrive, …). */
 function FilesFolders() {
   const ws = useWs();
-  const roots = [...new Set(["espace", ...usedRoots(manuscripts(ws).docs)])];
+  const pdfRoots = library(ws).refs.flatMap((r) => pdfPlaces(r.fichierPdf).map((p) => p.root));
+  const roots = [...new Set(["espace", ...pdfRoots, ...usedRoots(manuscripts(ws).docs)])];
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
     void savedRoots().then(setNames);
   }, []);
-  if (!folderSupported())
-    return <p className="discret">Sur cet appareil, le Carnet ne peut pas ouvrir de dossier : les PDF et les fichiers Word s'ouvrent depuis le PC (Edge ou Chrome).</p>;
+  if (!folderSupported()) return <p className="discret">Sur cet appareil, le Carnet ne peut pas ouvrir de dossier : les PDF et les fichiers Word s'ouvrent depuis le PC (Edge ou Chrome).</p>;
   return (
     <>
       <p>
-        Les gros fichiers restent dans leurs dossiers (OneDrive, kDrive) : le Carnet y lit les PDF et les fichiers Word, et y range les copies des versions et les
-        documents générés. Rien n'en est envoyé sur GitHub. Un accès par dossier, donné une fois sur ce PC.
+        Les gros fichiers restent dans leurs dossiers (OneDrive, kDrive) : le Carnet y lit les PDF et les fichiers Word, et y range les copies des versions et les documents générés. Rien n'en est
+        envoyé sur GitHub. Un accès par dossier, donné une fois sur ce PC.
       </p>
       <ul className="liste">
         {roots.map((r) => (
@@ -150,7 +152,7 @@ function FilesFolders() {
             </span>
             <span className="discret petit">{ROOT_HELP[r] ?? `dossier « ${r} » des parties de manuscrit`}</span>
             <span className="actions gauche">
-              <button className="bouton petit" onClick={() => void pickFolder(r).then(() => savedRoots().then(setNames))}>
+              <button className="bouton petit" onClick={() => void pickFolder(r, r === "pdf" ? "read" : "readwrite").then(() => savedRoots().then(setNames))}>
                 {names[r] ? "Changer…" : "Choisir le dossier…"}
               </button>
               {names[r] ? (
@@ -173,8 +175,8 @@ function PythonScripts() {
   return (
     <div className="formulaire">
       <p>
-        Si tu lances tes scripts Python sur ce PC, indique le dossier où le dépôt de données est cloné (par exemple <code>C:\Users\moi\these-carnet</code>) : les
-        figures et les scripts d'une campagne s'ouvriront dans VS Code d'un clic.
+        Si tu lances tes scripts Python sur ce PC, indique le dossier où le dépôt de données est cloné (par exemple <code>C:\Users\moi\these-carnet</code>) : les figures et les scripts d'une campagne
+        s'ouvriront dans VS Code d'un clic.
       </p>
       <label>
         Dossier du dépôt sur ce PC
@@ -211,16 +213,26 @@ function OutlookAgenda() {
         <summary>Mise en place (5 minutes)</summary>
         <ol>
           <li>
-            Outlook sur le web → ⚙️ → <em>Calendrier</em> → <em>Calendriers partagés</em> → <em>Publier un calendrier</em> : ton calendrier, « Peut afficher tous les
-            détails », <em>Publier</em>, puis copier le lien <strong>ICS</strong>. Ce lien est une clé : ne le colle nulle part ailleurs qu'à l'étape 2.
+            Outlook sur le web → ⚙️ → <em>Calendrier</em> → <em>Calendriers partagés</em> → <em>Publier un calendrier</em> : ton calendrier, « Peut afficher tous les détails », <em>Publier</em>, puis
+            copier le lien <strong>ICS</strong>. Ce lien est une clé : ne le colle nulle part ailleurs qu'à l'étape 2.
           </li>
           <li>
-            Sur GitHub, dépôt de données{repoUrl ? <> (<a href={`${repoUrl}/settings/secrets/actions/new`} target="_blank" rel="noreferrer noopener">ouvrir</a>)</> : null} →{" "}
-            <em>Settings → Secrets and variables → Actions → New repository secret</em> : nom <code>OUTLOOK_ICS</code>, valeur le lien.
+            Sur GitHub, dépôt de données
+            {repoUrl ? (
+              <>
+                {" "}
+                (
+                <a href={`${repoUrl}/settings/secrets/actions/new`} target="_blank" rel="noreferrer noopener">
+                  ouvrir
+                </a>
+                )
+              </>
+            ) : null}{" "}
+            → <em>Settings → Secrets and variables → Actions → New repository secret</em> : nom <code>OUTLOOK_ICS</code>, valeur le lien.
           </li>
           <li>
-            Dans le même dépôt : <em>Add file → Create new file</em>, nom <code>.github/workflows/agenda.yml</code>, coller le texte ci-dessous, <em>Commit</em>. Puis
-            onglet <em>Actions → agenda → Run workflow</em> pour une première relève.
+            Dans le même dépôt : <em>Add file → Create new file</em>, nom <code>.github/workflows/agenda.yml</code>, coller le texte ci-dessous, <em>Commit</em>. Puis onglet{" "}
+            <em>Actions → agenda → Run workflow</em> pour une première relève.
           </li>
         </ol>
         <pre className="petit">{AGENDA_WORKFLOW}</pre>
@@ -235,9 +247,7 @@ function OutlookAgenda() {
         >
           {copied ? "Copié ✓" : "Copier le texte"}
         </button>
-        <p className="discret petit">
-          L'agenda est relevé toutes les 2 heures en journée, en semaine, et gardé dans ton dépôt privé. Ce que tu modifies se fait dans Outlook.
-        </p>
+        <p className="discret petit">L'agenda est relevé toutes les 2 heures en journée, en semaine, et gardé dans ton dépôt privé. Ce que tu modifies se fait dans Outlook.</p>
       </details>
     </>
   );
@@ -269,8 +279,8 @@ function Backup() {
   return (
     <>
       <p>
-        Tout le carnet dans un fichier <code>.zip</code> (notes, planning, références, paragraphes, photos, campagnes, plans de manuscrits), avec les mêmes dossiers
-        que dans le dépôt : lisible sans l'appli. À garder sur une clé ou dans kDrive. Les PDF et fichiers Word, qui sont dans tes dossiers, n'y sont pas.
+        Tout le carnet dans un fichier <code>.zip</code> (notes, planning, références, paragraphes, photos, campagnes, plans de manuscrits), avec les mêmes dossiers que dans le dépôt : lisible sans
+        l'appli. À garder sur une clé ou dans kDrive. Les PDF et fichiers Word, qui sont dans tes dossiers, n'y sont pas.
       </p>
       <button className="bouton" onClick={() => void run()} disabled={!!busy}>
         {busy ?? "Télécharger la sauvegarde (.zip)"}
@@ -295,8 +305,7 @@ function Install() {
       ) : null}
       <ul className="petit">
         <li>
-          <strong>PC (Edge ou Chrome)</strong> : menu ⋯ → <em>Applications</em> → <em>Installer cette application</em>. Le carnet a alors sa fenêtre et son icône
-          dans le menu Démarrer.
+          <strong>PC (Edge ou Chrome)</strong> : menu ⋯ → <em>Applications</em> → <em>Installer cette application</em>. Le carnet a alors sa fenêtre et son icône dans le menu Démarrer.
         </li>
         <li>
           <strong>iPhone / iPad (Safari)</strong> : bouton Partager → <em>Sur l'écran d'accueil</em>.
@@ -314,9 +323,7 @@ export function SettingsPage() {
   const [device, setDevice] = useState(settings.device);
 
   const disconnect = async () => {
-    const erase = window.confirm(
-      "Délier cet appareil du dépôt ?\n\nOK : délier ET effacer les données de cet appareil (elles restent dans le dépôt).\nAnnuler : ne rien faire.",
-    );
+    const erase = window.confirm("Délier cet appareil du dépôt ?\n\nOK : délier ET effacer les données de cet appareil (elles restent dans le dépôt).\nAnnuler : ne rien faire.");
     if (!erase) return;
     await ws.reset();
     await updateSettings({ ...settings, owner: "", repo: "", branch: "", token: "" });
@@ -395,8 +402,8 @@ export function SettingsPage() {
         <h2>Sauvegarde</h2>
         <Backup />
         <p className="petit discret">
-          Chaque envoi est gardé dans l'historique du dépôt : « Versions » sur une note ou une référence pour revenir en arrière, et les{" "}
-          <a href="#/a-regler">fichiers supprimés récemment</a> pour les remettre.
+          Chaque envoi est gardé dans l'historique du dépôt : « Versions » sur une note ou une référence pour revenir en arrière, et les <a href="#/a-regler">fichiers supprimés récemment</a> pour les
+          remettre.
         </p>
       </section>
 
