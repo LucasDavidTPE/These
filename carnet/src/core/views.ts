@@ -41,11 +41,11 @@ export interface Reader {
 
 export function journalDays(ws: Reader): string[] {
   return memo(ws, "journalDays", () => {
-  return ws
-    .list(JOURNAL_DIR)
-    .map((r) => dayOfPath(r.path))
-    .filter((d): d is string => d !== null)
-    .sort();
+    return ws
+      .list(JOURNAL_DIR)
+      .map((r) => dayOfPath(r.path))
+      .filter((d): d is string => d !== null)
+      .sort();
   });
 }
 
@@ -79,9 +79,7 @@ export interface JournalEntry {
 
 export function journalEntries(ws: Reader): JournalEntry[] {
   return memo(ws, "journalEntries", () => {
-  return [...journalDays(ws)]
-    .reverse()
-    .map((day) => {
+    return [...journalDays(ws)].reverse().map((day) => {
       const md = ws.read(journalPath(day)) ?? "";
       const open = openTasks(md).length;
       const all = md.split("\n").filter((l) => /^\s*[-*]\s+\[[ xX]\]/.test(l)).length;
@@ -105,18 +103,18 @@ export interface Planning {
 
 export function planning(ws: Reader): Planning {
   return memo(ws, "planning", () => {
-  const items: PlanningItem[] = [];
-  const problems: FileProblem[] = [];
-  for (const r of ws.list(PLANNING_DIR)) {
-    const id = idOfPath(r.path);
-    if (!id) continue;
-    try {
-      items.push(parseItem(id, r.content));
-    } catch (e) {
-      problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : e instanceof Error ? e.message : String(e) });
+    const items: PlanningItem[] = [];
+    const problems: FileProblem[] = [];
+    for (const r of ws.list(PLANNING_DIR)) {
+      const id = idOfPath(r.path);
+      if (!id) continue;
+      try {
+        items.push(parseItem(id, r.content));
+      } catch (e) {
+        problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : e instanceof Error ? e.message : String(e) });
+      }
     }
-  }
-  return { items, categories: parseCategories(ws.read(CATEGORIES_PATH)), problems };
+    return { items, categories: parseCategories(ws.read(CATEGORIES_PATH)), problems };
   });
 }
 
@@ -143,27 +141,27 @@ export interface Library {
 
 export function library(ws: Reader): Library {
   return memo(ws, "library", () => {
-  const refs: Reference[] = [];
-  const problems: FileProblem[] = [];
-  for (const r of ws.list(REFERENCES_DIR)) {
-    const id = idOfReferencePath(r.path);
-    if (!id) continue;
-    try {
-      refs.push(parseReference(id, r.content));
-    } catch (e) {
-      problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : e instanceof Error ? e.message : String(e) });
+    const refs: Reference[] = [];
+    const problems: FileProblem[] = [];
+    for (const r of ws.list(REFERENCES_DIR)) {
+      const id = idOfReferencePath(r.path);
+      if (!id) continue;
+      try {
+        refs.push(parseReference(id, r.content));
+      } catch (e) {
+        problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : e instanceof Error ? e.message : String(e) });
+      }
     }
-  }
-  return { refs, byId: new Map(refs.map((r) => [r.id, r])), params: parseParameters(ws.read(PARAMETERS_PATH)), problems };
+    return { refs, byId: new Map(refs.map((r) => [r.id, r])), params: parseParameters(ws.read(PARAMETERS_PATH)), problems };
   });
 }
 
 export function paragraphs(ws: Reader): Paragraph[] {
   return memo(ws, "paragraphs", () => {
-  return ws
-    .list(PARAGRAPHS_DIR)
-    .filter((r) => r.path.endsWith(".md"))
-    .map((r) => parseParagraph(r.path, r.content));
+    return ws
+      .list(PARAGRAPHS_DIR)
+      .filter((r) => r.path.endsWith(".md"))
+      .map((r) => parseParagraph(r.path, r.content));
   });
 }
 
@@ -188,14 +186,14 @@ export interface Capture {
 /** Captures, newest first. */
 export function captures(ws: Reader): Capture[] {
   return memo(ws, "captures", () => {
-  return ws
-    .list(INBOX_DIR)
-    .filter((r) => r.path.endsWith(".md") && r.path.split("/").length === 2)
-    .map((r) => {
-      const m = captureMoment(r.path);
-      return { path: r.path, content: r.content, title: captureTitle(r.content), day: m?.day ?? null, time: m?.time ?? null };
-    })
-    .sort((a, b) => (a.path < b.path ? 1 : -1));
+    return ws
+      .list(INBOX_DIR)
+      .filter((r) => r.path.endsWith(".md") && r.path.split("/").length === 2)
+      .map((r) => {
+        const m = captureMoment(r.path);
+        return { path: r.path, content: r.content, title: captureTitle(r.content), day: m?.day ?? null, time: m?.time ?? null };
+      })
+      .sort((a, b) => (a.path < b.path ? 1 : -1));
   });
 }
 
@@ -211,11 +209,11 @@ export interface ConflictCopy {
 
 export function conflicts(ws: Reader): ConflictCopy[] {
   return memo(ws, "conflicts", () => {
-  return ws.list(CONFLICTS_DIR).map((r) => {
-    const rest = r.path.slice(CONFLICTS_DIR.length + 1);
-    const i = rest.indexOf("/");
-    return { path: r.path, stamp: rest.slice(0, i), original: rest.slice(i + 1) };
-  });
+    return ws.list(CONFLICTS_DIR).map((r) => {
+      const rest = r.path.slice(CONFLICTS_DIR.length + 1);
+      const i = rest.indexOf("/");
+      return { path: r.path, stamp: rest.slice(0, i), original: rest.slice(i + 1) };
+    });
   });
 }
 
@@ -223,57 +221,99 @@ export function conflicts(ws: Reader): ConflictCopy[] {
 
 export function searchEntries(ws: Reader): SearchEntry[] {
   return memo(ws, "searchEntries", () => {
-  const out: SearchEntry[] = [];
-  for (const day of journalDays(ws)) {
-    const md = ws.read(journalPath(day)) ?? "";
-    out.push({ id: `j:${day}`, kind: "Journal", title: dayTitle(day), words: md, href: `#/jour/${day}` });
-  }
-  const { items } = planning(ws);
-  for (const i of items) {
-    out.push({ id: `p:${i.id}`, kind: i.fin ? "Planning" : "Échéance", title: i.titre, detail: itemWhen(i), words: i.notes, href: `#/semaine/${i.debut}?element=${i.id}` });
-  }
-  const lib = library(ws);
-  for (const r of lib.refs) {
-    out.push({ id: `r:${r.id}`, kind: "Référence", title: citation(r) || r.titre, detail: r.titre, words: `${r.auteurs} ${r.cle} ${r.support} ${r.commentaire} ${r.contribution} ${Object.values(r.fiche).join(" ")}`, href: `#/lectures/${r.id}` });
-  }
-  // Reading notes on the PDFs: the passage is the title, the comment and tags are searched too.
-  const names = parseColorNames(ws.read(COLOR_NAMES_PATH));
-  for (const f of ws.list(ANNOTATIONS_DIR)) {
-    const m = /\/(BIB-\d+)\.json$/.exec(f.path);
-    if (!m) continue;
-    const r = lib.byId.get(m[1]!);
-    for (const a of parseAnnotations(m[1]!, f.content).annotations) {
-      const label = colorLabel(a.color, names);
-      out.push({ id: `n:${m[1]}:${a.id}`, kind: "Note de lecture", title: a.quote ? `« ${a.quote.length > 120 ? a.quote.slice(0, 119) + "…" : a.quote} »` : a.note.slice(0, 120) || `${label}, p. ${a.page}`, detail: `${label} · ${r ? citation(r) || r.cle : m[1]} · p. ${a.page}`, words: `${a.quote} ${a.note} ${a.tags.join(" ")}`, href: `#/lire/${m[1]}?note=${a.id}` });
+    const out: SearchEntry[] = [];
+    for (const day of journalDays(ws)) {
+      const md = ws.read(journalPath(day)) ?? "";
+      out.push({ id: `j:${day}`, kind: "Journal", title: dayTitle(day), words: md, href: `#/jour/${day}` });
     }
-  }
-  for (const p of paragraphs(ws)) {
-    const r = lib.byId.get(p.reference);
-    out.push({ id: `a:${p.path}`, kind: "État de l'art", title: p.theme, detail: r ? citation(r) : undefined, words: p.text, href: r ? `#/lectures/${r.id}` : "#/etat-de-l-art" });
-  }
-  for (const c of campaigns(ws).campaigns) {
-    out.push({ id: `k:${c.slug}`, kind: "Campagne", title: c.titre, detail: [typeOf(c.type).label, c.materiau, c.statut].filter(Boolean).join(" · "), words: c.notes, href: `#/campagnes/${c.slug}` });
-    for (const n of campaignNotes(ws, c.slug)) out.push({ id: `kn:${n.path}`, kind: "Note d'essai", title: n.titre, detail: `${c.titre} · ${mediumDay(n.date || "2000-01-01")}`, words: n.text, href: `#/campagnes/${c.slug}` });
-    for (const f of campaignFigures(ws, c.slug)) out.push({ id: `kf:${f.path}`, kind: "Figure", title: f.info?.titre || f.name, detail: c.titre, words: `${f.info?.script ?? ""} ${f.name}`, href: `#/campagnes/${c.slug}` });
-  }
-  for (const { projet, m } of manuscripts(ws).docs) {
-    out.push({ id: `m:${projet}`, kind: "Manuscrit", title: m.titre, detail: `${m.parties.length} parties`, href: `#/manuscrits/${projet}` });
-    const st = parseState(ws.read(statePath(projet)));
-    for (const p of m.parties) {
-      const s = st?.parties[p.id];
-      out.push({ id: `mp:${projet}/${p.id}`, kind: "Partie", title: s?.titre || p.nom, detail: m.titre, words: s ? s.plan.map((x) => x.texte).join(" ") : p.source, href: `#/manuscrits/${projet}` });
+    const { items } = planning(ws);
+    for (const i of items) {
+      out.push({ id: `p:${i.id}`, kind: i.fin ? "Planning" : "Échéance", title: i.titre, detail: itemWhen(i), words: i.notes, href: `#/semaine/${i.debut}?element=${i.id}` });
     }
-  }
-  for (const d of requests(ws)) {
-    out.push({ id: `d:${d.id}`, kind: "Demande", title: d.document, detail: [d.interlocuteur, d.statut].filter(Boolean).join(" · "), words: `${d.references} ${d.pourquoi} ${d.commentaire}`, href: "#/demandes" });
-  }
-  for (const l of leads(ws)) {
-    out.push({ id: `l:${l.id}`, kind: "Piste", title: l.sujet, detail: l.statut, words: `${l.constat} ${l.suite} ${l.referenceTrouvee}`, href: "#/pistes" });
-  }
-  for (const c of captures(ws)) {
-    out.push({ id: `c:${c.path}`, kind: "Capture", title: c.title, detail: c.day ? mediumDay(c.day) : undefined, words: c.content, href: "#/boite" });
-  }
-  return out;
+    const lib = library(ws);
+    for (const r of lib.refs) {
+      out.push({
+        id: `r:${r.id}`,
+        kind: "Référence",
+        title: citation(r) || r.titre,
+        detail: r.titre,
+        words: `${r.auteurs} ${r.cle} ${r.support} ${r.commentaire} ${r.contribution} ${Object.values(r.fiche).join(" ")}`,
+        href: `#/lectures/${r.id}`,
+      });
+    }
+    // Reading notes on the PDFs: the passage is the title, the comment and tags are searched too.
+    const names = parseColorNames(ws.read(COLOR_NAMES_PATH));
+    for (const f of ws.list(ANNOTATIONS_DIR)) {
+      const m = /\/(BIB-\d+)\.json$/.exec(f.path);
+      if (!m) continue;
+      const r = lib.byId.get(m[1]!);
+      for (const a of parseAnnotations(m[1]!, f.content).annotations) {
+        const label = colorLabel(a.color, names);
+        out.push({
+          id: `n:${m[1]}:${a.id}`,
+          kind: "Note de lecture",
+          title: a.quote ? `« ${a.quote.length > 120 ? a.quote.slice(0, 119) + "…" : a.quote} »` : a.note.slice(0, 120) || `${label}, p. ${a.page}`,
+          detail: `${label} · ${r ? citation(r) || r.cle : m[1]} · p. ${a.page}`,
+          words: `${a.quote} ${a.note} ${a.tags.join(" ")}`,
+          href: `#/lire/${m[1]}?note=${a.id}`,
+        });
+      }
+    }
+    for (const p of paragraphs(ws)) {
+      const r = lib.byId.get(p.reference);
+      out.push({ id: `a:${p.path}`, kind: "État de l'art", title: p.theme, detail: r ? citation(r) : undefined, words: p.text, href: r ? `#/lectures/${r.id}` : "#/etat-de-l-art" });
+    }
+    for (const c of campaigns(ws).campaigns) {
+      out.push({
+        id: `k:${c.slug}`,
+        kind: "Campagne",
+        title: c.titre,
+        detail: [typeOf(c.type).label, c.materiau, c.statut].filter(Boolean).join(" · "),
+        words: c.notes,
+        href: `#/campagnes/${c.slug}`,
+      });
+      for (const n of campaignNotes(ws, c.slug))
+        out.push({ id: `kn:${n.path}`, kind: "Note d'essai", title: n.titre, detail: `${c.titre} · ${mediumDay(n.date || "2000-01-01")}`, words: n.text, href: `#/campagnes/${c.slug}` });
+      for (const f of campaignFigures(ws, c.slug))
+        out.push({ id: `kf:${f.path}`, kind: "Figure", title: f.info?.titre || f.name, detail: c.titre, words: `${f.info?.script ?? ""} ${f.name}`, href: `#/campagnes/${c.slug}` });
+    }
+    for (const { projet, m } of manuscripts(ws).docs) {
+      const st = parseState(ws.read(statePath(projet)));
+      if (m.fichier || !m.parties.length) {
+        const d = st?.document;
+        out.push({
+          id: `m:${projet}`,
+          kind: "Manuscrit",
+          title: m.titre,
+          detail: d?.fichier ?? "un fichier Word",
+          words: d ? d.sections.map((x) => x.texte).join(" ") : "",
+          href: `#/manuscrits/${projet}`,
+        });
+        continue;
+      }
+      out.push({ id: `m:${projet}`, kind: "Manuscrit", title: m.titre, detail: `${m.parties.length} parties`, href: `#/manuscrits/${projet}` });
+      for (const p of m.parties) {
+        const s = st?.parties[p.id];
+        out.push({ id: `mp:${projet}/${p.id}`, kind: "Partie", title: s?.titre || p.nom, detail: m.titre, words: s ? s.plan.map((x) => x.texte).join(" ") : p.source, href: `#/manuscrits/${projet}` });
+      }
+    }
+    for (const d of requests(ws)) {
+      out.push({
+        id: `d:${d.id}`,
+        kind: "Demande",
+        title: d.document,
+        detail: [d.interlocuteur, d.statut].filter(Boolean).join(" · "),
+        words: `${d.references} ${d.pourquoi} ${d.commentaire}`,
+        href: "#/demandes",
+      });
+    }
+    for (const l of leads(ws)) {
+      out.push({ id: `l:${l.id}`, kind: "Piste", title: l.sujet, detail: l.statut, words: `${l.constat} ${l.suite} ${l.referenceTrouvee}`, href: "#/pistes" });
+    }
+    for (const c of captures(ws)) {
+      out.push({ id: `c:${c.path}`, kind: "Capture", title: c.title, detail: c.day ? mediumDay(c.day) : undefined, words: c.content, href: "#/boite" });
+    }
+    return out;
   });
 }
 
@@ -289,17 +329,17 @@ export function issueCount(ws: Reader): number {
 
 export function requests(ws: Reader): DocRequest[] {
   return memo(ws, "requests", () => {
-  const out: DocRequest[] = [];
-  for (const r of ws.list(REQUESTS_DIR)) {
-    const m = /\/(DEM-\d{3,})\.json$/.exec(r.path);
-    if (!m) continue;
-    try {
-      out.push(parseRequest(m[1]!, r.content));
-    } catch {
-      // unreadable: left as is
+    const out: DocRequest[] = [];
+    for (const r of ws.list(REQUESTS_DIR)) {
+      const m = /\/(DEM-\d{3,})\.json$/.exec(r.path);
+      if (!m) continue;
+      try {
+        out.push(parseRequest(m[1]!, r.content));
+      } catch {
+        // unreadable: left as is
+      }
     }
-  }
-  return out;
+    return out;
   });
 }
 

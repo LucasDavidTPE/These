@@ -1,6 +1,66 @@
-import { manuscripts, parseState, statePath, totals } from "../../core/manuscripts";
-import { libelleType } from "../../core/word/plan";
+import { useState } from "react";
+import { chapters } from "../../core/manuscriptFile";
+import { fileName, manuscripts, parseSource, parseState, planPath, statePath, totals } from "../../core/manuscripts";
+import { TYPES_DOCUMENT, ecrireManuscrit, idProjet, libelleType, manuscritVide, type TypeDocument } from "../../core/word/plan";
 import { useWs } from "../context";
+
+const fr = (n: number) => n.toLocaleString("fr-FR");
+
+/** A new document (thesis, article…): its title and kind; its Word file is chosen on its page. */
+function NewDocument({ taken }: { taken: ReadonlySet<string> }) {
+  const ws = useWs();
+  const [open, setOpen] = useState(false);
+  const [titre, setTitre] = useState("");
+  const [type, setType] = useState<TypeDocument>("article");
+  if (!open)
+    return (
+      <div className="actions gauche">
+        <button className="bouton" onClick={() => setOpen(true)}>
+          Nouveau document…
+        </button>
+      </div>
+    );
+  const create = async () => {
+    const base = idProjet(titre.trim());
+    let projet = base;
+    for (let n = 2; taken.has(projet); n++) projet = `${base}-${n}`;
+    await ws.write(planPath(projet), ecrireManuscrit(manuscritVide(titre.trim(), type)));
+    window.location.hash = `/manuscrits/${projet}`;
+  };
+  return (
+    <form
+      className="carte formulaire ms-nouveau"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (titre.trim()) void create();
+      }}
+    >
+      <label>
+        Titre
+        <input autoFocus value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="« Module complexe des enrobés aéronautiques »" />
+      </label>
+      <label>
+        Genre
+        <select value={type} onChange={(e) => setType(e.target.value as TypeDocument)}>
+          {TYPES_DOCUMENT.map(([t, label]) => (
+            <option key={t} value={t}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="actions gauche">
+        <button className="bouton principal" type="submit" disabled={!titre.trim()}>
+          Créer
+        </button>
+        <button className="bouton discret" type="button" onClick={() => setOpen(false)}>
+          Annuler
+        </button>
+      </div>
+      <p className="discret petit">Ensuite, sur sa page : le dossier où se trouve son fichier Word.</p>
+    </form>
+  );
+}
 
 export function ManuscriptsPage() {
   const ws = useWs();
@@ -10,14 +70,17 @@ export function ManuscriptsPage() {
       <header className="page-tete">
         <div className="page-titre">
           <h1>Manuscrits</h1>
-          <p className="discret">Thèse, articles, rapports : plan, avancement, versions, document fusionné</p>
+          <p className="discret">Thèse, articles, rapports : chacun dans son fichier Word, lu par le Carnet (plan, mots, « à rédiger », commentaires, retours)</p>
         </div>
       </header>
-      {docs.length === 0 ? <p className="discret">Aucun document : reprends les plans de l'ancienne appli (Réglages → Reprendre les données).</p> : null}
+      {docs.length === 0 ? <p className="discret">Aucun document pour l'instant.</p> : null}
+      <NewDocument taken={new Set(docs.map((d) => d.projet))} />
       <ul className="liste">
         {docs.map(({ projet, m }) => {
           const s = parseState(ws.read(statePath(projet)));
           const t = totals(m, s);
+          const one = !!m.fichier || !m.parties.length;
+          const chs = one && s?.document ? chapters(s.document).filter((c) => c.niveau > 0).length : 0;
           return (
             <li key={projet}>
               <a className="liste-ligne" href={`#/manuscrits/${projet}`}>
@@ -26,11 +89,12 @@ export function ManuscriptsPage() {
                 </span>
                 <span className="discret petit">
                   {[
-                    `${m.parties.length} partie${m.parties.length > 1 ? "s" : ""}`,
-                    s ? `${t.mots.toLocaleString("fr-FR")} mots${t.objectif ? ` sur ${t.objectif.toLocaleString("fr-FR")}` : ""}` : "",
+                    one ? (m.fichier ? fileName(parseSource(m.fichier)?.path ?? "") : "fichier Word à choisir") : `${m.parties.length} partie${m.parties.length > 1 ? "s" : ""}`,
+                    chs ? `${chs} ${m.type === "these" ? "chapitre" : "section"}${chs > 1 ? "s" : ""}` : "",
+                    s && (s.document || !one) ? `${fr(t.mots)} mots${t.objectif ? ` sur ${fr(t.objectif)}` : ""}` : "",
                     s && t.aRediger ? `${t.aRediger} « à rédiger »` : "",
                     s && t.commentaires ? `${t.commentaires} commentaire${t.commentaires > 1 ? "s" : ""}` : "",
-                    s ? `analysé le ${s.date.slice(0, 10).split("-").reverse().join("/")}` : "pas encore analysé",
+                    s ? `lu le ${s.date.slice(0, 10).split("-").reverse().join("/")}` : m.fichier || !one ? "pas encore lu" : "",
                   ]
                     .filter(Boolean)
                     .join(" · ")}

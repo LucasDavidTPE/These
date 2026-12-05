@@ -218,9 +218,9 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
 5. « Faire la vidéo » : voulait dire dicter ?
 6. ~~Crossref~~ — **réglé le 05/12/2026** : Lucas est d'accord. Le site peut interroger
    `api.crossref.org`, seulement sur un clic (« Compléter avec Crossref » dans Importer des PDF).
-7. Manuscrits (05/12/2026) : refonte « un manuscrit = un dossier, un seul fichier Word », sans
-   fusion de parties pour les nouveaux manuscrits (voir « Manuscrits, refonte »). En attente de
-   l'accord de Lucas ; ses titres sont-ils en styles Titre 1/2/3 ? Les articles aussi en Word ?
+7. ~~Manuscrits~~ — **réglé le 05/12/2026** : un manuscrit = un seul fichier Word (thèse comme
+   articles), titres en styles Titre 1/2/3 ; plus de fusion de parties pour les nouveaux
+   documents (voir « Manuscrits, refonte »).
 
 ## Bibliothèque annotée (nuit du 4 au 5 décembre)
 
@@ -340,7 +340,7 @@ ouvrable d'un clic ; je reste sur OneDrive ».
       le PDF est dans un dossier du PC, sinon à la première ouverture dans le lecteur
 
 
-## Manuscrits, refonte (proposée le 5 décembre, en attente de l'accord de Lucas)
+## Manuscrits, refonte (5 décembre ; accord de Lucas : un seul fichier, titres en styles Titre, articles en Word aussi)
 
 Constat de Lucas : « très brouillon, très peu pratique ». Il écrit la thèse dans **un seul fichier
 Word** ; le directeur relit en renvoyant **le Word annoté par mail**. Ce qui gênait : ajouter les
@@ -359,7 +359,7 @@ These/                    ← dossier choisi une fois par PC
   .carnet/textes/2026-12-05.json     ← texte du manuscrit à une date (petit, pour comparer)
 ```
 
-- [ ] M1 Le manuscrit tel qu'il est : plan lu dans les titres du Word (Titre 1/2/3), par
+- [x] M1 Le manuscrit tel qu'il est (0.60.0) : plan lu dans les titres du Word (Titre 1/2/3), par
       chapitre et section : mots, « à rédiger », commentaires, figures, tableaux, citations ;
       analyse refaite seule à l'ouverture sur le PC si le fichier a changé (empreinte), sans
       bouton ; courbe d'avancement par chapitre ; objectif de mots par chapitre ; résumé dans le

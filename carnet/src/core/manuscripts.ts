@@ -9,6 +9,7 @@
  * The Word files themselves, and the copies of saved versions, stay in the synchronised folder
  * (OneDrive, kDrive): never in the repository.
  */
+import { chapters, goalOf, type DocStats } from "./manuscriptFile";
 import { memo } from "./memo";
 import { stableJson } from "./store/files";
 import { lireManuscrit, type Manuscrit } from "./word/plan";
@@ -32,19 +33,19 @@ export interface ManuscriptDoc {
 
 export function manuscripts(ws: Lister): { docs: ManuscriptDoc[]; problems: { path: string; message: string }[] } {
   return memo(ws, "manuscripts", () => {
-  const docs: ManuscriptDoc[] = [];
-  const problems: { path: string; message: string }[] = [];
-  for (const r of ws.list(MANUSCRIPTS_DIR)) {
-    const m = /^manuscrits\/([^/]+)\/manuscrit\.json$/.exec(r.path);
-    if (!m) continue;
-    try {
-      docs.push({ projet: m[1]!, m: lireManuscrit(JSON.parse(r.content)) });
-    } catch (e) {
-      problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : String(e) });
+    const docs: ManuscriptDoc[] = [];
+    const problems: { path: string; message: string }[] = [];
+    for (const r of ws.list(MANUSCRIPTS_DIR)) {
+      const m = /^manuscrits\/([^/]+)\/manuscrit\.json$/.exec(r.path);
+      if (!m) continue;
+      try {
+        docs.push({ projet: m[1]!, m: lireManuscrit(JSON.parse(r.content)) });
+      } catch (e) {
+        problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : String(e) });
+      }
     }
-  }
-  const order = (d: ManuscriptDoc) => (d.m.type === "these" ? 0 : 1);
-  return { docs: docs.sort((a, b) => order(a) - order(b) || a.m.titre.localeCompare(b.m.titre, "fr")), problems };
+    const order = (d: ManuscriptDoc) => (d.m.type === "these" ? 0 : 1);
+    return { docs: docs.sort((a, b) => order(a) - order(b) || a.m.titre.localeCompare(b.m.titre, "fr")), problems };
   });
 }
 
@@ -73,9 +74,13 @@ export const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 /** Roots used by the parts of all documents (« espace », « onedrive », « manuscrits »…). */
 export function usedRoots(docs: readonly ManuscriptDoc[]): string[] {
   const s = new Set<string>();
-  for (const d of docs) for (const p of d.m.parties) {
-    const src = parseSource(p.source);
-    if (src) s.add(src.root);
+  for (const d of docs) {
+    for (const p of d.m.fichier ? [] : d.m.parties) {
+      const src = parseSource(p.source);
+      if (src) s.add(src.root);
+    }
+    const f = d.m.fichier ? parseSource(d.m.fichier) : null;
+    if (f) s.add(f.root);
   }
   return [...s].sort();
 }
@@ -105,6 +110,8 @@ export interface AnalysisState {
   parties: Record<string, PartStats>;
   /** Parts that could not be read, with why. */
   erreurs: Record<string, string>;
+  /** A manuscript in one Word file (manuscriptFile.ts): its last reading. */
+  document?: DocStats;
 }
 
 export function statsOf(inv: Inventaire, empreinte: string): PartStats {
@@ -128,7 +135,8 @@ export function parseState(text: string | null): AnalysisState | null {
   if (!text) return null;
   try {
     const b = JSON.parse(text) as Partial<AnalysisState>;
-    return { date: String(b.date ?? ""), poste: String(b.poste ?? ""), parties: b.parties ?? {}, erreurs: b.erreurs ?? {} };
+    const doc = b.document && typeof b.document === "object" && Array.isArray(b.document.sections) ? { document: b.document } : {};
+    return { date: String(b.date ?? ""), poste: String(b.poste ?? ""), parties: b.parties ?? {}, erreurs: b.erreurs ?? {}, ...doc };
   } catch {
     return null;
   }
@@ -146,6 +154,12 @@ export interface Totals {
 
 export function totals(m: Manuscrit, s: AnalysisState | null): Totals {
   const t: Totals = { mots: 0, objectif: 0, aRediger: 0, commentaires: 0, modifications: 0 };
+  if (m.fichier) {
+    const d = s?.document;
+    t.objectif = goalOf(m.objectifs, d ? chapters(d) : null);
+    if (d) Object.assign(t, { mots: d.mots, aRediger: d.aRediger, commentaires: d.commentaires, modifications: d.modifications });
+    return t;
+  }
   for (const p of m.parties) {
     t.objectif += p.objectifMots ?? 0;
     const x = s?.parties[p.id];
@@ -196,6 +210,8 @@ export interface ProgressPoint {
   date: string;
   mots: number;
   objectif: number;
+  /** Words per chapter (key of its heading), for a manuscript in one Word file. */
+  chapitres?: Record<string, number>;
 }
 
 export const progressPath = (projet: string) => `${MANUSCRIPTS_DIR}/${projet}/progression.json`;
@@ -207,7 +223,12 @@ export function parseProgress(text: string | null): ProgressPoint[] {
     if (!Array.isArray(b.points)) return [];
     return b.points
       .filter((p): p is ProgressPoint => typeof p === "object" && p !== null && typeof (p as ProgressPoint).date === "string" && typeof (p as ProgressPoint).mots === "number")
-      .map((p) => ({ date: p.date.slice(0, 10), mots: p.mots, objectif: typeof p.objectif === "number" ? p.objectif : 0 }))
+      .map((p) => ({
+        date: p.date.slice(0, 10),
+        mots: p.mots,
+        objectif: typeof p.objectif === "number" ? p.objectif : 0,
+        ...(p.chapitres && typeof p.chapitres === "object" ? { chapitres: p.chapitres } : {}),
+      }))
       .sort((a, b) => a.date.localeCompare(b.date));
   } catch {
     return [];

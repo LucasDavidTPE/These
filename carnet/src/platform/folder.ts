@@ -139,11 +139,30 @@ async function dirAt(root: FileSystemDirectoryHandle, parts: string[], create: b
   }
 }
 
+/** Whether a root folder can be read now without asking (« prompt »: a click is needed first). */
+export async function folderAccess(root: string): Promise<"granted" | "prompt" | "none"> {
+  const h = await savedFolder(root);
+  if (!h) return "none";
+  const p = h as PermissionHandle;
+  if (!p.queryPermission) return "granted";
+  return (await p.queryPermission({ mode: "read" }).catch(() => "prompt")) === "granted" ? "granted" : "prompt";
+}
+
+/** Names of the files directly in a root folder (asks for access if needed: must follow a click). */
+export async function listFiles(root: string): Promise<string[] | Missing> {
+  const h = await savedFolder(root);
+  if (!h) return "pas-de-dossier";
+  if (!(await allowed(h, "read").catch(() => false))) return "refuse";
+  const out: string[] = [];
+  for await (const e of (h as unknown as { values(): AsyncIterable<FileSystemHandle> }).values()) if (e.kind === "file") out.push(e.name);
+  return out;
+}
+
 /** A file of a root folder, or why not. Null: the file is not there. */
 export async function readFile(root: string, path: string): Promise<File | null | Missing> {
   const h = await savedFolder(root);
   if (!h) return "pas-de-dossier";
-  if (!(await allowed(h, "read"))) return "refuse";
+  if (!(await allowed(h, "read").catch(() => false))) return "refuse";
   const parts = path.split("/").filter(Boolean);
   const dir = await dirAt(h, parts.slice(0, -1), false);
   if (!dir) return null;

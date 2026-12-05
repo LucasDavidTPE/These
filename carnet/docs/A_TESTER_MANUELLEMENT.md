@@ -399,3 +399,14 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     endroit, avec leur couleur, leur remarque et leurs étiquettes ; une remarque seule est une
     épingle dans la marge. Réimporter la même réponse : « Importer » reste grisé (rien de nouveau).
 
+41. **Manuscrit en un seul fichier** (PC, Edge, Chrome ou Brave avec l'accès aux dossiers) :
+    Manuscrits → « Nouveau document… » (ou, sur la thèse reprise de l'ancienne appli, « Passer à
+    un seul fichier… ») → « Choisir le dossier du manuscrit… » → le dossier kDrive/OneDrive de la
+    thèse. Le plan apparaît : un bloc par chapitre (Titre 1), ses sections (Titre 2) et
+    sous-sections (Titre 3) en dépliant ; les mots, les « à rédiger », les commentaires de Word.
+    Vérifier que les totaux ressemblent à ceux de Word (Révision → Statistiques ; le Carnet ne
+    compte pas les consignes). Saisir un objectif sur un chapitre : la jauge et le total en tête
+    de page suivent. Écrire quelques phrases dans Word, enregistrer, revenir sur le Carnet : le
+    chapitre est relu tout seul (heure « lu le » mise à jour). Le lendemain, Edge redemande
+    l'accès : « Relire le fichier ». Sur l'autre PC : même dossier à choisir une fois ; sur le
+    téléphone : le dernier état lu, en lecture seule. Après une semaine : « +N en 7 jours ».

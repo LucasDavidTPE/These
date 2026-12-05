@@ -203,6 +203,20 @@ racine est un dossier choisi une fois (Réglages → Dossiers sur ce PC), lu et 
 aux fichiers d'Edge et Chrome. Sur le téléphone : plan, statuts, objectifs, dernier état analysé,
 versions ; analyse, versions et fusion se font sur le PC.
 
+**Un seul fichier Word (05/12/2026).** Lucas écrit la thèse, et chaque article, dans un seul
+`.docx`. Un tel manuscrit porte `fichier` (`manuscrit-<projet>:Nom.docx`) dans `manuscrit.json` :
+son dossier est choisi une fois par PC (racine `manuscrit-<projet>`), le fichier y est retrouvé
+par son nom. Le plan est lu dans les titres (Titre 1, 2, 3 ; le plus haut niveau employé fait les
+chapitres), chaque section a ses mots, « à rédiger », commentaires, modifications suivies,
+figures, tableaux, citations (`src/core/manuscriptFile.ts`). Le fichier est relu à l'ouverture de
+la page et à chaque retour sur le Carnet, seulement s'il a changé (date et taille) ; le résultat va
+dans `etat.json` → `document`, les mots de chaque chapitre dans `progression.json` →
+`chapitres`. Objectifs par chapitre : `objectifs` (clé du titre sans numéro ni accents). Les
+nouveaux documents se créent dans le Carnet (« Nouveau document… »). Les anciens manuscrits à
+plusieurs parties gardent leur page (analyse, versions, fusion) et proposent « Passer à un seul
+fichier ». Envois, versions lisibles et retours rattachés au document : voir la ROADMAP
+(« Manuscrits, refonte »).
+
 Le code de lecture et de fusion est celui de l'ancienne appli (`src/core/word/`, identifiants en
 français conservés), testé avec le même manuscrit d'exemple ; il n'est chargé qu'à l'ouverture d'un
 manuscrit.

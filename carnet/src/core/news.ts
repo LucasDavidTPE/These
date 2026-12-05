@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.60.0",
+    title: "Les manuscrits, lus dans ton fichier Word",
+    detail:
+      "Manuscrits : choisis le dossier de ta thèse (ou d'un article) une fois par PC. Le Carnet lit le plan dans les titres de Word, compte les mots, les « à rédiger » et les commentaires chapitre par chapitre, et relit tout seul le fichier quand tu reviens d'avoir écrit. Un objectif par chapitre, et ce que tu as écrit en 7 jours.",
+    href: "#/manuscrits",
+  },
+  {
     version: "0.59.1",
     title: "Un message clair quand le navigateur ne peut pas ouvrir de dossier",
     detail: "Importer des PDF dit maintenant quel navigateur bloque (Firefox, Brave, Safari…) et quoi faire : ouvrir le Carnet dans Edge ou Chrome sur ce PC.",
