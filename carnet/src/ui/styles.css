@@ -4154,3 +4154,7 @@ kbd {
   flex: none;
   max-width: 45%;
 }
+.dans-plan {
+  color: var(--accent);
+  font-weight: 600;
+}

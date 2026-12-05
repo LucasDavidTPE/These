@@ -33,6 +33,7 @@ import { Icon } from "../components/Icon";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { PageThumbs } from "../components/reader/PageThumbs";
 import { PlanPicker } from "../components/PlanPicker";
+import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
 import { PdfPageView, readSelection, type PageSelection, type Tool } from "../components/reader/PdfPageView";
 
 interface Loaded {
@@ -461,6 +462,9 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
   const counts = new Map<string, number>();
   for (const a of ann.annotations) counts.set(a.color, (counts.get(a.color) ?? 0) + 1);
   const mismatch = pdf && ann.pdf && ann.pdf.fingerprint && pdf.fingerprint && ann.pdf.fingerprint !== pdf.fingerprint && ann.annotations.length > 0;
+  const plan = parsePlan(ws.read(PLAN_PATH));
+  const inPlan = placements(plan);
+  const planNumbers = numbering(plan);
   const title = r ? citation(r) || r.cle || r.id : id;
   const importable = found && pdf && found.doc === pdf.doc && !declined ? addFoundNotes(ann, found.notes, new Date().toISOString()) : null;
 
@@ -539,6 +543,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
           {i === 0 || shown[i - 1]!.page !== a.page ? <h3 className="annotations-page">Page {a.page}</h3> : null}
           <AnnotationCard
             a={a}
+            inPlan={(inPlan.get(noteKey(id, a.id)) ?? []).map((s) => planNumbers.get(s)).join(", ")}
             selected={selected === a.id}
             focusNote={focusNote}
             tagSuggestions={tags}

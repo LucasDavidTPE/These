@@ -29,6 +29,7 @@ import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { NotesTriage } from "../components/NotesTriage";
 import { PlanPicker } from "../components/PlanPicker";
+import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
 import { SAVED_VIEWS_PATH, dropView, keepView, notesQuery, parseSavedViews, savedViewsJson, type SavedView } from "../../core/annotations/savedViews";
 import { TagMap } from "../components/TagMap";
 import { ParagraphEditor } from "../components/ParagraphEditor";
@@ -74,6 +75,9 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
 
   const filter = { colors, tags: chosenTags, axis, refs, text, withNote, untagged };
   const views = parseSavedViews(ws.read(SAVED_VIEWS_PATH));
+  const plan = parsePlan(ws.read(PLAN_PATH));
+  const inPlan = placements(plan);
+  const planNumbers = numbering(plan);
   const query = notesQuery({ text, colors, tags: chosenTags, untagged, axis, refs, withNote, by, view, matrixBy, excerpts });
   const saveViews = (v: SavedView[]) => void ws.write(SAVED_VIEWS_PATH, savedViewsJson(v));
   const list = filterNotes(all, filter);
@@ -519,6 +523,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                         <div key={key}>
                           <AnnotationCard
                             a={n.a}
+                            inPlan={(inPlan.get(noteKey(n.refId, n.a.id)) ?? []).map((s) => planNumbers.get(s)).join(", ")}
                             selected={selected === key}
                             tagSuggestions={tags}
                             names={names}

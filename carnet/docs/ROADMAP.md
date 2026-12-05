@@ -314,4 +314,5 @@ trier, intuitif au possible ».
 - [x] « Dans ton plan » sur la fiche d'une référence (0.56.1)
 - [x] Ordre des Lectures (0.57.0) : priorité, annotées récemment, les plus annotées, année, auteur
       (gardé sur l'appareil)
+- [x] « plan 1.2 » sur les notes déjà rangées (lecteur, Notes) (0.57.1)
 

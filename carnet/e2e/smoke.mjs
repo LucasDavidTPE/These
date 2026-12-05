@@ -284,8 +284,12 @@ try {
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForSelector(".dans-le-plan");
       if (!(await page.isVisible(".dans-le-plan >> text=1.1 Le modèle 2S2P1D"))) fail("référence : place dans le plan");
-      // From the reader, a note put in the plan.
+      // From the reader, a note put in the plan (the notes already there say where).
+      await page.goto(BASE + "#/lire/BIB-001");
+      await page.waitForSelector(".annotation");
+      if (!(await page.isVisible('.annotation .dans-plan:has-text("plan 1.1")'))) fail("lecteur : notes déjà dans le plan");
       await page.goto(BASE + "#/lire/BIB-001?note=demo0003");
+      await page.reload();
       await page.waitForSelector(".choix-plan");
       await page.selectOption(".annotation.choisi .choix-plan", "s4");
       await page.waitForTimeout(200);

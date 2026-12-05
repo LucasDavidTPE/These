@@ -377,4 +377,5 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     mène au plan.
 36. Lectures → « Toutes » → ordre « Les plus annotées » : Bernard & Moreau en tête ; « Année » : les
     plus récentes d'abord ; « Auteur » : alphabétique. Recharger : l'ordre choisi est gardé.
+37. Lecteur (Bernard & Moreau) : les notes rangées dans le plan affichent « plan 1.1 · p. 1 ».
 

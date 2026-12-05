@@ -18,6 +18,8 @@ interface Props {
   onRemove?(): void;
   /** More actions on the selected card (copy the image of a zone…). */
   extra?: ReactNode;
+  /** The sections of the writing plan where the note is placed (« 1.2 »). */
+  inPlan?: string;
 }
 
 export const parseTags = (s: string) => [
@@ -30,7 +32,7 @@ export const parseTags = (s: string) => [
 ];
 
 /** One reading note: the passage, its colour, what you think of it and its tags. */
-export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onChange, onRemove, extra }: Props) {
+export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onChange, onRemove, extra, inPlan }: Props) {
   const [note, setNote] = useState(a.note);
   const [tags, setTags] = useState(a.tags.join(", "));
   const area = useRef<HTMLTextAreaElement>(null);
@@ -60,6 +62,11 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, 
       <button className="annotation-tete" onClick={onSelect} aria-expanded={editable ? selected : undefined}>
         <span className="annotation-couleur">{label}</span>
         <span className="discret petit">
+          {inPlan ? (
+            <span className="dans-plan" title={`Dans le plan de rédaction : ${inPlan}`}>
+              plan {inPlan} ·{" "}
+            </span>
+          ) : null}
           {a.kind === "zone" ? "zone · " : a.kind === "note" ? "note · " : ""}p. {a.page}
         </span>
       </button>
