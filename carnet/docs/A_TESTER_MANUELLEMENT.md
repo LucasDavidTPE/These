@@ -417,3 +417,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     T(t) ; « Selon les masses » trace le résultat choisi en fonction de la masse choisie.
     Écarter une éprouvette : elle sort des moyennes et passe en pointillés. Les champs de masse
     se règlent en bas de la section. « Télécharger le graphe (SVG) » s'ouvre dans Inkscape/Word.
+44. **TSRST, pesées et Excel** : « Modifier » sur une éprouvette → « Première pesée » (date et
+    masses) et « Pesée à J-1 » (date proposée la veille de l'essai, qui suit la date d'essai tant
+    qu'on ne la change pas). Enregistrer : le tableau montre la masse J-1 et la variation en % ;
+    « Selon les masses » utilise la J-1 (la première à défaut). Sur σ(T), chaque éprouvette a sa
+    nuance de la couleur de la formulation. « Télécharger la campagne en Excel » puis « Excel »
+    sur une formulation : ouvrir dans Excel → feuilles Synthèse, Éprouvettes (pesées, variation,
+    résultats), une feuille de courbes par formulation ; première ligne en gras et figée.

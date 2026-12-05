@@ -10,7 +10,7 @@ import { paragraphContent, patchReference, referencePath } from "./library";
 import { annotationsJson, annotationsPath, type Annotation, type Box } from "./annotations/model";
 import { planPath, progressPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
 import { stableJson } from "./store/files";
-import { COULEURS_FORMULATIONS, essaiTsrstContent, essaiTsrstPath, formulationContent, formulationPath, reduire, reglagesContent, reglagesPath, resultats, type Mesures } from "./tsrst";
+import { COULEURS_FORMULATIONS, essaiTsrstContent, essaiTsrstPath, formulationContent, formulationPath, reduire, reglagesContent, reglagesPath, resultats, veilleDe, type Mesures } from "./tsrst";
 import { ajouterParties, ecrireManuscrit, manuscritVide, modifierPartie } from "./word/plan";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
 
@@ -323,7 +323,13 @@ function demoTsrst(d: (n: number) => string): { path: string; content: string }[
       const masse = 2600 + k * 15 + alea * 8;
       out.push({
         path: essaiTsrstPath(slug, id, `E${e}`),
-        content: essaiTsrstContent({ date: d(-20 + k * 3 + e), masses: { "Masse sèche (g)": Number(masse.toFixed(1)), "Masse immergée (g)": Number((masse * 0.585).toFixed(1)) }, validite: k === 3 && e === 3 ? "ecarte" : "valide", notes: "", fichier: `E${e}.txt`, lignes: m.t.length * 60, resultats: r, courbe: reduire(m, r) }),
+        content: essaiTsrstContent({
+          date: d(-20 + k * 3 + e),
+          pesees: {
+            initiale: { date: d(-40), masses: { "Masse sèche (g)": Number((masse + 2.4).toFixed(1)), "Masse immergée (g)": Number(((masse + 2.4) * 0.585).toFixed(1)) } },
+            veille: { date: veilleDe(d(-20 + k * 3 + e)), masses: { "Masse sèche (g)": Number(masse.toFixed(1)), "Masse immergée (g)": Number((masse * 0.585).toFixed(1)) } },
+          },
+          validite: k === 3 && e === 3 ? "ecarte" : "valide", notes: "", fichier: `E${e}.txt`, lignes: m.t.length * 60, resultats: r, courbe: reduire(m, r) }),
       });
     }
   });

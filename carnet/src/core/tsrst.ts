@@ -52,12 +52,44 @@ export interface Formulation {
   notes: string;
 }
 
+export interface Pesee {
+  /** AAAA-MM-JJ. */
+  date: string;
+  masses: Record<string, number | null>;
+}
+
+export const PESEE_VIDE: Pesee = { date: "", masses: {} };
+
+/** La veille d'un jour AAAA-MM-JJ (date de la pesée J-1 proposée). */
+export function veilleDe(jour: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(jour);
+  if (!m) return "";
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) - 1));
+  return d.toISOString().slice(0, 10);
+}
+
+/** Masse prise en compte pour un champ : J-1, sinon la première pesée. */
+export function masseRetenue(e: Pick<EssaiTsrst, "pesees">, champ: string): number | null {
+  return e.pesees.veille.masses[champ] ?? e.pesees.initiale.masses[champ] ?? null;
+}
+
+/** Variation entre les deux pesées (%), quand les deux existent. */
+export function variationMasse(e: Pick<EssaiTsrst, "pesees">, champ: string): number | null {
+  const a = e.pesees.initiale.masses[champ];
+  const b = e.pesees.veille.masses[champ];
+  return a === null || a === undefined || b === null || b === undefined || a === 0 ? null : ((b - a) / a) * 100;
+}
+
 export interface EssaiTsrst {
   formulation: string;
   nom: string;
   /** AAAA-MM-JJ. */
   date: string;
-  masses: Record<string, number | null>;
+  /**
+   * Deux pesées : une première à une date choisie, puis la veille de l'essai (J-1). La masse
+   * prise en compte (graphes, synthèse) est celle de J-1, ou la première à défaut.
+   */
+  pesees: { initiale: Pesee; veille: Pesee };
   /** « valide », « ecarte » (hors moyennes) ou vide. */
   validite: string;
   notes: string;
@@ -325,14 +357,21 @@ export function essaisTsrst(ws: FileLister, slug: string): EssaiTsrst[] {
     if (!m) continue;
     try {
       const b = o(JSON.parse(r.content));
-      const masses: Record<string, number | null> = {};
-      for (const [k, v] of Object.entries(o(b.masses))) masses[k] = num(v);
+      const pesee = (v: unknown): Pesee => {
+        const p = o(v);
+        const masses: Record<string, number | null> = {};
+        for (const [k, x] of Object.entries(o(p.masses))) masses[k] = num(x);
+        return { date: txt(p.date), masses };
+      };
+      const pe = o(b.pesees);
+      // Premiers fichiers (0.61.0) : une seule série de masses, celle des calculs → pesée J-1.
+      const pesees = b.pesees ? { initiale: pesee(pe.initiale), veille: pesee(pe.veille) } : { initiale: { ...PESEE_VIDE }, veille: pesee({ masses: b.masses }) };
       const c = o(b.courbe);
       out.push({
         formulation: m[1]!,
         nom: m[2]!,
         date: txt(b.date),
-        masses,
+        pesees,
         validite: b.validite === "valide" || b.validite === "ecarte" ? b.validite : "",
         notes: txt(b.notes),
         fichier: txt(b.fichier),
@@ -352,7 +391,7 @@ export function essaiTsrstContent(e: Omit<EssaiTsrst, "formulation" | "nom">): s
   const arrondi = (x: number | null, d: number) => (x === null ? null : Number(x.toFixed(d)));
   return stableJson({
     date: e.date,
-    masses: e.masses,
+    pesees: e.pesees,
     validite: e.validite,
     notes: e.notes,
     fichier: e.fichier,

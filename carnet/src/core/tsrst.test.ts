@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { essaiTsrstContent, essaisTsrst, formulationId, lireMesures, reduire, resultats, stat, synthese, type EssaiTsrst } from "./tsrst";
+import { essaiTsrstContent, essaisTsrst, masseRetenue, variationMasse, veilleDe, formulationId, lireMesures, reduire, resultats, stat, synthese, type EssaiTsrst } from "./tsrst";
 
 /** Essai synthétique : 20 °C → refroidissement à 10 °C/h ; relaxation puis droite à partir de 5 °C ; rupture à −20 °C. */
 function essai(sep = "\t", negatif = false): string {
@@ -62,7 +62,7 @@ describe("TSRST : fichiers et synthèse", () => {
   it("relit ce qu'il écrit ; moyennes sans les essais écartés", () => {
     const m = lireMesures(essai());
     const r = resultats(m);
-    const base: Omit<EssaiTsrst, "formulation" | "nom"> = { date: "2026-12-05", masses: { "Masse (g)": 1234.5 }, validite: "", notes: "", fichier: "E1.txt", lignes: 4201, resultats: r, courbe: reduire(m, r) };
+    const base: Omit<EssaiTsrst, "formulation" | "nom"> = { date: "2026-12-05", pesees: { initiale: { date: "2026-11-20", masses: { "Masse (g)": 1240 } }, veille: { date: "2026-12-04", masses: { "Masse (g)": 1234.5 } } }, validite: "", notes: "", fichier: "E1.txt", lignes: 4201, resultats: r, courbe: reduire(m, r) };
     const ws = {
       read: () => null,
       list: () => [
@@ -73,7 +73,8 @@ describe("TSRST : fichiers et synthèse", () => {
     };
     const es = essaisTsrst(ws, "c");
     expect(es.map((e) => e.nom)).toEqual(["E1", "E2", "E3"]);
-    expect(es[0]!.masses["Masse (g)"]).toBe(1234.5);
+    expect(masseRetenue(es[0]!, "Masse (g)")).toBe(1234.5);
+    expect(variationMasse(es[0]!, "Masse (g)")!).toBeCloseTo(-0.4435, 3);
     const s = synthese(es, "f1");
     expect(s.tempRupture.n).toBe(2);
     expect(s.tempRupture.moyenne!).toBeCloseTo(-22, 1);
@@ -83,5 +84,63 @@ describe("TSRST : fichiers et synthèse", () => {
   it("identifiants de formulation lisibles et uniques", () => {
     expect(formulationId("Formule A — 5 % RAP", [])).toBe("formule-a-5-rap");
     expect(formulationId("F1", ["f1"])).toBe("f1-2");
+  });
+});
+
+describe("TSRST : pesées", () => {
+  it("J-1 proposée la veille de l'essai ; masse retenue : J-1, sinon la première pesée", () => {
+    expect(veilleDe("2026-03-01")).toBe("2026-02-28");
+    expect(veilleDe("")).toBe("");
+    const e = { pesees: { initiale: { date: "2026-01-02", masses: { m: 100, n: 50 } }, veille: { date: "", masses: { m: 99, n: null } } } };
+    expect(masseRetenue(e, "m")).toBe(99);
+    expect(masseRetenue(e, "n")).toBe(50);
+    expect(masseRetenue(e, "absent")).toBeNull();
+    expect(variationMasse(e, "n")).toBeNull();
+  });
+
+  it("anciens fichiers (une seule série de masses) : lue comme la pesée J-1", () => {
+    const ws = { read: () => null, list: () => [{ path: "campagnes/c/tsrst/f/essais/E1.json", content: JSON.stringify({ date: "2026-12-05", masses: { "Masse (g)": 12 } }) }] };
+    const [e] = essaisTsrst(ws, "c");
+    expect(e!.pesees.veille.masses["Masse (g)"]).toBe(12);
+    expect(e!.pesees.initiale.date).toBe("");
+  });
+});
+
+describe("TSRST : classeur Excel", () => {
+  it("synthèse, éprouvettes (deux pesées) et une feuille de courbes par formulation, relus par Excel", async () => {
+    const { readXlsx } = await import("./biblio/ancien/xlsx");
+    const { classeurTsrst } = await import("./tsrstExcel");
+    const m = lireMesures(essai());
+    const r = resultats(m);
+    const e = (formulation: string, nom: string, validite = ""): EssaiTsrst => ({
+      formulation,
+      nom,
+      date: "2026-12-05",
+      pesees: { initiale: { date: "2026-11-20", masses: { "Masse (g)": 1240 } }, veille: { date: "2026-12-04", masses: { "Masse (g)": 1234.5 } } },
+      validite,
+      notes: "",
+      fichier: "E1.txt",
+      lignes: 4201,
+      resultats: r,
+      courbe: reduire(m, r),
+    });
+    const fs = [
+      { id: "f1", nom: "F1 — référence", couleur: "#000", notes: "" },
+      { id: "f2", nom: "F2 / 20 % AE : liant [mou]", couleur: "#000", notes: "" },
+    ];
+    const octets = classeurTsrst(fs, [e("f1", "E1"), e("f1", "E2", "ecarte"), e("f2", "E1")], ["Masse (g)"]);
+    const feuilles = readXlsx(octets);
+    expect(feuilles.map((f) => f.name)).toEqual(["Synthèse", "Éprouvettes", "F1 — référence", "F2 - 20 % AE - liant -mou-"]);
+    const [synth, ep, c1] = feuilles;
+    expect(synth!.rows[1]![0]).toBe("F1 — référence");
+    expect(synth!.rows[1]![1]).toBe(2);
+    expect(synth!.rows[1]![4]).toBe(1); // n de la température de rupture : l'éprouvette écartée n'y est pas
+    const h = ep!.rows[0] as string[];
+    expect(ep!.rows[1]![h.indexOf("Masse (g) — première pesée")]).toBe(1240);
+    expect(ep!.rows[1]![h.indexOf("Masse (g) — retenue")]).toBe(1234.5);
+    expect(ep!.rows[2]![h.indexOf("Validité")]).toBe("écartée");
+    expect(c1!.rows[0]).toEqual(["E1 — temps (h)", "E1 — T (°C)", "E1 — σ (MPa)", "E2 — temps (h)", "E2 — T (°C)", "E2 — σ (MPa)"]);
+    expect(c1!.rows.length).toBe(reduire(m, r).t.length + 1);
+    expect(classeurTsrst(fs, [e("f1", "E1")], ["Masse (g)"])).toEqual(classeurTsrst(fs, [e("f1", "E1")], ["Masse (g)"]));
   });
 });

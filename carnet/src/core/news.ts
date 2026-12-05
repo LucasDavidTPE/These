@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.62.0",
+    title: "TSRST : pesées, couleurs et Excel",
+    detail:
+      "Chaque éprouvette a deux pesées datées : une première, puis à J-1 de l'essai — c'est celle-ci qui compte pour les graphes et la synthèse ; le tableau montre la variation. « Modifier » change pesées, date ou notes sans recoller les mesures. Chaque éprouvette a sa nuance de la couleur de sa formulation. « Télécharger en Excel » donne la synthèse, les éprouvettes et les courbes, pour la campagne ou une formulation.",
+    href: "#/campagnes",
+  },
+  {
     version: "0.61.0",
     title: "Les résultats des essais TSRST",
     detail:

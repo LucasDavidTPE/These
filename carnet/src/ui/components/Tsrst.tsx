@@ -1,7 +1,7 @@
 /**
- * TSRST dans une campagne : formulations, éprouvettes (date, masses, tableau de la machine
- * collé ou lu dans un fichier), résultats calculés, courbes comparées et résultats selon les
- * masses.
+ * TSRST dans une campagne : formulations, éprouvettes (date, deux pesées, tableau de la
+ * machine collé ou lu dans un fichier), résultats calculés, courbes comparées (une nuance de la
+ * couleur de sa formulation par éprouvette), résultats selon les masses, export Excel.
  */
 import { useMemo, useRef, useState } from "react";
 import { readXlsx } from "../../core/biblio/ancien/xlsx";
@@ -15,6 +15,9 @@ import {
   essaiTsrstPath,
   essaisTsrst,
   formulationContent,
+  masseRetenue,
+  variationMasse,
+  veilleDe,
   formulationId,
   formulationPath,
   formulations,
@@ -28,11 +31,33 @@ import {
   type Formulation,
   type Grandeur,
   type Mesures,
+  type Pesee,
 } from "../../core/tsrst";
-import { downloadText } from "../../platform/download";
+import { classeurTsrst } from "../../core/tsrstExcel";
+import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { Dialog } from "./Dialog";
 import { Graphe, type Serie } from "./Graphe";
+
+/** Nuance d'une couleur pour la i-ème éprouvette sur n : plus sombre, puis plus claire. */
+export function nuance(hex: string, i: number, n: number): string {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m || n <= 1) return hex;
+  const k = -0.35 + (0.7 * i) / (n - 1); // de −35 % (vers le noir) à +35 % (vers le blanc)
+  const c = [m[1], m[2], m[3]].map((x) => parseInt(x!, 16)).map((v) => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Nom de fichier sûr partout (certains navigateurs refusent accents et tirets longs). */
+export const nomDeFichier = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[^A-Za-z0-9 ._%()+-]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const f1 = (x: number | null | undefined, d = 1) => (x === null || x === undefined ? "—" : x.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const lireNombre = (s: string) => {
@@ -47,7 +72,11 @@ function EssaiDialog({ slug, fs, masses, essai, formulation, noms, onClose }: { 
   const [f, setF] = useState(essai?.formulation ?? formulation);
   const [nom, setNom] = useState(essai?.nom ?? nextTrialName(noms(formulation)));
   const [date, setDate] = useState(essai?.date ?? dayOf(new Date()));
-  const [m, setM] = useState<Record<string, string>>(() => Object.fromEntries(masses.map((k) => [k, essai?.masses[k] === null || essai?.masses[k] === undefined ? "" : String(essai.masses[k]).replace(".", ",")])));
+  const texte = (p: Pesee | undefined) => Object.fromEntries(masses.map((k) => [k, p?.masses[k] === null || p?.masses[k] === undefined ? "" : String(p.masses[k]).replace(".", ",")]));
+  const [p1, setP1] = useState(() => ({ date: essai?.pesees.initiale.date ?? "", m: texte(essai?.pesees.initiale) }));
+  const [p2, setP2] = useState(() => ({ date: essai?.pesees.veille.date ?? veilleDe(essai?.date ?? dayOf(new Date())), m: texte(essai?.pesees.veille) }));
+  // La date J-1 suit la date d'essai tant qu'on ne l'a pas changée à la main.
+  const [p2Auto, setP2Auto] = useState(() => !essai || essai.pesees.veille.date === veilleDe(essai.date) || !essai.pesees.veille.date);
   const [validite, setValidite] = useState(essai?.validite ?? "");
   const [notes, setNotes] = useState(essai?.notes ?? "");
   const [colle, setColle] = useState("");
@@ -87,7 +116,10 @@ function EssaiDialog({ slug, fs, masses, essai, formulation, noms, onClose }: { 
     const courbe = lu && apercu ? reduire(lu.mesures, apercu) : (essai?.courbe ?? { t: [], T: [], s: [] });
     const contenu = essaiTsrstContent({
       date,
-      masses: Object.fromEntries(masses.map((k) => [k, lireNombre(m[k] ?? "")])),
+      pesees: {
+        initiale: { date: p1.date, masses: Object.fromEntries(masses.map((k) => [k, lireNombre(p1.m[k] ?? "")])) },
+        veille: { date: p2.date, masses: Object.fromEntries(masses.map((k) => [k, lireNombre(p2.m[k] ?? "")])) },
+      },
       validite,
       notes,
       fichier: lu?.fichier ?? essai?.fichier ?? "",
@@ -146,17 +178,54 @@ function EssaiDialog({ slug, fs, masses, essai, formulation, noms, onClose }: { 
           )}
           <label>
             Date d'essai
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value);
+                if (p2Auto) setP2({ ...p2, date: veilleDe(e.target.value) });
+              }}
+            />
           </label>
         </div>
-        <div className="ligne">
-          {masses.map((k) => (
-            <label key={k}>
-              {k}
-              <input inputMode="decimal" value={m[k] ?? ""} onChange={(e) => setM({ ...m, [k]: e.target.value })} />
+        <fieldset className="tsrst-pesee">
+          <legend>Première pesée</legend>
+          <div className="ligne">
+            <label>
+              Pesée le
+              <input type="date" value={p1.date} onChange={(e) => setP1({ ...p1, date: e.target.value })} />
             </label>
-          ))}
-        </div>
+            {masses.map((k) => (
+              <label key={k}>
+                {k}
+                <input inputMode="decimal" value={p1.m[k] ?? ""} onChange={(e) => setP1({ ...p1, m: { ...p1.m, [k]: e.target.value } })} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="tsrst-pesee">
+          <legend>Pesée à J-1 de l'essai (masse prise en compte)</legend>
+          <div className="ligne">
+            <label>
+              Pesée le
+              <input
+                type="date"
+                value={p2.date}
+                onChange={(e) => {
+                  setP2({ ...p2, date: e.target.value });
+                  setP2Auto(false);
+                }}
+              />
+            </label>
+            {masses.map((k) => (
+              <label key={k}>
+                {k}
+                <input inputMode="decimal" value={p2.m[k] ?? ""} onChange={(e) => setP2({ ...p2, m: { ...p2.m, [k]: e.target.value } })} />
+              </label>
+            ))}
+          </div>
+          <p className="discret petit">Graphes et synthèse utilisent cette pesée ; à défaut, la première.</p>
+        </fieldset>
         <label>
           Mesures de la machine {essai ? "(pour les remplacer)" : ""}
           {/* Le tableau collé est lu tout de suite, sans être affiché : des dizaines de milliers de
@@ -246,16 +315,18 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
   const series: Serie[] =
     vue === "masses"
       ? visibles.flatMap((e) => {
-          const x = e.masses[masseChoisie];
+          const x = masseRetenue(e, masseChoisie);
           const y = e.resultats?.[g];
           const f = parId.get(e.formulation)!;
           return x === null || x === undefined || y === null || y === undefined ? [] : [{ id: `${e.formulation}/${e.nom}`, legende: f.nom, couleur: f.couleur, points: [[x, y]], nuage: true, attenue: e.validite === "ecarte", etiquette: e.nom }];
         })
       : visibles.map((e) => {
           const f = parId.get(e.formulation)!;
+          const soeurs = es.filter((x) => x.formulation === e.formulation);
+          const couleur = nuance(f.couleur, soeurs.indexOf(e), soeurs.length);
           const c = e.courbe;
           const pts: [number, number][] = c.t.map((t, i) => (vue === "sigmaT" ? [c.T[i]!, c.s[i]!] : vue === "sigmat" ? [t, c.s[i]!] : [t, c.T[i]!]));
-          return { id: `${e.formulation}/${e.nom}`, legende: f.nom, couleur: f.couleur, points: pts, attenue: e.validite === "ecarte", etiquette: `${f.nom} — ${e.nom}` };
+          return { id: `${e.formulation}/${e.nom}`, legende: `${f.nom} — ${e.nom}`, couleur, points: pts, attenue: e.validite === "ecarte", etiquette: `${f.nom} — ${e.nom}` };
         });
   const axes: Record<Vue, [string, string]> = {
     sigmaT: ["Température (°C)", "Contrainte (MPa)"],
@@ -265,10 +336,16 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
   };
   const titreGraphe = `${titre} — ${vue === "masses" ? `${gLabel} selon ${masseChoisie}` : VUES.find(([v]) => v === vue)![1]}`;
 
+  const excel = (seule?: Formulation) => {
+    const choisies = seule ? [seule] : fs;
+    const nom = nomDeFichier(`${/tsrst/i.test(titre) ? "" : "TSRST - "}${titre}${seule ? ` - ${seule.nom}` : ""}`);
+    downloadBytes(`${nom}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", classeurTsrst(choisies, es, masses));
+  };
+
   const telecharger = () => {
     if (!svg.current) return;
     const xml = new XMLSerializer().serializeToString(svg.current).replace("<svg ", '<svg color="#222" ');
-    downloadText(`${titreGraphe.replace(/[\\/:*?"<>|]/g, "-")}.svg`, "image/svg+xml", xml);
+    downloadText(`${nomDeFichier(titreGraphe)}.svg`, "image/svg+xml", xml);
   };
 
   return (
@@ -309,6 +386,11 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
               <button className="bouton petit" onClick={() => setDialogue({ formulation: f.id })} aria-label={`Ajouter une éprouvette à ${f.nom}`} title="Ajouter une éprouvette">
                 +
               </button>
+              {n ? (
+                <button className="bouton petit" onClick={() => excel(f)} aria-label={`Excel de ${f.nom}`} title="Télécharger cette formulation en Excel">
+                  Excel
+                </button>
+              ) : null}
             </span>
           );
         })}
@@ -366,6 +448,9 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
             <button className="bouton petit" onClick={telecharger} disabled={!series.length}>
               Télécharger le graphe (SVG)
             </button>
+            <button className="bouton petit" onClick={() => excel()} title="Synthèse, éprouvettes (pesées, résultats) et une feuille de courbes par formulation">
+              Télécharger la campagne en Excel
+            </button>
           </div>
 
           <h3>Synthèse par formulation</h3>
@@ -411,13 +496,16 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
                   <th>Éprouvette</th>
                   <th>Date</th>
                   {masses.map((k) => (
-                    <th key={k}>{k}</th>
+                    <th key={k} title="Pesée J-1 (à défaut la première) ; entre parenthèses, la variation depuis la première pesée">
+                      {k} J-1
+                    </th>
                   ))}
                   <th>T rupture (°C)</th>
                   <th>σ rupture (MPa)</th>
                   <th>T transition (°C)</th>
                   <th>dσ/dT (MPa/°C)</th>
                   <th>Refroid. (°C/h)</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -435,16 +523,25 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
                         {r && !r.rompu ? <span className="discret petit"> pas de rupture</span> : null}
                       </td>
                       <td>{e.date ? mediumDay(e.date) : "—"}</td>
-                      {masses.map((k) => (
-                        <td key={k} className="nombre">
-                          {f1(e.masses[k], 1)}
-                        </td>
-                      ))}
+                      {masses.map((k) => {
+                        const v = variationMasse(e, k);
+                        return (
+                          <td key={k} className="nombre" title={`Première pesée : ${f1(e.pesees.initiale.masses[k], 1)}${e.pesees.initiale.date ? ` (${mediumDay(e.pesees.initiale.date)})` : ""} · J-1 : ${f1(e.pesees.veille.masses[k], 1)}${e.pesees.veille.date ? ` (${mediumDay(e.pesees.veille.date)})` : ""}`}>
+                            {f1(masseRetenue(e, k), 1)}
+                            {v === null ? null : <span className="discret petit"> ({v > 0 ? "+" : ""}{f1(v, 2)} %)</span>}
+                          </td>
+                        );
+                      })}
                       <td className="nombre">{f1(r?.tempRupture)}</td>
                       <td className="nombre">{f1(r?.sigmaRupture, 2)}</td>
                       <td className="nombre">{f1(r?.tempTransition)}</td>
                       <td className="nombre">{f1(r?.pente, 3)}</td>
                       <td className="nombre">{f1(r?.vitesse)}</td>
+                      <td>
+                        <button className="bouton petit" onClick={() => setDialogue({ essai: e, formulation: e.formulation })} aria-label={`Modifier ${f?.nom ?? e.formulation} — ${e.nom}`}>
+                          Modifier
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}

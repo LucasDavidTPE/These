@@ -4768,6 +4768,23 @@ kbd {
   margin-bottom: 8px;
 }
 
+.tsrst-pesee {
+  margin: 0;
+  padding: 8px 10px 4px;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+}
+
+.tsrst-pesee legend {
+  padding: 0 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.tsrst-pesee p {
+  margin: 4px 0 0;
+}
+
 .tsrst-apercu {
   margin: 0;
   padding: 8px 10px;
