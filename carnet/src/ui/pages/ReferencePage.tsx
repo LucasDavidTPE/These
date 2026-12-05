@@ -4,6 +4,7 @@ import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, 
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { annotationsOf, ficheFromNotes } from "../../core/annotations/library";
+import { lastPage } from "../../platform/prefs";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { go } from "../router";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
@@ -78,7 +79,10 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
 
   const save = (patch: ReferencePatch) => ws.write(referencePath(id), patchReference(id, ws.read(referencePath(id)), patch));
   const mine = paragraphs(ws).filter((p) => p.reference === id);
-  const notes = annotationsOf(ws, id).annotations;
+  const annDoc = annotationsOf(ws, id);
+  const notes = annDoc.annotations;
+  // Where reading stopped on this device: the reader opens there.
+  const stoppedAt = lastPage(id);
   const mc = currentMonth(today, params);
   const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
   const hours = params.tempsHeures[r.priorite] ?? 1;
@@ -260,8 +264,8 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
           <h2>
             Notes de lecture{notes.length ? <span className="discret petit"> {notes.length}</span> : null}
           </h2>
-          <a className="bouton principal petit" href={`#/lire/${id}`}>
-            Lire et annoter
+          <a className="bouton principal petit" href={`#/lire/${id}`} title={stoppedAt > 1 ? "Le PDF s'ouvre là où tu t'es arrêté sur cet appareil" : undefined}>
+            {stoppedAt > 1 ? `Reprendre p. ${stoppedAt}${annDoc.pdf?.pages ? ` / ${annDoc.pdf.pages}` : ""}` : "Lire et annoter"}
           </a>
         </div>
         {notes.length === 0 ? (

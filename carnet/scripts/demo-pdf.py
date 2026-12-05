@@ -60,6 +60,12 @@ def para(text, font=BODY, width=W - 2 * M, mark=None, gap=6):
 def heading(text):
     global y
     y -= 4
+    if y - 15 < 60:
+        new_page()
+    # An entry of the PDF's outline (« Sommaire » in the reader), pointing at the heading.
+    key = f"h{len(marks)}-{page}-{int(y)}"
+    c.bookmarkPage(key, fit="XYZ", top=y)
+    c.addOutlineEntry(text, key, level=0)
     para(text, ("Helvetica-Bold", 11.5, 15), gap=4)
 
 

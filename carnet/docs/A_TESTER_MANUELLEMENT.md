@@ -330,4 +330,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 17. Notes → Tableau → **Extraits** : les passages dans les cases ; un passage ouvre le PDF à la note.
     « Excel » → ouvrir le fichier dans Excel : accents corrects, une colonne par étiquette, les
     retours à la ligne dans les cases.
+18. Un vrai article (avec signets) dans le lecteur → « Sommaire » : les parties, un clic y va ; la
+    partie lue est surlignée en faisant défiler. Revenir sur la référence : « Reprendre p. N ».
 

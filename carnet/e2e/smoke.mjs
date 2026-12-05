@@ -194,6 +194,16 @@ try {
       await cell.click();
       await page.waitForTimeout(150);
       if ((await page.locator(".notes-page .annotation").count()) !== n) fail("tableau : une case ouvre ses notes");
+      // The outline of the PDF, and back on the reference: « Reprendre » where reading stopped.
+      await page.goto(BASE + "#/lire/BIB-001");
+      await page.waitForSelector('.lecteur-barre button:has-text("Sommaire")', { timeout: 15000 }).catch(() => fail("lecteur : sommaire du PDF"));
+      await page.click('.lecteur-barre button:has-text("Sommaire")');
+      await page.click('.sommaire-pdf >> text=5. Discussion');
+      await page.waitForTimeout(600);
+      if ((await page.inputValue(".lecteur-pages-num input")) !== "2") fail("lecteur : le sommaire mène à la page");
+      await page.goto(BASE + "#/lectures/BIB-001");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible(".notes-ref >> text=Reprendre p. 2 / 2"))) fail("référence : reprendre la lecture");
       await page.goto(BASE + "#/notes?vue=tableau&cases=extraits");
       await page.waitForSelector(".extraits-case");
       if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");

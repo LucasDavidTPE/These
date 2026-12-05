@@ -274,4 +274,7 @@ trier, intuitif au possible ».
 - [x] Grille de lecture (0.44.0) : Tableau → « Extraits » (trois passages par case, couleur en marge,
       « + N autres » ouvre la case) ; « Excel » : CSV point-virgule avec BOM, une ligne par
       référence, les notes de chaque case en entier ; la colonne de contenu ne déborde plus de l'écran
+- [x] Sommaire et reprise (0.45.0) : signets du PDF (trois niveaux, page et hauteur visée), la partie
+      lue surlignée, le nombre de notes par partie ; « Reprendre p. N / total » sur la référence
+      (page atteinte sur cet appareil) ; le PDF de démonstration a un sommaire (même empreinte)
 

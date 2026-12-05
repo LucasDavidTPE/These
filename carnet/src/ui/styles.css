@@ -3317,6 +3317,47 @@ kbd {
   flex: 1 1 260px;
 }
 
+/* Outline of the PDF, in the reader's panel. */
+.sommaire-pdf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.sommaire-pdf .liste-ligne {
+  flex-direction: row;
+  align-items: baseline;
+  border-color: transparent;
+  background: transparent;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px 7px calc(8px + var(--d, 0) * 16px);
+  text-align: left;
+  border-radius: 8px;
+}
+
+.sommaire-pdf .liste-ligne.actif {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 600;
+}
+
+.sommaire-titre {
+  flex: 1;
+}
+
+.pastille-notes {
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  text-align: center;
+  background: var(--surface-2);
+  color: var(--texte);
+}
+
 /* ---- Literature matrix ------------------------------------------------------------------------ */
 
 .matrice-cadre {

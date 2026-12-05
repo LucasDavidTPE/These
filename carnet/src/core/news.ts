@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.45.0", title: "Sommaire du PDF, et reprendre la lecture", detail: "Dans le lecteur, « Sommaire » liste les parties du PDF (avec le nombre de tes notes dans chacune) et suit ta lecture. Sur la référence, « Reprendre p. 12 / 30 » rouvre le PDF là où tu t'es arrêté sur cet appareil.", href: "#/lectures" },
   { version: "0.44.0", title: "La grille de lecture", detail: "Notes → Tableau → « Extraits » : chaque case montre les passages et tes remarques (un clic ouvre le PDF à cet endroit). « Excel » enregistre la grille entière, une ligne par référence, pour la synthèse ou la réunion.", href: "#/notes?vue=tableau&cases=extraits" },
   { version: "0.43.1", title: "Lire le soir, et au clavier", detail: "Dans le lecteur, « Nuit » assombrit les pages du PDF (couleurs des surlignages gardées). J et K passent d'une note à la suivante ou à la précédente, dans l'ordre de lecture.", href: "#/notes" },
   { version: "0.43.0", title: "De la lecture à l'écriture", detail: "L'État de l'art liste les passages surlignés « À citer » pas encore repris, avec « → Paragraphe ». Le Bilan de la semaine compte les passages annotés et reprend tes remarques.", href: "#/etat-de-l-art" },

@@ -133,10 +133,12 @@ carnet/
   fractions de la page (0 à 1, origine en haut à gauche), `empreinte` de pdf.js pour prévenir si un
   autre PDF est ouvert, `supprimees` pour qu'une fusion ne ramène pas une note supprimée. Modifié
   sur deux appareils : fusionné à la synchronisation (union par id, la plus récente gagne).
-  Les notes déjà dans un PDF (Acrobat, Zotero…) peuvent être reprises, une fois.
+  Les notes déjà dans un PDF (Acrobat, Zotero…) peuvent être reprises, une fois. Sommaire tiré des
+  signets du PDF ; page atteinte, zoom et mode nuit retenus sur l'appareil seulement (localStorage).
 - **Notes de lecture** (`#/notes`) : toutes les notes ; filtres couleur, étiquette, axe, référence,
-  texte ; regroupées ou en tableau références × étiquettes ; étiquettes en lot ; vers la fiche de
-  lecture (couleur → rubrique), un paragraphe d'état de l'art, Markdown, Word.
+  texte ; regroupées ou en tableau références × étiquettes (nombres ou extraits, export CSV pour
+  Excel) ; étiquettes en lot ; vers la fiche de lecture (couleur → rubrique), un paragraphe d'état
+  de l'art, Markdown, Word.
 
 ## 4 ter. Campagnes et scripts Python (phase C4)
 

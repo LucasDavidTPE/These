@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react";
 import { annotationsOf, libraryTags } from "../../core/annotations/library";
 import { addFoundNotes, readPdfNotes, type FoundNote } from "../../core/annotations/importPdf";
+import { readOutline, type OutlineEntry } from "../../core/annotations/outline";
 import {
   COLORS,
   addAnnotation,
@@ -20,6 +21,7 @@ import { citation, patchReference, referencePath, type ReferencePatch } from "..
 import { library } from "../../core/views";
 import { downloadBytes } from "../../platform/download";
 import { findFile, folderSupported } from "../../platform/folder";
+import { lastPage, prefs, setLastPage } from "../../platform/prefs";
 import { forgetPdf, keepPdf, keptPdf, openPdf, pagesText, zoneImage, type PdfDocument } from "../../platform/pdf";
 import { useApp, useWs } from "../context";
 import { Icon } from "../components/Icon";
@@ -36,22 +38,7 @@ interface Loaded {
 type Status = { s: "recherche" } | { s: "absent"; message?: string } | { s: "chargement" } | { s: "pret" };
 
 const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5];
-const store = {
-  get: (k: string) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  set: (k: string, v: string) => {
-    try {
-      localStorage.setItem(k, v);
-    } catch {
-      // private browsing: not remembered
-    }
-  },
-};
+const store = prefs;
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const editing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
@@ -83,7 +70,9 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const [focusNote, setFocusNote] = useState(false);
   const [sel, setSel] = useState<(PageSelection & { top: number; left: number }) | null>(null);
   const [current, setCurrent] = useState(1);
-  const [panel, setPanel] = useState<"notes" | "recherche" | null>(() => (window.matchMedia?.("(min-width: 900px)").matches ? "notes" : null));
+  // How far down the current page the reading line is (fraction, by steps of 2 %): the outline follows it.
+  const [readY, setReadY] = useState(0);
+  const [panel, setPanel] = useState<"notes" | "recherche" | "sommaire" | null>(() => (window.matchMedia?.("(min-width: 900px)").matches ? "notes" : null));
   const [colorFilter, setColorFilter] = useState<Color | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<{ page: number; before: string; hit: string; after: string }[] | null>(null);
@@ -93,6 +82,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const [copiedZone, setCopiedZone] = useState<string | null>(null);
   // Notes already in the PDF (Acrobat, Zotero, Edge…), offered once.
   const [found, setFound] = useState<{ doc: PdfDocument; notes: FoundNote[] } | null>(null);
+  const [outlineOf, setOutlineOf] = useState<{ doc: PdfDocument; entries: OutlineEntry[] } | null>(null);
   const [declined, setDeclined] = useState(() => store.get(`carnet.lecteur.import.${id}`) === "non");
   const pagesRef = useRef<HTMLDivElement>(null);
   const texts = useRef<string[] | null>(null);
@@ -155,6 +145,9 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
     readPdfNotes(pdf.doc as never)
       .then((notes) => !stop && setFound({ doc: pdf.doc, notes }))
       .catch(() => undefined);
+    readOutline(pdf.doc as never)
+      .then((entries) => !stop && setOutlineOf({ doc: pdf.doc, entries }))
+      .catch(() => undefined);
     return () => {
       stop = true;
     };
@@ -208,11 +201,16 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
         const bar = document.querySelector(".lecteur-barre")?.getBoundingClientRect().bottom ?? 0;
         const mid = bar + (window.innerHeight - bar) / 3;
         let best = 1;
+        let y = 0;
         for (const el of els) {
-          if (el.getBoundingClientRect().top <= mid) best = Number(el.dataset.page);
-          else break;
+          const box = el.getBoundingClientRect();
+          if (box.top <= mid) {
+            best = Number(el.dataset.page);
+            y = box.height ? Math.min(1, (mid - box.top) / box.height) : 0;
+          } else break;
         }
         setCurrent(best);
+        setReadY(Math.round(y * 50) / 50);
       });
     };
     on();
@@ -224,7 +222,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   }, [pdf, pageWidth]);
 
   useEffect(() => {
-    if (pdf) store.set(`carnet.lecteur.page.${id}`, String(current));
+    if (pdf) setLastPage(id, current);
   }, [current, id, pdf]);
 
   const goTo = (page: number, y = 0) => scrollToPage(pagesRef.current, page, y);
@@ -235,7 +233,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
     if (!pdf || opened.current) return;
     opened.current = true;
     const a = focus ? ann.annotations.find((x) => x.id === focus) : undefined;
-    const page = a?.page ?? startPage ?? Number(store.get(`carnet.lecteur.page.${id}`) ?? 1);
+    const page = a?.page ?? startPage ?? lastPage(id);
     const root = pagesRef.current;
     requestAnimationFrame(() => scrollToPage(root, Math.min(pdf.sizes.length, Math.max(1, page)), a?.boxes[0]?.[1] ?? 0));
   }, [pdf, focus, startPage, ann, id]);
@@ -454,6 +452,17 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
     );
   }
 
+  // The outline, with the section being read and the number of notes in each section.
+  const outline = outlineOf && outlineOf.doc === pdf?.doc ? outlineOf.entries.filter((o) => o.page !== null) : [];
+  const at = (page: number, y: number) => page * 10 + y;
+  const reading = outline.reduce((best, o, i) => (at(o.page!, o.y) <= at(current, readY) ? i : best), -1);
+  const sectionNotes = outline.map((o, i) => {
+    const from = at(o.page!, o.y - 0.01);
+    const next = outline.slice(i + 1).find((x) => at(x.page!, x.y) > from);
+    const to = next ? at(next.page!, next.y - 0.01) : Infinity;
+    return ann.annotations.filter((a) => at(a.page, a.boxes[0]?.[1] ?? 0) >= from && at(a.page, a.boxes[0]?.[1] ?? 0) < to).length;
+  });
+
   const notesList = (
     <div className="annotations">
       {ann.annotations.length ? (
@@ -586,6 +595,11 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
               }}
             >
               Nuit
+            </button>
+          ) : null}
+          {outline.length ? (
+            <button className={`bouton petit${panel === "sommaire" ? " actif" : ""}`} onClick={() => setPanel(panel === "sommaire" ? null : "sommaire")} aria-expanded={panel === "sommaire"} title="Les parties du PDF">
+              Sommaire
             </button>
           ) : null}
           {pdf ? (
@@ -737,8 +751,39 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
         </div>
 
         {panel || !pdf ? (
-          <aside className="lecteur-panneau" aria-label={panel === "recherche" ? "Recherche dans le PDF" : "Notes de lecture"}>
-            {panel === "recherche" && pdf ? (
+          <aside className="lecteur-panneau" aria-label={panel === "recherche" ? "Recherche dans le PDF" : panel === "sommaire" ? "Sommaire du PDF" : "Notes de lecture"}>
+            {panel === "sommaire" && outline.length ? (
+              <>
+                <div className="panneau-tete">
+                  <h2>Sommaire</h2>
+                  <button className="bouton petit discret panneau-fermer" aria-label="Fermer le panneau" onClick={() => setPanel(null)}>
+                    <Icon name="fermer" size={16} />
+                  </button>
+                </div>
+                <ol className="sommaire-pdf">
+                  {outline.map((o, i) => (
+                    <li key={i} style={{ "--d": String(o.depth) } as CSSProperties}>
+                      <button
+                        className={`liste-ligne${i === reading ? " actif" : ""}`}
+                        aria-current={i === reading ? "location" : undefined}
+                        onClick={() => {
+                          goTo(o.page!, o.y);
+                          if (!window.matchMedia?.("(min-width: 900px)").matches) setPanel(null);
+                        }}
+                      >
+                        <span className="sommaire-titre">{o.title}</span>
+                        {sectionNotes[i] ? (
+                          <span className="pastille-notes" title={`${sectionNotes[i]} note${sectionNotes[i]! > 1 ? "s" : ""} dans cette partie`}>
+                            {sectionNotes[i]}
+                          </span>
+                        ) : null}
+                        <span className="discret petit">p. {o.page}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : panel === "recherche" && pdf ? (
               <div className="lecteur-recherche">
                 <form
                   onSubmit={(e) => {
