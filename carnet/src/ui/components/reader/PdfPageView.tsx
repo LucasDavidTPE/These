@@ -2,7 +2,46 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { colorOf, selectionBoxes, type Annotation, type Box } from "../../../core/annotations/model";
 import { pdfjs, type PdfDocument } from "../../../platform/pdf";
 
-export type Tool = "texte" | "zone" | "note";
+export type Tool = "texte" | "zone" | "note" | "feutre";
+
+type Caret = { node: Node; offset: number };
+
+/** The text position under a point of the screen, in the text layer given (the drawing layer above is looked through). */
+function caretAt(layer: HTMLElement | null, above: HTMLElement, x: number, y: number): Caret | null {
+  if (!layer) return null;
+  above.style.pointerEvents = "none";
+  try {
+    const d = document as Document & {
+      caretPositionFromPoint?(x: number, y: number): { offsetNode: Node; offset: number } | null;
+      caretRangeFromPoint?(x: number, y: number): Range | null;
+    };
+    const p = d.caretPositionFromPoint ? d.caretPositionFromPoint(x, y) : null;
+    const r = !p && d.caretRangeFromPoint ? d.caretRangeFromPoint(x, y) : null;
+    const c = p ? { node: p.offsetNode, offset: p.offset } : r ? { node: r.startContainer, offset: r.startOffset } : null;
+    return c && c.node.nodeType === Node.TEXT_NODE && layer.contains(c.node) ? c : null;
+  } finally {
+    above.style.pointerEvents = "";
+  }
+}
+
+/** The selection widened to whole words (a finger is not precise). */
+function snapToWords(): void {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+  const r = sel.getRangeAt(0);
+  const { startContainer: sn, endContainer: en } = r;
+  let so = r.startOffset;
+  let eo = r.endOffset;
+  if (sn.nodeType === Node.TEXT_NODE) {
+    const t = sn.textContent ?? "";
+    while (so > 0 && /\S/.test(t[so - 1]!)) so--;
+  }
+  if (en.nodeType === Node.TEXT_NODE) {
+    const t = en.textContent ?? "";
+    while (eo < t.length && /[^\s.,;:!?)\]]/.test(t[eo]!)) eo++;
+  }
+  sel.setBaseAndExtent(sn, so, en, eo);
+}
 
 export interface PageSelection {
   page: number;
@@ -39,6 +78,7 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
   const [drawnAt, setDrawnAt] = useState("");
   const key = `${width}:${height}`;
   const drawn = near && drawnAt === key;
+  const pen = useRef<Caret | null>(null);
   const [drag, setDrag] = useState<{
     x0: number;
     y0: number;
@@ -96,16 +136,18 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
     return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
   };
 
-  /** Click on a highlight (the text layer is above them, so it is found by position). */
+  /** The highlight under a point (the text layer is above them, so it is found by position). */
+  const hitAt = (pageEl: HTMLElement, clientX: number, clientY: number) => {
+    const r = pageEl.getBoundingClientRect();
+    const x = (clientX - r.left) / r.width;
+    const y = (clientY - r.top) / r.height;
+    return [...annotations].reverse().find((a) => a.boxes.some(([bx, by, bw, bh]) => x >= bx - 0.003 && x <= bx + bw + 0.003 && y >= by - 0.004 && y <= by + bh + 0.004));
+  };
   const onClick = (e: React.MouseEvent) => {
     if (tool !== "texte") return;
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed) return;
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    const hit = [...annotations].reverse().find((a) => a.boxes.some(([bx, by, bw, bh]) => x >= bx - 0.003 && x <= bx + bw + 0.003 && y >= by - 0.004 && y <= by + bh + 0.004));
-    onSelect(hit?.id ?? null);
+    onSelect(hitAt(e.currentTarget as HTMLElement, e.clientX, e.clientY)?.id ?? null);
   };
 
   const style = {
@@ -175,21 +217,44 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
           onPointerDown={(e) => {
             const [x, y] = at(e);
             (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+            if (tool === "feutre") {
+              // The highlighter: the finger runs over the text, the selection follows it (not the browser's own).
+              e.preventDefault();
+              pen.current = caretAt(text.current, e.currentTarget, e.clientX, e.clientY);
+              window.getSelection()?.removeAllRanges();
+              return;
+            }
             setDrag({ x0: x, y0: y, x1: x, y1: y });
           }}
           onPointerMove={(e) => {
+            if (tool === "feutre") {
+              const from = pen.current;
+              const to = from && caretAt(text.current, e.currentTarget, e.clientX, e.clientY);
+              if (from && to) window.getSelection()?.setBaseAndExtent(from.node, from.offset, to.node, to.offset);
+              return;
+            }
             if (!drag) return;
             const [x, y] = at(e);
             setDrag({ ...drag, x1: x, y1: y });
           }}
-          onPointerUp={() => {
+          onPointerUp={(e) => {
+            if (tool === "feutre") {
+              pen.current = null;
+              const sel = window.getSelection();
+              if (sel && !sel.isCollapsed) snapToWords();
+              else onSelect(hitAt(e.currentTarget.parentElement!, e.clientX, e.clientY)?.id ?? null);
+              return;
+            }
             if (!drag) return;
             const box: Box = [Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.abs(drag.x1 - drag.x0), Math.abs(drag.y1 - drag.y0)];
             setDrag(null);
             if (tool === "note") onArea(page, [drag.x1, drag.y1, 0, 0], "note");
             else if (box[2] > 0.02 && box[3] > 0.01) onArea(page, box, "zone");
           }}
-          onPointerCancel={() => setDrag(null)}
+          onPointerCancel={() => {
+            pen.current = null;
+            setDrag(null);
+          }}
         >
           {drag && tool === "zone" ? (
             <div

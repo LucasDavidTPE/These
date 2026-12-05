@@ -84,6 +84,27 @@ try {
       for (const v of violations) fail(`${name} ${hash} : accessibilité ${v}`);
     }
 
+    // On the phone: the highlighter, a finger run over a line of the demo PDF.
+    if (name.startsWith("téléphone")) {
+      where = "surligneur";
+      await page.goto(BASE + "#/lire/BIB-001");
+      await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 15000 });
+      await page.click('.lecteur-barre button:has-text("Surligneur")').catch(() => fail("téléphone : outil Surligneur absent"));
+      const line = page.locator('.pdf-page[data-page="1"] .textLayer span', { hasText: "Engineers need a description" }).first();
+      await line.scrollIntoViewIfNeeded();
+      const bb = await line.boundingBox();
+      await page.mouse.move(bb.x + 4, bb.y + bb.height / 2);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) await page.mouse.move(bb.x + 4 + (i * bb.width * 0.4) / 6, bb.y + bb.height / 2);
+      await page.mouse.up();
+      await page.waitForSelector(".selection-barre", { timeout: 3000 }).catch(() => fail("téléphone : surligneur sans barre de couleurs"));
+      const picked = await page.evaluate(() => getSelection().toString());
+      if (picked !== "frequency. Engineers need a description that is") fail(`téléphone : surligneur, sélection ${JSON.stringify(picked)}`);
+      await page.click('.selection-barre [aria-label^="Surligner : Résultat"]');
+      await page.waitForTimeout(300);
+      if (!(await page.isVisible('.lecteur-barre button:has-text("Notes 8")'))) fail("téléphone : surligneur, note non créée");
+    }
+
     // Everyday actions (once, on the PC).
     if (name === "PC") {
       where = "actions";

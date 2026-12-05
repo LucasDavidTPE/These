@@ -2825,6 +2825,12 @@ body.imprimer {
   cursor: copy;
 }
 
+.outil-feutre .pdf-dessin {
+  cursor: text;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* Text layer of pdf.js (from its pdf_viewer.css): transparent text above the page, to select. */
 .textLayer {
   position: absolute;

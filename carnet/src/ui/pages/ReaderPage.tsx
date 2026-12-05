@@ -82,6 +82,8 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const [zoom, setZoom] = useState(() => Number(store.get("carnet.lecteur.zoom")) || 1);
   const [night, setNight] = useState(() => store.get("carnet.lecteur.nuit") === "1");
   const [tool, setTool] = useState<Tool>("texte");
+  // A finger selects text badly: on touch screens, the highlighter tool.
+  const [touch] = useState(() => !!window.matchMedia?.("(pointer: coarse)").matches);
   const [selected, setSelected] = useState<string | null>(focus ?? null);
   const [focusNote, setFocusNote] = useState(false);
   const [sel, setSel] = useState<(PageSelection & { top: number; left: number }) | null>(null);
@@ -366,7 +368,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (pdf && ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey)) {
+      if (pdf && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey) {
         // The browser's search does not see the pages not drawn yet: the PDF's own search instead.
         e.preventDefault();
         e.stopPropagation();
@@ -504,17 +506,19 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
     <div className="annotations">
       {ann.annotations.length ? (
         <div className="puces-filtre" role="group" aria-label="Filtrer par couleur">
-          {palette(names).filter(([c]) => counts.get(c)).map(([c, name, hex]) => (
-            <button
-              key={c}
-              className={`puce-filtre couleur${colorFilter === c ? " actif" : ""}`}
-              style={{ "--c": hex } as CSSProperties}
-              aria-pressed={colorFilter === c}
-              onClick={() => setColorFilter(colorFilter === c ? null : c)}
-            >
-              {name} {counts.get(c)}
-            </button>
-          ))}
+          {palette(names)
+            .filter(([c]) => counts.get(c))
+            .map(([c, name, hex]) => (
+              <button
+                key={c}
+                className={`puce-filtre couleur${colorFilter === c ? " actif" : ""}`}
+                style={{ "--c": hex } as CSSProperties}
+                aria-pressed={colorFilter === c}
+                onClick={() => setColorFilter(colorFilter === c ? null : c)}
+              >
+                {name} {counts.get(c)}
+              </button>
+            ))}
         </div>
       ) : (
         <div className="discret petit aide-lecteur">
@@ -602,12 +606,15 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
                   ["texte", "Texte", "Sélectionner du texte pour le surligner"],
                   ["zone", "Zone", "Encadrer une figure, un tableau, une équation"],
                   ["note", "Note", "Épingler une note sur la page"],
+                  ["feutre", "Surligneur", "Glisser le doigt sur le texte pour le surligner"],
                 ] as const
-              ).map(([t, label, help]) => (
-                <button key={t} role="radio" aria-checked={tool === t} className={`bouton petit${tool === t ? " actif" : ""}`} title={help} onClick={() => setTool(t)}>
-                  {label}
-                </button>
-              ))}
+              )
+                .filter(([t]) => t !== "feutre" || touch)
+                .map(([t, label, help]) => (
+                  <button key={t} role="radio" aria-checked={tool === t} className={`bouton petit${tool === t ? " actif" : ""}`} title={help} onClick={() => setTool(t)}>
+                    {label}
+                  </button>
+                ))}
             </span>
             <span className="lecteur-groupe zoom">
               <button className="bouton petit" aria-label="Réduire" title="Réduire" disabled={zoom <= ZOOMS[0]!} onClick={() => setZoomTo(ZOOMS.filter((z) => z < zoom).pop() ?? zoom)}>
@@ -637,7 +644,12 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
             </button>
           ) : null}
           {outline.length ? (
-            <button className={`bouton petit${panel === "sommaire" ? " actif" : ""}`} onClick={() => setPanel(panel === "sommaire" ? null : "sommaire")} aria-expanded={panel === "sommaire"} title="Les parties du PDF">
+            <button
+              className={`bouton petit${panel === "sommaire" ? " actif" : ""}`}
+              onClick={() => setPanel(panel === "sommaire" ? null : "sommaire")}
+              aria-expanded={panel === "sommaire"}
+              title="Les parties du PDF"
+            >
               Sommaire
             </button>
           ) : null}
@@ -673,7 +685,11 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
       {importable && importable.added > 0 ? (
         <div className="lecteur-import carte" role="status">
           <span>
-            Ce PDF contient <strong>{importable.added} note{importable.added > 1 ? "s" : ""}</strong> faite{importable.added > 1 ? "s" : ""} dans un autre logiciel (Acrobat, Zotero, Edge…).
+            Ce PDF contient{" "}
+            <strong>
+              {importable.added} note{importable.added > 1 ? "s" : ""}
+            </strong>{" "}
+            faite{importable.added > 1 ? "s" : ""} dans un autre logiciel (Acrobat, Zotero, Edge…).
           </span>
           <button className="bouton petit principal" onClick={() => void commit(importable.doc).then(() => setPanel("notes"))}>
             Les reprendre

@@ -288,4 +288,7 @@ trier, intuitif au possible ».
       fiche (la rubrique reste liée à la couleur)
 - [x] Références proches (0.48.0) : sur la fiche, les références qui partagent des étiquettes
       (pondérées par leur rareté) et des mots rares des passages ; quatre au plus, étiquettes communes affichées
+- [x] Surligneur au doigt (0.49.0, écrans tactiles) : la sélection suit le doigt (position du texte
+      sous le doigt, sélection du navigateur bloquée), arrondie aux mots ; un toucher sans glisser
+      choisit la note sous le doigt
 

@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.49.0", title: "Le surligneur au doigt", detail: "Sur le téléphone ou la tablette, l'outil « Surligneur » du lecteur : glisse le doigt sur le texte, la sélection suit (mots entiers), puis choisis la couleur. Sans la sélection du téléphone, souvent capricieuse sur un PDF.", href: "#/lectures" },
   { version: "0.48.0", title: "Les références proches", detail: "Sur une référence annotée, « Proches par tes notes » : les articles qui partagent tes étiquettes (les plus rares comptent plus) ou les mêmes mots peu courants. De quoi retrouver qui parle de la même chose.", href: "#/lectures" },
   { version: "0.47.0", title: "Tes couleurs, tes mots", detail: "Réglages → Couleurs des notes de lecture : donne à chaque couleur le sens que tu utilises déjà (« Définition », « Protocole »…). Le lecteur, les notes, le tableau et les exports suivent.", href: "#/reglages" },
   { version: "0.46.0", title: "Étiquettes suggérées, notes à relire", detail: "Une note ouverte propose les étiquettes qui lui vont (mots du passage, notes voisines ou proches par le sens) : un clic suffit. Aujourd'hui, la carte « À lire » ressort une ancienne note à relire et reprend les lectures en cours à la bonne page.", href: "#/" },
