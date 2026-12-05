@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.59.0",
+    title: "Des passages lus par une IA",
+    detail:
+      "Notes → « Passages d'une IA » : copie les consignes, donne-les à une IA avec tes PDF, et importe sa réponse. Chaque passage devient un surlignage de la bonne couleur, retrouvé et placé dans le PDF, avec sa remarque et ses étiquettes.",
+    href: "#/notes",
+  },
+  {
     version: "0.58.0",
     title: "Importer tous tes PDF",
     detail:

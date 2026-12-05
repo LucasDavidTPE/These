@@ -32,6 +32,7 @@ import { PlanPicker } from "../components/PlanPicker";
 import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
 import { SAVED_VIEWS_PATH, dropView, keepView, notesQuery, parseSavedViews, savedViewsJson, type SavedView } from "../../core/annotations/savedViews";
 import { TagMap } from "../components/TagMap";
+import { AiReadingDialog } from "../components/AiReadingDialog";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { suggestTags } from "../../core/annotations/suggest";
 import { AnnotationCard, parseTags } from "../components/reader/AnnotationCard";
@@ -55,6 +56,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const tags = libraryTags(ws);
   const names = colorNames(ws);
   const axes = readAxisNames(ws.read(PARAMETERS_PATH));
+  const [aiOpen, setAiOpen] = useState(false);
   const [text, setText] = useState(initial?.get("q") ?? "");
   const [colors, setColors] = useState<Color[]>(() => (initial?.getAll("couleur") ?? []).filter((c): c is Color => COLORS.some(([x]) => x === c)));
   const [chosenTags, setChosenTags] = useState<string[]>(() => (initial?.getAll("etiquette") ?? []).filter((t) => t !== "aucune"));
@@ -167,7 +169,13 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
             ? `${all.length} note${all.length > 1 ? "s" : ""} sur ${new Set(all.map((n) => n.refId)).size} référence${new Set(all.map((n) => n.refId)).size > 1 ? "s" : ""}. Les passages surlignés dans les PDF, avec leurs commentaires et leurs étiquettes.`
             : "Les passages surlignés dans les PDF, avec leurs commentaires et leurs étiquettes, tous ici."}
         </p>
+        <div className="notes-ia">
+          <button className="bouton petit" onClick={() => setAiOpen(true)} title="Les consignes à donner à une IA avec tes PDF, puis sa réponse importée en surlignages">
+            Passages d'une IA…
+          </button>
+        </div>
       </header>
+      {aiOpen ? <AiReadingDialog onClose={() => setAiOpen(false)} /> : null}
 
       {all.length === 0 ? (
         <section className="carte">

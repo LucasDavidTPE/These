@@ -541,6 +541,53 @@ try {
     await ctx.close();
   }
 
+  // Passages read by an AI: its answer pasted, imported, placed in the PDF at its opening.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, locale: "fr-FR", serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`passages d'une IA : ${e.message}`));
+    await page.goto(BASE + "#/lire/BIB-001");
+    await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 15000 });
+    await page.waitForTimeout(300);
+    const before = await page.locator(".surligne").count();
+    await page.goto(BASE + "#/notes");
+    await page.click("text=Passages d'une IA…");
+    const [brief] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click("text=Télécharger (.md)")]);
+    if (!readFileSync(await brief.path(), "utf8").includes("| BIB-001 | Bernard2017 | Bernard2017.pdf |")) fail("passages d'une IA : consignes sans la liste des références");
+    const answer = {
+      format: "carnet-lecture/1",
+      lectures: [
+        {
+          fichier: "Bernard2017.pdf",
+          passages: [
+            {
+              page: 2,
+              texte: "The constants are fitted by least squares on the norm and on the phase angle together",
+              couleur: "vert",
+              note: "Méthode de calage à reprendre.",
+              etiquettes: ["calage"],
+            },
+            { page: 1, texte: "", couleur: "rose", note: "Pas de mélange modifié aux polymères." },
+          ],
+        },
+        { fichier: "Inconnu2020.pdf", passages: [{ page: 1, texte: "Nothing" }] },
+      ],
+    };
+    await page.fill('textarea[aria-label="Réponse de l\'IA"]', "Voici :\n```json\n" + JSON.stringify(answer) + "\n```");
+    await page.click("text=Lire la réponse");
+    if ((await page.inputValue('select[aria-label="Référence de Bernard2017.pdf"]')) !== "BIB-001") fail("passages d'une IA : référence reconnue par le nom du PDF");
+    if ((await page.inputValue('select[aria-label="Référence de Inconnu2020.pdf"]')) !== "") fail("passages d'une IA : PDF inconnu non importé");
+    await page.click("text=/^Importer 2 passages$/").catch(() => fail("passages d'une IA : bouton d'import"));
+    await page.waitForSelector("text=/2 passages importés dans 1 référence/", { timeout: 5000 }).catch(() => fail("passages d'une IA : message d'import"));
+    await page.click("text=Fermer");
+    if (!(await page.isVisible("text=Méthode de calage à reprendre."))) fail("passages d'une IA : passage dans les notes");
+    await page.goto(BASE + "#/lire/BIB-001");
+    await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 15000 });
+    const placed = await page.waitForFunction((n) => document.querySelectorAll(".surligne").length > n, before, { timeout: 8000 }).catch(() => null);
+    if (!placed) fail("passages d'une IA : surlignage placé dans le PDF");
+    await ctx.close();
+  }
+
   // Three years of data (?demo=grand): every main page within a (generous) time budget.
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: "block" });

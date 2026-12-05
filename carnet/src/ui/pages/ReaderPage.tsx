@@ -35,6 +35,7 @@ import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { PageThumbs } from "../components/reader/PageThumbs";
 import { PlanPicker } from "../components/PlanPicker";
 import { ColorPicker } from "../components/ColorPicker";
+import { anchorPassages } from "../../core/annotations/aiReading";
 import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
 import { PdfPageView, readSelection, type PageSelection, type Tool } from "../components/reader/PdfPageView";
 
@@ -277,6 +278,16 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
       await ws.write(referencePath(id), patchReference(id, ws.read(referencePath(id)), { statut: "En cours" }));
     }
   };
+
+  // Passages imported without a place (read by an AI): looked for in the PDF once it is open.
+  const placePassages = useEffectEvent(async (doc: PdfDocument) => {
+    if (!ann.annotations.some((a) => !a.boxes.length)) return;
+    const out = await anchorPassages(doc as never, ann);
+    if (out.doc !== ann && pdf?.doc === doc) await commit(out.doc);
+  });
+  useEffect(() => {
+    if (pdf) void placePassages(pdf.doc).catch(() => undefined);
+  }, [pdf]);
 
   const now = () => new Date().toISOString();
 

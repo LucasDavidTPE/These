@@ -329,3 +329,10 @@ ouvrable d'un clic ; je reste sur OneDrive ».
       ouverte à `api.crossref.org`
 - [x] `fichierPdf` : nom dans `bibliotheque/pdf/`, chemin dans « espace », ou `pdf:chemin` pour un
       dossier hors « espace » (racine « pdf », à choisir une fois par PC dans Réglages)
+- [x] Passages lus par une IA (0.59.0) : consignes générées (format `carnet-lecture/1`, couleurs et
+      leur sens, étiquettes en usage, liste des références et de leurs PDF ; copie dans
+      `docs/CONSIGNES_IA_LECTURE.md`), réponse importée (fichier ou collée, tolérante), référence
+      retrouvée par son numéro, le PDF qu'elle nomme, un numéro ou une clé dans le nom ; chaque
+      citation placée dans le PDF par son texte (sur la page dite, puis ailleurs), tout de suite si
+      le PDF est dans un dossier du PC, sinon à la première ouverture dans le lecteur
+

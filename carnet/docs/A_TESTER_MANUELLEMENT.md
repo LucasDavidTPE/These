@@ -391,4 +391,11 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     référence importée : « Ouvrir le PDF » et « Lire et annoter » → « Ouvrir … depuis le dossier »
     l'ouvrent. Sur l'autre PC : Réglages → Fichiers sur ce PC → « pdf » → le même dossier, puis
     « Ouvrir le PDF ».
+40. **Passages d'une IA** : Notes → « Passages d'une IA… » → « Copier les consignes » ; les coller
+    dans Claude (ou ChatGPT) avec un ou deux PDF de la bibliothèque, et demander le fichier. Coller
+    sa réponse → « Lire la réponse » : chaque PDF face à sa référence (à choisir à la main si
+    « introuvable »), le nombre de passages, les erreurs éventuelles. « Importer » → le message dit
+    combien sont placés. Ouvrir la référence dans le lecteur : les passages sont surlignés au bon
+    endroit, avec leur couleur, leur remarque et leurs étiquettes ; une remarque seule est une
+    épingle dans la marge. Réimporter la même réponse : « Importer » reste grisé (rien de nouveau).
 

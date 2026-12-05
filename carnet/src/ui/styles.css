@@ -4524,3 +4524,64 @@ kbd {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
+
+/* Passages read by an AI (Notes → « Passages d'une IA »). */
+.ia-lecture {
+  display: grid;
+  gap: 1rem;
+}
+
+.ia-lecture section > * + * {
+  margin-top: 0.4rem;
+}
+
+.ia-lecture h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ia-lecture textarea {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  font-size: 0.82rem;
+}
+
+.ia-lectures {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ia-lectures li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ia-fichier {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ia-lectures select {
+  min-width: 0;
+}
+
+.ia-erreurs {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--attente);
+}
+
+@media (max-width: 700px) {
+  .ia-lectures li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.notes-ia {
+  margin-top: 6px;
+}

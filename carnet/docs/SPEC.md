@@ -130,6 +130,16 @@ carnet/
   premier auteur et l'année. `fichierPdf` garde la forme de l'ancienne appli (nom dans
   `bibliotheque/pdf/`, ou chemin dans « espace ») ; un dossier hors « espace » devient la racine
   « pdf » (`pdf:Articles/x.pdf`), à choisir une fois par PC (Réglages → Fichiers sur ce PC).
+- **Passages d'une IA** (Notes, 0.59.0) : « Copier les consignes » donne à une IA le format
+  `carnet-lecture/1` (`lectures[]` : `fichier`, `reference`, `passages[]` : `page`, `texte` exact,
+  `couleur`, `note`, `etiquettes`), le sens des couleurs (avec les noms donnés dans Réglages), les
+  étiquettes en usage et la liste des références avec leur PDF. Sa réponse (fichier ou texte collé,
+  clés françaises ou anglaises, dans des balises ```json ou non) devient des notes de lecture
+  d'identifiant stable (réimporter n'ajoute rien ; une note supprimée ne revient pas). Le placement
+  sur la page vient du texte : lettres et chiffres seulement comparés, sur la page dite puis ses
+  voisines puis tout le PDF, début et fin de la citation si l'IA en a changé le milieu ; une
+  remarque sans passage est épinglée dans la marge. Une citation introuvable reste dans la liste,
+  sans surlignage. Copie des consignes : `docs/CONSIGNES_IA_LECTURE.md` (vérifiée par un test).
 - **État de l'art** : les paragraphes par thème ; « Copier le brouillon » donne le Markdown du thème,
   `[@BIB-020]` remplacé par « Olard & Di Benedetto (2003) », références listées à la fin.
 - **Photos** : réduites sur l'appareil (1600 px, JPEG 0,8) ; un appareil ne télécharge une photo que
