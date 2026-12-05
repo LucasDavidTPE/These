@@ -218,11 +218,16 @@ try {
       if ((await page.locator(".notes-page .annotation").count()) !== n) fail("tableau : une case ouvre ses notes");
       // The outline of the PDF, and back on the reference: « Reprendre » where reading stopped.
       await page.goto(BASE + "#/lire/BIB-001");
-      await page.waitForSelector('.lecteur-barre button:has-text("Sommaire")', { timeout: 15000 }).catch(() => fail("lecteur : sommaire du PDF"));
-      await page.click('.lecteur-barre button:has-text("Sommaire")');
+      await page.waitForSelector('.lecteur-barre button:has-text("Plan")', { timeout: 15000 }).catch(() => fail("lecteur : sommaire du PDF"));
+      await page.click('.lecteur-barre button:has-text("Plan")');
       await page.click('.sommaire-pdf >> text=5. Discussion');
       await page.waitForTimeout(600);
       if ((await page.inputValue(".lecteur-pages-num input")) !== "2") fail("lecteur : le sommaire mène à la page");
+      await page.click('.vignette[aria-label^="Page 1"]');
+      await page.waitForTimeout(600);
+      if ((await page.inputValue(".lecteur-pages-num input")) !== "1") fail("lecteur : une miniature mène à sa page");
+      await page.click('.vignette[aria-label^="Page 2"]');
+      await page.waitForTimeout(600);
       await page.keyboard.press("?");
       if (!(await page.isVisible('[role="dialog"] >> text=Raccourcis du lecteur'))) fail("lecteur : aide des raccourcis");
       await page.keyboard.press("Escape");

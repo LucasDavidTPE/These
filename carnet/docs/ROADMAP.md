@@ -295,4 +295,7 @@ trier, intuitif au possible ».
       (texte lu une fois puis gardé, effacé avec le PDF), accents et majuscules ignorés, coupures de
       ligne après un trait d'union recollées ; le lecteur s'ouvre à la page avec `?q=`
 - [x] Filtre des Lectures (0.50.1) : aussi par les étiquettes des notes et l'apport de la référence
+- [x] Plan du PDF (0.51.0) : « Plan » remplace « Sommaire » et existe pour tout PDF : sommaire s'il y
+      en a un, puis les pages en miniature (dessinées en arrivant à l'écran, inversées en mode nuit)
+      avec les couleurs des notes de chaque page
 

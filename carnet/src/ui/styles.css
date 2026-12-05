@@ -3469,6 +3469,64 @@ kbd {
   font-weight: 600;
 }
 
+.panneau-sous-titre {
+  font-size: 0.95rem;
+  margin: 16px 0 8px;
+}
+
+.vignettes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px 10px;
+}
+
+.vignette {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+  overflow: visible;
+  width: 100%;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--texte);
+  cursor: pointer;
+}
+
+.vignette canvas {
+  display: block;
+  flex: none;
+  width: 96px;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+
+.vignette.actif {
+  border-color: var(--accent);
+}
+
+.vignette-pied {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.teinte.mini {
+  width: 9px;
+  height: 9px;
+}
+
+.lecteur.nuit .vignette canvas {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
 .sommaire-titre {
   flex: 1;
 }

@@ -330,7 +330,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 17. Notes → Tableau → **Extraits** : les passages dans les cases ; un passage ouvre le PDF à la note.
     « Excel » → ouvrir le fichier dans Excel : accents corrects, une colonne par étiquette, les
     retours à la ligne dans les cases.
-18. Un vrai article (avec signets) dans le lecteur → « Sommaire » : les parties, un clic y va ; la
+18. Un vrai article (avec signets) dans le lecteur → « Plan » : les parties, un clic y va ; la
     partie lue est surlignée en faisant défiler. Revenir sur la référence : « Reprendre p. N ».
 19. Lecteur sur PC : « ? » → la liste des raccourcis. Ctrl+F → la recherche du PDF (pas celle
     du navigateur) ; un mot de la dernière page est trouvé. + et − : zoom.
@@ -348,4 +348,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 25. Ouvrir trois ou quatre vrais PDF dans le lecteur (ils restent sur l'appareil), puis Recherche →
     un mot technique → « Chercher … dans le texte des N PDF » : les PDF qui le contiennent, les
     passages ; un passage ouvre le PDF à la bonne page. Deuxième recherche : immédiate.
+26. Un PDF sans signets → « Plan » : les pages en miniature, avec des pastilles aux couleurs des
+    notes ; une miniature mène à sa page. Un PDF de 200 pages : le panneau reste fluide.
 

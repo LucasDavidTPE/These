@@ -30,6 +30,7 @@ import { useApp, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
+import { PageThumbs } from "../components/reader/PageThumbs";
 import { PdfPageView, readSelection, type PageSelection, type Tool } from "../components/reader/PdfPageView";
 
 interface Loaded {
@@ -636,14 +637,14 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
               Nuit
             </button>
           ) : null}
-          {outline.length ? (
+          {pdf ? (
             <button
               className={`bouton petit${panel === "sommaire" ? " actif" : ""}`}
               onClick={() => setPanel(panel === "sommaire" ? null : "sommaire")}
               aria-expanded={panel === "sommaire"}
-              title="Les parties du PDF"
+              title={outline.length ? "Les parties du PDF et ses pages" : "Les pages du PDF"}
             >
-              Sommaire
+              Plan
             </button>
           ) : null}
           {pdf ? (
@@ -804,11 +805,11 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
         </div>
 
         {panel || !pdf ? (
-          <aside className="lecteur-panneau" aria-label={panel === "recherche" ? "Recherche dans le PDF" : panel === "sommaire" ? "Sommaire du PDF" : "Notes de lecture"}>
-            {panel === "sommaire" && outline.length ? (
+          <aside className="lecteur-panneau" aria-label={panel === "recherche" ? "Recherche dans le PDF" : panel === "sommaire" ? "Plan du PDF" : "Notes de lecture"}>
+            {panel === "sommaire" && pdf ? (
               <>
                 <div className="panneau-tete">
-                  <h2>Sommaire</h2>
+                  <h2>{outline.length ? "Sommaire" : "Pages"}</h2>
                   <button className="bouton petit discret panneau-fermer" aria-label="Fermer le panneau" onClick={() => setPanel(null)}>
                     <Icon name="fermer" size={16} />
                   </button>
@@ -835,6 +836,17 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
                     </li>
                   ))}
                 </ol>
+                {outline.length ? <h2 className="panneau-sous-titre">Pages</h2> : null}
+                <PageThumbs
+                  doc={pdf.doc}
+                  sizes={pdf.sizes}
+                  current={current}
+                  byPage={byPage}
+                  onGo={(p) => {
+                    goTo(p);
+                    if (!window.matchMedia?.("(min-width: 900px)").matches) setPanel(null);
+                  }}
+                />
               </>
             ) : panel === "recherche" && pdf ? (
               <div className="lecteur-recherche">
