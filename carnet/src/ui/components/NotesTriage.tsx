@@ -132,7 +132,14 @@ export function NotesTriage({
       />
       <div className="triage-couleurs" role="radiogroup" aria-label="Couleur">
         {palette(names).map(([c, name, h]) => (
-          <button key={c} role="radio" aria-checked={n.a.color === c} className={`puce-filtre couleur${n.a.color === c ? " actif" : ""}`} style={{ "--c": h } as CSSProperties} onClick={() => onChange(n, { color: c })}>
+          <button
+            key={c}
+            role="radio"
+            aria-checked={n.a.color === c}
+            className={`puce-filtre couleur${n.a.color === c ? " actif" : ""}`}
+            style={{ "--c": h } as CSSProperties}
+            onClick={() => onChange(n, { color: c })}
+          >
             {name}
           </button>
         ))}

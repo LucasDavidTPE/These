@@ -254,13 +254,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                       if (v === "trier" && view !== "trier") setQueue(toSort());
                       setView(v);
                     }}
-                    title={
-                      v === "tableau"
-                        ? "Références × étiquettes : qui parle de quoi, et les trous"
-                        : v === "trier"
-                          ? "Les notes sans étiquette une à une, à étiqueter d'une touche"
-                          : undefined
-                    }
+                    title={v === "tableau" ? "Références × étiquettes : qui parle de quoi, et les trous" : v === "trier" ? "Les notes sans étiquette une à une, à étiqueter d'une touche" : undefined}
                   >
                     {label}
                     {v === "trier" && untaggedCount ? <span className="discret"> {untaggedCount}</span> : null}
@@ -431,11 +425,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                           <a className="lien-texte" href={`#/lire/${g.key}`}>
                             Ouvrir le PDF
                           </a>
-                          <button
-                            className="lien-texte"
-                            onClick={() => void fillFiche(g.key, g.notes)}
-                            title={`Chaque couleur va dans sa rubrique : ${ficheMapping(colorNames(ws))}`}
-                          >
+                          <button className="lien-texte" onClick={() => void fillFiche(g.key, g.notes)} title={`Chaque couleur va dans sa rubrique : ${ficheMapping(colorNames(ws))}`}>
                             {done === `fiche-${g.key}` ? "Fiche remplie ✓" : "Remplir la fiche de lecture"}
                           </button>
                         </p>

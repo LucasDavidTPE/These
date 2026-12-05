@@ -10,8 +10,8 @@ import type { Annotation } from "./model";
 
 const STOP = new Set(
   (
-    "this that with from have been were which their there these those they them than then into over under also only such more most other some each between while where when what will would could should about after before being does very same both "
-    + "dans pour avec sans sont mais plus moins comme cette ces leur leurs nous vous elle elles être avoir fait faire entre tout tous toute toutes aussi encore alors donc ainsi selon même très peut sous vers chez depuis pendant avant après"
+    "this that with from have been were which their there these those they them than then into over under also only such more most other some each between while where when what will would could should about after before being does very same both " +
+    "dans pour avec sans sont mais plus moins comme cette ces leur leurs nous vous elle elles être avoir fait faire entre tout tous toute toutes aussi encore alors donc ainsi selon même très peut sous vers chez depuis pendant avant après"
   ).split(" "),
 );
 
