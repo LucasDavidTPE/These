@@ -257,7 +257,8 @@ try {
       await page.waitForSelector(".pdf-resultat", { timeout: 15000 }).catch(() => fail("recherche : texte des PDF"));
       await page.click(".pdf-extrait >> nth=0");
       await page.waitForSelector(".lecteur-recherche input", { timeout: 15000 }).catch(() => null);
-      if ((await page.inputValue(".lecteur-recherche input").catch(() => "")) !== "phase angle" || !(await page.isVisible("text=4 passages"))) fail("recherche : le PDF s'ouvre avec la recherche");
+      const found4 = await page.waitForSelector("text=4 passages", { timeout: 15000 }).catch(() => null);
+      if ((await page.inputValue(".lecteur-recherche input").catch(() => "")) !== "phase angle" || !found4) fail("recherche : le PDF s'ouvre avec la recherche");
       // The colours renamed in the settings: the new name everywhere.
       await page.goto(BASE + "#/reglages");
       await page.fill('[aria-label^="Nom de la couleur jaune"]', "Définition");
