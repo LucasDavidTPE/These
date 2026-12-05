@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.47.0", title: "Tes couleurs, tes mots", detail: "Réglages → Couleurs des notes de lecture : donne à chaque couleur le sens que tu utilises déjà (« Définition », « Protocole »…). Le lecteur, les notes, le tableau et les exports suivent.", href: "#/reglages" },
   { version: "0.46.0", title: "Étiquettes suggérées, notes à relire", detail: "Une note ouverte propose les étiquettes qui lui vont (mots du passage, notes voisines ou proches par le sens) : un clic suffit. Aujourd'hui, la carte « À lire » ressort une ancienne note à relire et reprend les lectures en cours à la bonne page.", href: "#/" },
   { version: "0.45.1", title: "Le lecteur au clavier", detail: "Dans le lecteur sur PC, « ? » montre tous les raccourcis. Ctrl+F cherche dans tout le PDF (même les pages pas encore affichées), + et − règlent la taille." },
   { version: "0.45.0", title: "Sommaire du PDF, et reprendre la lecture", detail: "Dans le lecteur, « Sommaire » liste les parties du PDF (avec le nombre de tes notes dans chacune) et suit ta lecture. Sur la référence, « Reprendre p. 12 / 30 » rouvre le PDF là où tu t'es arrêté sur cet appareil.", href: "#/lectures" },

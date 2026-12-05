@@ -210,6 +210,18 @@ try {
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       if (!(await page.isVisible(".notes-ref >> text=Reprendre p. 2 / 2"))) fail("référence : reprendre la lecture");
+      // The colours renamed in the settings: the new name everywhere.
+      await page.goto(BASE + "#/reglages");
+      await page.fill('[aria-label^="Nom de la couleur jaune"]', "Définition");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(200);
+      await page.goto(BASE + "#/notes");
+      await page.waitForSelector(".notes-filtres");
+      if (!(await page.isVisible('.notes-filtres .puce-filtre:has-text("Définition")'))) fail("couleurs renommées dans les notes");
+      await page.goto(BASE + "#/reglages");
+      await page.fill('[aria-label^="Nom de la couleur jaune"]', "");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(200);
       await page.goto(BASE + "#/notes?vue=tableau&cases=extraits");
       await page.waitForSelector(".extraits-case");
       if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");

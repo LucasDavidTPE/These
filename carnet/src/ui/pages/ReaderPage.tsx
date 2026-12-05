@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react";
-import { annotationsOf, libraryNotes, libraryTags } from "../../core/annotations/library";
+import { annotationsOf, colorNames, libraryNotes, libraryTags } from "../../core/annotations/library";
 import { suggestTags } from "../../core/annotations/suggest";
 import { addFoundNotes, readPdfNotes, type FoundNote } from "../../core/annotations/importPdf";
 import { readOutline, type OutlineEntry } from "../../core/annotations/outline";
 import {
   COLORS,
+  palette,
   addAnnotation,
   annotationsJson,
   annotationsPath,
@@ -74,6 +75,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const path = annotationsPath(id);
   const ann = annotationsOf(ws, id);
   const tags = libraryTags(ws);
+  const names = colorNames(ws);
 
   const [status, setStatus] = useState<Status>({ s: "recherche" });
   const [pdf, setPdf] = useState<Loaded | null>(null);
@@ -502,7 +504,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
     <div className="annotations">
       {ann.annotations.length ? (
         <div className="puces-filtre" role="group" aria-label="Filtrer par couleur">
-          {COLORS.filter(([c]) => counts.get(c)).map(([c, name, hex]) => (
+          {palette(names).filter(([c]) => counts.get(c)).map(([c, name, hex]) => (
             <button
               key={c}
               className={`puce-filtre couleur${colorFilter === c ? " actif" : ""}`}
@@ -520,7 +522,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
             <strong>Sélectionne un passage</strong> puis choisis sa couleur :
           </p>
           <ul>
-            {COLORS.map(([c, name, hex], i) => (
+            {palette(names).map(([c, name, hex], i) => (
               <li key={c}>
                 <span className="teinte fixe" style={{ "--c": hex } as CSSProperties} /> {name} <kbd>{i + 1}</kbd>
               </li>
@@ -540,6 +542,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
             selected={selected === a.id}
             focusNote={focusNote}
             tagSuggestions={tags}
+            names={names}
             suggested={selected === a.id ? suggestTags(a, id, libraryNotes(ws)) : undefined}
             onSelect={() => {
               setSelected(selected === a.id ? null : a.id);
@@ -712,7 +715,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
               ))}
               {sel ? (
                 <div className="selection-barre" style={{ top: sel.top, left: sel.left }} role="toolbar" aria-label="Surligner la sélection" onMouseDown={(e) => e.preventDefault()}>
-                  {COLORS.map(([c, name, hex], i) => (
+                  {palette(names).map(([c, name, hex], i) => (
                     <button key={c} className="teinte" style={{ "--c": hex } as CSSProperties} title={`${name} (${i + 1})`} aria-label={`Surligner : ${name}`} onClick={() => highlight(c)} />
                   ))}
                   <button className="bouton petit" title="Surligner et écrire une note (N)" onClick={() => highlight("jaune", true)}>

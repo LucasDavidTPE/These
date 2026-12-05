@@ -21,6 +21,44 @@ export const COLORS = [
 export type Color = (typeof COLORS)[number][0];
 export const colorOf = (c: string) => COLORS.find(([id]) => id === c) ?? COLORS[0];
 
+/**
+ * The names given to the colours (Réglages → Notes de lecture), in `bibliotheque/couleurs-notes.json`:
+ * `{ "jaune": "Définition", … }`; a colour not named keeps its default name. The colour still goes to
+ * the same field of the reading sheet.
+ */
+export const COLOR_NAMES_PATH = "bibliotheque/couleurs-notes.json";
+export type ColorNames = Readonly<Partial<Record<Color, string>>>;
+
+export function parseColorNames(text: string | null): ColorNames {
+  const out: Partial<Record<Color, string>> = {};
+  try {
+    const o = text ? (JSON.parse(text) as unknown) : null;
+    if (o && typeof o === "object" && !Array.isArray(o))
+      for (const [c] of COLORS) {
+        const v = (o as Record<string, unknown>)[c];
+        if (typeof v === "string" && v.trim()) out[c] = v.trim().slice(0, 40);
+      }
+  } catch {
+    // unreadable: default names
+  }
+  return out;
+}
+
+/** Only the names that differ from the defaults are written. */
+export function colorNamesJson(names: ColorNames): string {
+  const out: Record<string, string> = {};
+  for (const [c, label] of COLORS) {
+    const v = names[c]?.trim();
+    if (v && v !== label) out[c] = v;
+  }
+  return stableJson(out);
+}
+
+export const colorLabel = (c: string, names?: ColorNames): string => names?.[c as Color] || colorOf(c)[1];
+
+/** The colours with the names given to them. */
+export const palette = (names?: ColorNames): readonly (readonly [Color, string, string])[] => COLORS.map(([c, label, hex]) => [c, names?.[c] || label, hex] as const);
+
 export type Kind = "surlignage" | "note" | "zone";
 
 /** [x, y, width, height] as fractions of the page. */

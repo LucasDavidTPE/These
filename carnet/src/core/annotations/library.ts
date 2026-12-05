@@ -9,7 +9,7 @@ import { memo } from "../memo";
 import { normalize } from "../text";
 import type { Reader } from "../views";
 import { library } from "../views";
-import { ANNOTATIONS_DIR, COLORS, annotationsJson, annotationsPath, colorOf, parseAnnotations, type Annotation, type AnnotationDoc, type Color } from "./model";
+import { ANNOTATIONS_DIR, COLORS, COLOR_NAMES_PATH, annotationsJson, annotationsPath, colorLabel, parseAnnotations, parseColorNames, type Annotation, type AnnotationDoc, type Color, type ColorNames } from "./model";
 
 export interface LibraryNote {
   refId: string;
@@ -39,6 +39,11 @@ export function annotationsOf(ws: Pick<Reader, "read"> & object, ref: string): A
 /** Every tag used, most used first (suggestions when tagging). */
 export function libraryTags(ws: Reader): string[] {
   return memo(ws, "libraryTags", () => tagCounts(libraryNotes(ws)).map(([t]) => t));
+}
+
+/** The names given to the colours (memoised until a file changes). */
+export function colorNames(ws: Pick<Reader, "read"> & object): ColorNames {
+  return memo(ws, "colorNames", () => parseColorNames(ws.read(COLOR_NAMES_PATH)));
 }
 
 /** Number of notes per reference (for the lists). */
@@ -82,7 +87,7 @@ export function filterNotes(list: readonly LibraryNote[], f: NotesFilter): Libra
 export type GroupBy = "reference" | "couleur" | "etiquette" | "date";
 
 /** Groups in a useful order: references by citation, colours in their order, tags by count, dates newest first. */
-export function groupNotes(list: readonly LibraryNote[], by: GroupBy): { key: string; label: string; notes: LibraryNote[] }[] {
+export function groupNotes(list: readonly LibraryNote[], by: GroupBy, names?: ColorNames): { key: string; label: string; notes: LibraryNote[] }[] {
   const groups = new Map<string, { key: string; label: string; notes: LibraryNote[] }>();
   const put = (key: string, label: string, n: LibraryNote) => {
     const g = groups.get(key) ?? { key, label, notes: [] };
@@ -91,7 +96,7 @@ export function groupNotes(list: readonly LibraryNote[], by: GroupBy): { key: st
   };
   for (const n of list) {
     if (by === "reference") put(n.refId, n.ref ? citation(n.ref) || n.ref.titre || n.refId : n.refId, n);
-    else if (by === "couleur") put(n.a.color, colorOf(n.a.color)[1], n);
+    else if (by === "couleur") put(n.a.color, colorLabel(n.a.color, names), n);
     else if (by === "date") put(n.a.modified.slice(0, 10), n.a.modified.slice(0, 10), n);
     else if (n.a.tags.length) for (const t of n.a.tags) put(t, t, n);
     else put("", "Sans étiquette", n);
@@ -119,12 +124,12 @@ export function noteLine(a: Annotation): string {
 }
 
 /** The notes of a group as Markdown: by reference, in reading order, with the colour meaning. */
-export function notesMarkdown(title: string, list: readonly LibraryNote[]): string {
+export function notesMarkdown(title: string, list: readonly LibraryNote[], names?: ColorNames): string {
   const L = [`# ${title}`, ""];
   for (const g of groupNotes(list, "reference")) {
     L.push(`## ${g.label}`, "");
     if (g.notes[0]?.ref?.titre) L.push(`*${g.notes[0].ref.titre}*`, "");
-    for (const { a } of g.notes) L.push(`- **${colorOf(a.color)[1]}** ${noteLine(a)}${a.tags.length ? ` \`${a.tags.join("` `")}\`` : ""}`);
+    for (const { a } of g.notes) L.push(`- **${colorLabel(a.color, names)}** ${noteLine(a)}${a.tags.length ? ` \`${a.tags.join("` `")}\`` : ""}`);
     L.push("");
   }
   return L.join("\n").trimEnd() + "\n";
@@ -138,6 +143,11 @@ export const COLOR_TO_FICHE: Record<Color, FicheField> = {
   rose: "limites",
   violet: "pourThese",
 };
+
+/** « À retenir → objectif, Méthode → méthode… », with the names given to the colours. */
+export function ficheMapping(names?: ColorNames): string {
+  return COLORS.map(([c]) => `${colorLabel(c, names)} → ${(FICHE_FIELDS.find(([f]) => f === COLOR_TO_FICHE[c])?.[1] ?? "").toLowerCase()}`).join(", ");
+}
 
 /**
  * The reading sheet filled from the notes of a reference: for each field, its notes in reading
@@ -161,13 +171,13 @@ export function paragraphFromNote(refId: string, a: Annotation): string {
 }
 
 /** The notes as a Word document (blocks of `docx.ts`): one heading per group, the passages in italics. */
-export function notesBlocks(title: string, subtitle: string, groups: readonly { label: string; notes: readonly LibraryNote[] }[], showSource: boolean): Block[] {
+export function notesBlocks(title: string, subtitle: string, groups: readonly { label: string; notes: readonly LibraryNote[] }[], showSource: boolean, names?: ColorNames): Block[] {
   const out: Block[] = [{ kind: "title", runs: [{ text: title }] }];
   if (subtitle) out.push({ kind: "note", runs: [{ text: subtitle }] });
   for (const g of groups) {
     out.push({ kind: "h1", runs: [{ text: g.label }] });
     for (const { a, ref, refId } of g.notes) {
-      const runs: Run[] = [{ text: `${colorOf(a.color)[1]} — `, bold: true }];
+      const runs: Run[] = [{ text: `${colorLabel(a.color, names)} — `, bold: true }];
       if (a.quote) runs.push({ text: `« ${a.quote} »`, italic: true }, { text: ` (p. ${a.page})` });
       else runs.push({ text: `p. ${a.page}` });
       if (a.note) runs.push({ text: ` ${a.note}` });
@@ -212,10 +222,10 @@ export interface NoteMatrix {
  * The literature matrix: one row per reference, one column per tag (the most used) or per colour,
  * the number of notes in each cell. Shows at a glance which papers speak of what — and the gaps.
  */
-export function noteMatrix(list: readonly LibraryNote[], by: "etiquette" | "couleur", maxCols = 12): NoteMatrix {
+export function noteMatrix(list: readonly LibraryNote[], by: "etiquette" | "couleur", maxCols = 12, names?: ColorNames): NoteMatrix {
   const cols =
     by === "couleur"
-      ? COLORS.map(([c, label]) => ({ key: c as string, label, total: list.filter((n) => n.a.color === c).length })).filter((c) => c.total > 0)
+      ? COLORS.map(([c]) => ({ key: c as string, label: colorLabel(c, names), total: list.filter((n) => n.a.color === c).length })).filter((c) => c.total > 0)
       : tagCounts(list)
           .slice(0, maxCols)
           .map(([t, total]) => ({ key: t, label: t, total }));

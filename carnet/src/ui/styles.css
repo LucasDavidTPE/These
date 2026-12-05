@@ -3317,6 +3317,25 @@ kbd {
   flex: 1 1 260px;
 }
 
+.noms-couleurs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.noms-couleurs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.noms-couleurs input {
+  flex: 1;
+}
+
 .a-relire {
   display: grid;
   gap: 2px;

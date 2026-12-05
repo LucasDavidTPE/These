@@ -12,6 +12,7 @@ import { SyncBadge } from "../components/SyncBadge";
 import { NEWS } from "../../core/news";
 import { WorkbookImport } from "../components/WorkbookImport";
 import { RecurringTasks } from "../components/RecurringTasks";
+import { ColorNamesForm } from "../components/ColorNamesForm";
 
 function Connection() {
   const { settings, updateSettings, demo } = useApp();
@@ -373,6 +374,15 @@ export function SettingsPage() {
       <section className="carte">
         <h2>Scripts Python</h2>
         <PythonScripts />
+      </section>
+
+      <section className="carte">
+        <h2>Couleurs des notes de lecture</h2>
+        <p className="petit discret">
+          Le sens de chaque couleur dans le lecteur et les notes ; vide = le nom d'origine. Chaque couleur va toujours dans la même rubrique de la fiche de lecture (jaune → objectif, vert → méthode,
+          bleu → résultats, rose → limites, violet → pour la thèse).
+        </p>
+        <ColorNamesForm />
       </section>
 
       <section className="carte">

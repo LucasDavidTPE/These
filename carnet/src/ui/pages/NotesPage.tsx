@@ -1,7 +1,9 @@
 import { useState, type CSSProperties } from "react";
 import {
   annotationsOf,
+  colorNames,
   ficheFromNotes,
+  ficheMapping,
   filterNotes,
   groupNotes,
   libraryNotes,
@@ -17,7 +19,7 @@ import {
   type GroupBy,
   type LibraryNote,
 } from "../../core/annotations/library";
-import { COLORS, annotationsJson, annotationsPath, updateAnnotation, type Annotation, type Color } from "../../core/annotations/model";
+import { COLORS, palette, annotationsJson, annotationsPath, updateAnnotation, type Annotation, type Color } from "../../core/annotations/model";
 import { dayOf, mediumDay } from "../../core/dates";
 import { PARAMETERS_PATH, patchReference, readAxisNames, referencePath } from "../../core/library";
 import { library } from "../../core/views";
@@ -44,6 +46,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const { byId } = library(ws);
   const all = libraryNotes(ws);
   const tags = libraryTags(ws);
+  const names = colorNames(ws);
   const axes = readAxisNames(ws.read(PARAMETERS_PATH));
   const [text, setText] = useState(initial?.get("q") ?? "");
   const [colors, setColors] = useState<Color[]>(() => (initial?.getAll("couleur") ?? []).filter((c): c is Color => COLORS.some(([x]) => x === c)));
@@ -63,7 +66,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
 
   const filter = { colors, tags: chosenTags, axis, refs, text, withNote };
   const list = filterNotes(all, filter);
-  const groups = groupNotes(list, by);
+  const groups = groupNotes(list, by, names);
   const filtered = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) > 0;
   const nRefs = new Set(list.map((n) => n.refId)).size;
   // Counts on what the other filters leave, so that a chip never promises notes that are not there.
@@ -90,7 +93,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const subtitle = `${list.length} note${list.length > 1 ? "s" : ""} sur ${nRefs} référence${nRefs > 1 ? "s" : ""} — Carnet, ${mediumDay(today)}`;
 
   const copyMarkdown = async () => {
-    const md = notesMarkdown(title, list);
+    const md = notesMarkdown(title, list, names);
     try {
       await navigator.clipboard.writeText(md);
       flash("md");
@@ -100,7 +103,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   };
   const word = async () => {
     const { docxFromBlocks } = await import("../../core/docx");
-    const blocks = notesBlocks(title, subtitle, groups, by !== "reference");
+    const blocks = notesBlocks(title, subtitle, groups, by !== "reference", names);
     downloadBytes(`notes-${today}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docxFromBlocks(blocks, title, new Date().toISOString()));
   };
   const applyTags = async (change: Parameters<typeof retag>[2], message: string) => {
@@ -151,7 +154,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
             une couleur.
           </p>
           <ul className="legende-couleurs">
-            {COLORS.map(([c, name, hex]) => (
+            {palette(names).map(([c, name, hex]) => (
               <li key={c}>
                 <span className="teinte fixe" style={{ "--c": hex } as CSSProperties} /> {name}
               </li>
@@ -172,7 +175,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
               onChange={(e) => (setText(e.target.value), setLimit(PAGE))}
             />
             <div className="puces-filtre" role="group" aria-label="Couleurs">
-              {COLORS.map(([c, name, hex]) => (
+              {palette(names).map(([c, name, hex]) => (
                 <button
                   key={c}
                   className={`puce-filtre couleur${colors.includes(c) ? " actif" : ""}`}
@@ -315,7 +318,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                     className="bouton petit"
                     disabled={!list.length}
                     title="La grille de synthèse (une ligne par référence, les notes de chaque case en entier), à ouvrir dans Excel"
-                    onClick={() => downloadText(`grille-de-lecture-${today}.csv`, "text/csv", matrixCsv(noteMatrix(list, matrixBy, 40)))}
+                    onClick={() => downloadText(`grille-de-lecture-${today}.csv`, "text/csv", matrixCsv(noteMatrix(list, matrixBy, 40, names)))}
                   >
                     Excel
                   </button>
@@ -365,7 +368,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
 
           {view === "tableau" && list.length ? (
             <Matrix
-              m={noteMatrix(list, matrixBy, excerpts ? 8 : 14)}
+              m={noteMatrix(list, matrixBy, excerpts ? 8 : 14, names)}
               by={matrixBy}
               excerpts={excerpts}
               onPick={(refId, key) => {
@@ -399,7 +402,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                           <button
                             className="lien-texte"
                             onClick={() => void fillFiche(g.key, g.notes)}
-                            title="Chaque couleur va dans sa rubrique de la fiche : À retenir → objectif, Méthode → méthode, Résultat → résultats, Limite → limites, À citer → pour ma thèse"
+                            title={`Chaque couleur va dans sa rubrique : ${ficheMapping(colorNames(ws))}`}
                           >
                             {done === `fiche-${g.key}` ? "Fiche remplie ✓" : "Remplir la fiche de lecture"}
                           </button>
@@ -421,6 +424,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                             a={n.a}
                             selected={selected === key}
                             tagSuggestions={tags}
+                            names={names}
                             suggested={selected === key ? suggestTags(n.a, n.refId, all) : undefined}
                             source={by === "reference" ? undefined : { label: r ? `${r.cle || n.refId} — ${r.titre}` : n.refId, href: `#/lectures/${n.refId}` }}
                             onSelect={() => setSelected(selected === key ? null : key)}

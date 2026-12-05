@@ -3,7 +3,7 @@ import { dayOf } from "../../core/dates";
 import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, kdriveLink, readAxisNames, seeAlso, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
-import { annotationsOf, ficheFromNotes } from "../../core/annotations/library";
+import { annotationsOf, colorNames, ficheFromNotes, ficheMapping } from "../../core/annotations/library";
 import { lastPage } from "../../platform/prefs";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { go } from "../router";
@@ -289,7 +289,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
                   void save({ fiche: ficheFromNotes(r.fiche, notes) });
                   setFilled(true);
                 }}
-                title="Chaque couleur va dans sa rubrique : À retenir → objectif, Méthode → méthode, Résultat → résultats, Limite → limites, À citer → pour ma thèse"
+                title={`Chaque couleur va dans sa rubrique : ${ficheMapping(colorNames(ws))}`}
               >
                 {filled ? "Fiche remplie ✓" : "Remplir la fiche de lecture avec les notes"}
               </button>

@@ -1,7 +1,7 @@
 {
   "name": "carnet",
   "private": true,
-  "version": "0.46.0",
+  "version": "0.47.0",
   "type": "module",
   "description": "Carnet de thèse : application web installable (PC et téléphone), données dans un dépôt GitHub privé.",
   "scripts": {

@@ -75,6 +75,7 @@ carnet/
 | `bibliotheque/parametres.json` | plan de lecture (début, nombre de mois, barème) |
 | `bibliotheque/photos/BIB-001/2026-11-28-143005.jpg` | une page annotée (JPEG ≤ 1600 px) |
 | `bibliotheque/annotations/BIB-001.json` | les notes de lecture sur le PDF d'une référence (voir 4 bis) ; le PDF n'est jamais dans le dépôt |
+| `bibliotheque/couleurs-notes.json` | les noms donnés aux cinq couleurs des notes de lecture (Réglages) |
 | `bibliotheque/paragraphes/BIB-001-2026-11-28-143005.md` | un paragraphe d'état de l'art (en-tête `reference`, `theme`, `date`, puis le texte) |
 | `campagnes/<slug>/campagne.json` | une campagne (format de l'ancienne appli ; le Carnet ne modifie que le statut) |
 | `campagnes/<slug>/notes/2026-11-28_titre.md` | une note du carnet de bord (`# Titre` puis le texte) |
@@ -135,6 +136,8 @@ carnet/
   sur deux appareils : fusionné à la synchronisation (union par id, la plus récente gagne).
   Les notes déjà dans un PDF (Acrobat, Zotero…) peuvent être reprises, une fois. Sommaire tiré des
   signets du PDF ; page atteinte, zoom et mode nuit retenus sur l'appareil seulement (localStorage).
+  Noms des couleurs : `bibliotheque/couleurs-notes.json` (`{ "jaune": "Définition" }`, seuls les noms
+  changés) ; la rubrique de la fiche reste liée à la couleur.
 - **Notes de lecture** (`#/notes`) : toutes les notes ; filtres couleur, étiquette, axe, référence,
   texte ; regroupées ou en tableau références × étiquettes (nombres ou extraits, export CSV pour
   Excel) ; étiquettes en lot ; vers la fiche de lecture (couleur → rubrique), un paragraphe d'état

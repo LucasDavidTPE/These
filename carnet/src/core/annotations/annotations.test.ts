@@ -2,16 +2,21 @@ import { describe, expect, it } from "vitest";
 import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
-import { annotationsOf, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { stableJson } from "../store/files";
+import { annotationsOf, ficheMapping, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
   annotationsPath,
   cleanQuote,
+  colorLabel,
+  colorNamesJson,
   mergeAnnotationDocs,
   mergeAnnotationFiles,
   newId,
+  palette,
   parseAnnotations,
+  parseColorNames,
   removeAnnotation,
   selectionBoxes,
   updateAnnotation,
@@ -304,6 +309,19 @@ describe("notes of the library", () => {
     expect([...picks].sort()).toEqual(["a", "b"]);
     expect(noteToRecall(list, "2026-12-05")).toBe(noteToRecall(list, "2026-12-05"));
     expect(noteToRecall(list, "2026-11-10")).toBeNull();
+  });
+
+  it("names given to the colours: read, written (only what differs), used in groups, exports and the sheet mapping", () => {
+    expect(parseColorNames('{"jaune":"  Définition ","vert":"","noir":"x","bleu":3}')).toEqual({ jaune: "Définition" });
+    expect(parseColorNames("pas du json")).toEqual({});
+    expect(colorNamesJson({ jaune: "Définition", vert: "Méthode", rose: " " })).toBe(stableJson({ jaune: "Définition" }));
+    expect(colorLabel("jaune", { jaune: "Définition" })).toBe("Définition");
+    expect(colorLabel("vert", { jaune: "Définition" })).toBe("Méthode");
+    expect(palette({ violet: "Citation" }).map(([, n]) => n)).toEqual(["À retenir", "Méthode", "Résultat", "Limite, critique", "Citation"]);
+    const all = libraryNotes(ws);
+    expect(groupNotes(all, "couleur", { vert: "Protocole" }).map((g) => g.label)).toContain("Protocole");
+    expect(notesMarkdown("T", all, { vert: "Protocole" })).toContain("**Protocole**");
+    expect(ficheMapping({ jaune: "Définition" })).toBe("Définition → objectif, Méthode → méthode, Résultat → résultats, Limite, critique → limites, À citer → pour la thèse");
   });
 
   it("synthesis grid for Excel", () => {

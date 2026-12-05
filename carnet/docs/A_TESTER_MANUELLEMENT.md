@@ -338,4 +338,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     un clic ajoute l'étiquette. Les suggestions ont-elles du sens sur tes vraies notes ?
 21. Aujourd'hui → carte « À lire » : « À relire » montre une ancienne note (change chaque jour) ;
     une lecture en cours ouverte sur ce PC indique « reprendre p. N ».
+22. Réglages → Couleurs des notes de lecture : renommer le jaune (« Définition ») → le lecteur, la
+    page Notes, le Tableau (Couleurs) et l'export Word l'utilisent ; sur le téléphone aussi après synchro.
 

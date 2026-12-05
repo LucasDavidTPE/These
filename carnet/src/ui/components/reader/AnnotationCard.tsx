@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { COLORS, colorOf, type Annotation, type Color } from "../../../core/annotations/model";
+import { colorOf, palette, type Annotation, type Color, type ColorNames } from "../../../core/annotations/model";
 
 interface Props {
   a: Annotation;
@@ -7,6 +7,8 @@ interface Props {
   /** Puts the cursor in the note when the card is selected (« + note »). */
   focusNote?: boolean;
   tagSuggestions: readonly string[];
+  /** The names given to the colours in the settings. */
+  names?: ColorNames;
   /** Tags likely to fit this note, offered in one tap (see `suggestTags`). */
   suggested?: readonly string[];
   /** Label of the reference, when the card is shown away from its PDF. */
@@ -28,7 +30,7 @@ export const parseTags = (s: string) => [
 ];
 
 /** One reading note: the passage, its colour, what you think of it and its tags. */
-export function AnnotationCard({ a, selected, focusNote, tagSuggestions, suggested, source, onSelect, onChange, onRemove, extra }: Props) {
+export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onChange, onRemove, extra }: Props) {
   const [note, setNote] = useState(a.note);
   const [tags, setTags] = useState(a.tags.join(", "));
   const area = useRef<HTMLTextAreaElement>(null);
@@ -44,7 +46,8 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, suggest
     if (selected) card.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     if (selected && focusNote) area.current?.focus();
   }, [selected, focusNote]);
-  const [, label, hex] = colorOf(a.color);
+  const [, , hex] = colorOf(a.color);
+  const label = names?.[a.color] || colorOf(a.color)[1];
   const editable = !!onChange;
   const saveNote = () => note !== a.note && onChange?.({ note: note.trim() });
   const saveTags = () => {
@@ -118,7 +121,7 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, suggest
           </datalist>
           <div className="annotation-outils">
             <span className="couleurs" role="radiogroup" aria-label="Couleur">
-              {COLORS.map(([id, name, c]) => (
+              {palette(names).map(([id, name, c]) => (
                 <button
                   key={id}
                   role="radio"

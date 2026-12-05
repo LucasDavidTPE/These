@@ -283,4 +283,7 @@ trier, intuitif au possible ».
       partagent des mots rares (pondérés par leur rareté), celles des notes voisines du même PDF ;
       trois au plus, un clic les ajoute. Aujourd'hui : « À relire » (une note de plus de deux
       semaines, commentée, à citer ou critique ; une par jour) et « reprendre p. N » des lectures en cours
+- [x] Noms des couleurs (0.47.0) : `bibliotheque/couleurs-notes.json` (seuls les noms changés),
+      Réglages → Couleurs des notes de lecture ; lecteur, notes, tableau, recherche, Markdown, Word,
+      fiche (la rubrique reste liée à la couleur)
 

@@ -7,7 +7,8 @@ import { mediumDay } from "../../core/dates";
 import { slugify } from "../../core/text";
 import { Markdown } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
-import { libraryNotes, notesToCite, paragraphFromNote } from "../../core/annotations/library";
+import { colorNames, libraryNotes, notesToCite, paragraphFromNote } from "../../core/annotations/library";
+import { colorLabel } from "../../core/annotations/model";
 
 /** The paragraphs written after each reading, gathered by theme: the draft of the state of the art. */
 export function StateOfArtPage() {
@@ -71,7 +72,7 @@ export function StateOfArtPage() {
               Passages à citer <span className="discret">({toCite.length})</span>
             </h2>
             <a className="bouton petit" href="#/notes?couleur=violet">
-              Toutes les notes « À citer »
+              Toutes les notes « {colorLabel("violet", colorNames(ws))} »
             </a>
           </div>
           <p className="discret petit">Surlignés en violet dans les PDF, et pas encore repris dans un paragraphe.</p>
