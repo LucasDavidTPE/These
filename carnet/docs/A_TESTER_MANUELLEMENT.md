@@ -410,3 +410,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     chapitre est relu tout seul (heure « lu le » mise à jour). Le lendemain, Edge redemande
     l'accès : « Relire le fichier ». Sur l'autre PC : même dossier à choisir une fois ; sur le
     téléphone : le dernier état lu, en lecture seule. Après une semaine : « +N en 7 jours ».
+42. **Raccourcis pendant l'écriture** : dans une note du lecteur, taper « n », « 1 », « j », « ? »,
+    « / », un accent (ê, ë) et les flèches : tout va dans le texte, rien d'autre ne se passe. Sur
+    la couleur d'une note, les flèches changent la couleur sans tourner la page. Capture (« n ») :
+    écrire, Échap → le texte reste ; Échap encore → la fenêtre se ferme.

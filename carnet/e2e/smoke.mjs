@@ -277,6 +277,21 @@ try {
       await page.fill(".annotation.choisi input", "dimensionnement");
       await page.keyboard.press("Enter");
       if ((await page.locator(".surligne").count()) < 6) fail("lecteur : surlignage affiché");
+      // Shortcuts stay quiet while writing: n, digits, j, ?, / and the arrows go into the note.
+      const pageBefore = await page.inputValue(".lecteur-pages-num input");
+      await page.click(".annotation.choisi textarea");
+      await page.keyboard.press("End");
+      await page.keyboard.type(" n1j?/");
+      await page.keyboard.press("ArrowLeft");
+      if (!(await page.inputValue(".annotation.choisi textarea")).endsWith(" n1j?/")) fail("raccourcis : la note reçoit ce qui est tapé");
+      if (await page.isVisible('[role="dialog"] >> text=Raccourcis du lecteur')) fail("raccourcis : « ? » en écrivant");
+      if (await page.isVisible(".lecteur-recherche input")) fail("raccourcis : « / » en écrivant");
+      if ((await page.inputValue(".lecteur-pages-num input")) !== pageBefore) fail("raccourcis : flèche en écrivant");
+      // The arrows on the colour of a note change the colour, not the page.
+      await page.focus('.annotation.choisi [role="radio"][aria-checked="true"]');
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowLeft");
+      if ((await page.inputValue(".lecteur-pages-num input")) !== pageBefore) fail("raccourcis : flèche sur la couleur d'une note");
       await page.goto(BASE + "#/notes");
       await page.waitForSelector(".notes-groupe");
       await page.click('.puce-filtre:has-text("#dimensionnement")').catch(() => fail("notes : étiquette nouvelle"));
@@ -308,6 +323,16 @@ try {
       await page.keyboard.press("Escape");
       await page.keyboard.press("Control+f");
       await page.waitForSelector(".lecteur-recherche input", { timeout: 2000 }).catch(() => fail("lecteur : Ctrl+F cherche dans le PDF"));
+      // Escape while writing a capture keeps the text; a second Escape closes.
+      await page.goto(BASE + "#/");
+      await page.waitForSelector("main .page h1");
+      await page.keyboard.press("n");
+      await page.waitForSelector('[aria-label="Texte de la capture"]');
+      await page.keyboard.type("Idée à garder");
+      await page.keyboard.press("Escape");
+      if (!(await page.isVisible('[aria-label="Texte de la capture"]'))) fail("capture : Échap en écrivant ferme et perd le texte");
+      await page.keyboard.press("Escape");
+      if (await page.isVisible('[aria-label="Texte de la capture"]')) fail("capture : un second Échap ferme");
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       if (!(await page.isVisible(".notes-ref >> text=Reprendre p. 2 / 2"))) fail("référence : reprendre la lecture");

@@ -13,6 +13,12 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.60.1",
+    title: "Les raccourcis se taisent quand tu écris",
+    detail:
+      "Les raccourcis du Carnet (n, /, ?, chiffres, flèches…) ne se déclenchent plus pendant une saisie, ni pendant un accent en cours (^, ¨). Dans le lecteur, les flèches sur la couleur d'une note changent la couleur sans tourner la page. Échap dans un texte en cours le garde : un second Échap ferme la fenêtre.",
+  },
+  {
     version: "0.60.0",
     title: "Les manuscrits, lus dans ton fichier Word",
     detail:

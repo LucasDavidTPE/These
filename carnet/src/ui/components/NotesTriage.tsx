@@ -5,6 +5,7 @@ import { triageChoices } from "../../core/annotations/suggest";
 import { citation } from "../../core/library";
 import { PlanPicker } from "./PlanPicker";
 import { parseTags } from "./reader/AnnotationCard";
+import { typing } from "../keys";
 
 const keyOf = (n: LibraryNote) => `${n.refId}:${n.a.id}`;
 
@@ -55,7 +56,7 @@ export function NotesTriage({
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const el = e.target as HTMLElement | null;
-    if (e.ctrlKey || e.metaKey || e.altKey || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
     // Enter on a focused button presses that button.
     if (e.key === "Enter" && el && /^(BUTTON|A)$/.test(el.tagName)) return;
     if (/^[1-9]$/.test(e.key) && choices[Number(e.key) - 1]) {
