@@ -301,6 +301,11 @@ try {
       await page.locator(".plan-reserve.cote .plan-note button").first().click();
       await page.waitForTimeout(200);
       if ((await page.locator(".plan-section").first().locator(".plan-note").count()) !== inFirst + 1) fail("plan : note rangée");
+      // Dragged from the panel onto a section (PC).
+      const lastBefore = await page.locator('[aria-label="2 Du laboratoire à la structure"] .plan-note').count();
+      await page.locator(".plan-reserve.cote .plan-note").first().dragTo(page.locator('[aria-label="2 Du laboratoire à la structure"]'));
+      await page.waitForTimeout(200);
+      if ((await page.locator('[aria-label="2 Du laboratoire à la structure"] .plan-note').count()) !== lastBefore + 1) fail("plan : note glissée dans une partie");
       await page.click('[aria-label="1.2 Les limites des essais"] >> [aria-label="Monter la partie"]');
       await page.waitForTimeout(200);
       if (!(await page.isVisible('[aria-label="1.1 Les limites des essais"]'))) fail("plan : partie déplacée");
