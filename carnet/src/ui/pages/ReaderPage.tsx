@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react";
-import { annotationsOf, colorNames, libraryNotes, libraryTags } from "../../core/annotations/library";
+import { annotationsOf, colorNames, libraryNotes, libraryTags, quoteCitation } from "../../core/annotations/library";
 import { suggestTags } from "../../core/annotations/suggest";
 import { addFoundNotes, readPdfNotes, type FoundNote } from "../../core/annotations/importPdf";
 import { readOutline, type OutlineEntry } from "../../core/annotations/outline";
@@ -22,6 +22,7 @@ import {
 import { dayOf } from "../../core/dates";
 import { citation, patchReference, referencePath, type ReferencePatch } from "../../core/library";
 import { library } from "../../core/views";
+import { copyRich } from "../../platform/clipboard";
 import { downloadBytes } from "../../platform/download";
 import { findFile, folderSupported } from "../../platform/folder";
 import { lastPage, prefs, setLastPage } from "../../platform/prefs";
@@ -733,9 +734,10 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
                   </button>
                   <button
                     className="bouton petit discret"
-                    title="Copier le passage avec sa référence"
+                    title="Copier le passage avec sa référence (en italique dans Word)"
                     onClick={() => {
-                      void navigator.clipboard?.writeText(`« ${cleanQuote(sel.text)} » (${title}, p. ${sel.page})`);
+                      const c = quoteCitation(cleanQuote(sel.text), sel.page, r ?? null, id);
+                      void copyRich(c.text, c.html);
                       window.getSelection()?.removeAllRanges();
                       setSel(null);
                     }}

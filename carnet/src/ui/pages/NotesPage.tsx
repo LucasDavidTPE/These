@@ -14,6 +14,7 @@ import {
   notesBlocks,
   notesMarkdown,
   paragraphFromNote,
+  quoteCitation,
   retag,
   tagCounts,
   type GroupBy,
@@ -23,6 +24,7 @@ import { COLORS, palette, annotationsJson, annotationsPath, updateAnnotation, ty
 import { dayOf, mediumDay } from "../../core/dates";
 import { PARAMETERS_PATH, patchReference, readAxisNames, referencePath } from "../../core/library";
 import { library } from "../../core/views";
+import { copyRich } from "../../platform/clipboard";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { ParagraphEditor } from "../components/ParagraphEditor";
@@ -442,7 +444,8 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                               <button
                                 className="bouton petit discret"
                                 onClick={() => {
-                                  void navigator.clipboard?.writeText(`« ${n.a.quote} » (${r?.cle || n.refId}, p. ${n.a.page})${n.a.note ? ` — ${n.a.note}` : ""}`);
+                                  const c = quoteCitation(n.a.quote, n.a.page, r ?? null, n.refId, n.a.note);
+                                  void copyRich(c.text, c.html);
                                   flash(key);
                                 }}
                               >

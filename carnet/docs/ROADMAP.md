@@ -298,4 +298,6 @@ trier, intuitif au possible ».
 - [x] Plan du PDF (0.51.0) : « Plan » remplace « Sommaire » et existe pour tout PDF : sommaire s'il y
       en a un, puis les pages en miniature (dessinées en arrivant à l'écran, inversées en mode nuit)
       avec les couleurs des notes de chaque page
+- [x] Citer un passage (0.51.1) : « Copier » donne « passage » (Auteurs, année, p. N), en texte et en
+      HTML (passage en italique) pour Word
 

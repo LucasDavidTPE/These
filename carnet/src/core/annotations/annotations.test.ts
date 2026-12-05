@@ -3,7 +3,7 @@ import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
 import { stableJson } from "../store/files";
-import { annotationsOf, ficheMapping, tagsByRef, relatedRefs, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { annotationsOf, quoteCitation, ficheMapping, tagsByRef, relatedRefs, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -344,6 +344,12 @@ describe("notes of the library", () => {
   it("tags of the notes of each reference, to find references by them", () => {
     expect(tagsByRef(ws).get("BIB-001")).toBe("module méthode");
     expect(tagsByRef(ws).has("BIB-002")).toBe(false);
+  });
+
+  it("a passage quoted with its source, plain and for Word", () => {
+    const ref = { auteurs: "Bernard, C.; Moreau, L.", annee: 2017, cle: "Bernard2017" };
+    expect(quoteCitation("The model < fits", 4, ref, "BIB-001")).toEqual({ text: "« The model < fits » (Bernard & Moreau, 2017, p. 4)", html: "« <i>The model &lt; fits</i> » (Bernard & Moreau, 2017, p. 4)".replace("Bernard & Moreau", "Bernard &amp; Moreau") });
+    expect(quoteCitation("x", 2, null, "BIB-009", " vu ").text).toBe("« x » (BIB-009, p. 2) — vu");
   });
 
   it("synthesis grid for Excel", () => {

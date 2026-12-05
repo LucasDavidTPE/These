@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.51.1", title: "Citer un passage dans Word", detail: "« Copier » (sélection dans le lecteur, ou une note) donne « passage » (Bernard & Moreau, 2017, p. 4) : collé dans Word, le passage est en italique.", href: "#/notes" },
   { version: "0.51.0", title: "Le plan du PDF", detail: "Dans le lecteur, « Plan » : le sommaire du PDF quand il en a un, et toutes les pages en miniature avec les couleurs de tes notes. Un toucher y va.", href: "#/lectures" },
   { version: "0.50.1", title: "Lectures filtrées par étiquette", detail: "Le filtre des Lectures trouve aussi une référence par les étiquettes de ses notes (« calage ») et par ce qu'elle apporte.", href: "#/lectures" },
   { version: "0.50.0", title: "Chercher dans tous tes PDF", detail: "Dans la Recherche, « Chercher … dans le texte des PDF de cet appareil » : chaque PDF qui contient les mots, avec les passages ; un passage ouvre le PDF à la page, la recherche déjà faite. Le texte de chaque PDF est lu une fois puis gardé sur l'appareil.", href: "#/recherche" },

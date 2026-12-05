@@ -350,4 +350,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     passages ; un passage ouvre le PDF à la bonne page. Deuxième recherche : immédiate.
 26. Un PDF sans signets → « Plan » : les pages en miniature, avec des pastilles aux couleurs des
     notes ; une miniature mène à sa page. Un PDF de 200 pages : le panneau reste fluide.
+27. Lecteur : sélectionner un passage → « Copier », coller dans Word → « passage » en italique,
+    suivi de (Bernard & Moreau, 2017, p. N). Même chose avec « Copier » d'une note dans Notes
+    (la remarque suit après un tiret). Coller dans le Bloc-notes : le même texte, sans mise en forme.
 
