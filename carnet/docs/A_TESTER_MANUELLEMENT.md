@@ -378,4 +378,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 36. Lectures → « Toutes » → ordre « Les plus annotées » : Bernard & Moreau en tête ; « Année » : les
     plus récentes d'abord ; « Auteur » : alphabétique. Recharger : l'ordre choisi est gardé.
 37. Lecteur (Bernard & Moreau) : les notes rangées dans le plan affichent « plan 1.1 · p. 1 ».
+38. Lecteur : ouvrir une note. La couleur choisie est une pastille avec son nom et une coche ; survoler
+    une autre couleur affiche son nom dans une bulle ; un clic l'ouvre avec une petite animation. Au
+    clavier, ← → changent la couleur. Sélectionner un passage : survoler une couleur de la barre affiche
+    « Méthode 2 » sous la barre (sur iPad ou téléphone, en appuyant). Vérifier en thème sombre.
 

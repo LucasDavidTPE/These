@@ -22,7 +22,14 @@
   --rayon: 10px;
   --barre: 228px;
   color-scheme: light;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
   font-size: 16px;
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
@@ -892,8 +899,6 @@ button.liste-ligne:hover {
   gap: 6px;
   flex-wrap: wrap;
 }
-
-
 
 /* ---- Markdown ------------------------------------------------------------------------- */
 
@@ -2282,11 +2287,21 @@ body.imprimer {
   stroke-width: 1.5;
 }
 
-.activite .n0 { fill: var(--surface-2); }
-.activite .n1 { fill: var(--chaleur-1); }
-.activite .n2 { fill: var(--chaleur-2); }
-.activite .n3 { fill: var(--chaleur-3); }
-.activite .n4 { fill: var(--chaleur-4); }
+.activite .n0 {
+  fill: var(--surface-2);
+}
+.activite .n1 {
+  fill: var(--chaleur-1);
+}
+.activite .n2 {
+  fill: var(--chaleur-2);
+}
+.activite .n3 {
+  fill: var(--chaleur-3);
+}
+.activite .n4 {
+  fill: var(--chaleur-4);
+}
 
 .activite-pied {
   display: flex;
@@ -2928,6 +2943,210 @@ body.imprimer {
 
 .teinte[aria-checked="true"] {
   box-shadow: 0 0 0 2px var(--texte);
+}
+
+/* The colour picker (ColorPicker): the chosen colour opens into a pill with its name; the others
+   say theirs in a bubble. */
+.choix-couleur {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fond);
+  box-shadow: inset 0 0 0 1px var(--bord);
+}
+
+.choix-couleur.surligneur {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  gap: 4px;
+}
+
+.couleur-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.couleur-rond {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 12%),
+    0 1px 2px rgb(0 0 0 / 18%);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.couleur-rond svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #23252a;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  transition: stroke-dashoffset 0.3s ease 0.08s;
+}
+
+.couleur-nom {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s ease,
+    padding 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.couleur-option:hover .couleur-rond,
+.couleur-option:focus-visible .couleur-rond {
+  transform: scale(1.14);
+}
+
+.couleur-option:active .couleur-rond {
+  transform: scale(0.92);
+}
+
+.couleur-option[aria-checked="true"] {
+  background: color-mix(in srgb, var(--c) 30%, var(--surface));
+  box-shadow: inset 0 0 0 1.5px var(--c);
+}
+
+.couleur-option[aria-checked="true"] .couleur-rond {
+  transform: none;
+  animation: couleur-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.couleur-option[aria-checked="true"] .couleur-rond svg {
+  stroke-dashoffset: 0;
+}
+
+.couleur-option[aria-checked="true"] .couleur-nom {
+  max-width: 14em;
+  opacity: 1;
+  padding: 0 9px 0 7px;
+}
+
+@keyframes couleur-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The bubble with the name: for the colours not chosen, on hover, on focus, or while pressed. */
+.couleur-option::after {
+  content: attr(data-nom);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 6;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--texte);
+  color: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: pre;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.94);
+  transition:
+    opacity 0.15s ease,
+    transform 0.18s ease;
+}
+
+.couleur-option::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  z-index: 6;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--texte);
+  clip-path: polygon(0 0, 100% 0, 50% 50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.couleur-option:not([aria-checked="true"]):is(:hover, :focus-visible, :active)::after {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.couleur-option:not([aria-checked="true"]):is(:hover, :focus-visible, :active)::before {
+  opacity: 1;
+}
+
+/* On the PDF, below the bar: above, the bubble would hide the passage just selected. */
+.selection-barre .couleur-option::after {
+  top: calc(100% + 8px);
+  bottom: auto;
+  transform: translate(-50%, -4px) scale(0.94);
+}
+
+.selection-barre .couleur-option::before {
+  top: calc(100% + 3px);
+  bottom: auto;
+  clip-path: polygon(0 100%, 100% 100%, 50% 50%);
+}
+
+@media (pointer: coarse) {
+  .selection-barre .couleur-option::after {
+    top: auto;
+    bottom: calc(100% + 14px);
+  }
+
+  .selection-barre .couleur-option::before {
+    top: auto;
+    bottom: calc(100% + 9px);
+    clip-path: polygon(0 0, 100% 0, 50% 50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .couleur-option,
+  .couleur-option::after,
+  .couleur-rond,
+  .couleur-rond svg,
+  .couleur-nom {
+    transition: none;
+  }
+
+  .couleur-option[aria-checked="true"] .couleur-rond {
+    animation: none;
+  }
 }
 
 .teinte.fixe {

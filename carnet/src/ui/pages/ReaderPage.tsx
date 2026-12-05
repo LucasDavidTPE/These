@@ -33,6 +33,7 @@ import { Icon } from "../components/Icon";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { PageThumbs } from "../components/reader/PageThumbs";
 import { PlanPicker } from "../components/PlanPicker";
+import { ColorPicker } from "../components/ColorPicker";
 import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
 import { PdfPageView, readSelection, type PageSelection, type Tool } from "../components/reader/PdfPageView";
 
@@ -735,9 +736,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
               ))}
               {sel ? (
                 <div className="selection-barre" style={{ top: sel.top, left: sel.left }} role="toolbar" aria-label="Surligner la sélection" onMouseDown={(e) => e.preventDefault()}>
-                  {palette(names).map(([c, name, hex], i) => (
-                    <button key={c} className="teinte" style={{ "--c": hex } as CSSProperties} title={`${name} (${i + 1})`} aria-label={`Surligner : ${name}`} onClick={() => highlight(c)} />
-                  ))}
+                  <ColorPicker names={names} action="Surligner" label="Couleur du surlignage" onPick={(c) => highlight(c)} />
                   <button className="bouton petit" title="Surligner et écrire une note (N)" onClick={() => highlight("jaune", true)}>
                     + note
                   </button>

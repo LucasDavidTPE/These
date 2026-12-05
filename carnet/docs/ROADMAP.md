@@ -315,4 +315,6 @@ trier, intuitif au possible ».
 - [x] Ordre des Lectures (0.57.0) : priorité, annotées récemment, les plus annotées, année, auteur
       (gardé sur l'appareil)
 - [x] « plan 1.2 » sur les notes déjà rangées (lecteur, Notes) (0.57.1)
+- [x] Sélecteur de couleur lisible et animé (0.57.2) : nom de la couleur choisie, bulle au survol,
+      flèches au clavier, animations coupées si « réduire les animations »
 

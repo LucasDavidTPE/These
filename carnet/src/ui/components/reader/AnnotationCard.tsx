@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { colorOf, palette, type Annotation, type Color, type ColorNames } from "../../../core/annotations/model";
+import { colorOf, type Annotation, type Color, type ColorNames } from "../../../core/annotations/model";
+import { ColorPicker } from "../ColorPicker";
 
 interface Props {
   a: Annotation;
@@ -127,20 +128,7 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, 
             ))}
           </datalist>
           <div className="annotation-outils">
-            <span className="couleurs" role="radiogroup" aria-label="Couleur">
-              {palette(names).map(([id, name, c]) => (
-                <button
-                  key={id}
-                  role="radio"
-                  aria-checked={a.color === id}
-                  className="teinte"
-                  style={{ "--c": c } as CSSProperties}
-                  title={name}
-                  aria-label={name}
-                  onClick={() => onChange?.({ color: id as Color })}
-                />
-              ))}
-            </span>
+            <ColorPicker names={names} value={a.color as Color} onPick={(color) => onChange?.({ color })} />
             <span className="annotation-actions">
               {extra}
               <button className="bouton petit discret" onClick={onRemove}>

@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.57.2", title: "Des couleurs qu'on peut lire", detail: "Sur une note, la couleur choisie affiche son nom (« Méthode ») ; survoler une autre couleur, ou appuyer dessus sur iPad et téléphone, montre le sien avant de cliquer.", href: "#/notes" },
   { version: "0.57.1", title: "Les notes déjà dans le plan", detail: "Dans le lecteur et dans Notes, une note rangée dans le plan de rédaction porte le numéro de sa partie (« plan 1.2 ») : on voit ce qui est déjà utilisé.", href: "#/notes" },
   { version: "0.57.0", title: "Les lectures dans l'ordre voulu", detail: "Lectures : à côté du filtre, l'ordre de la liste — priorité (comme avant), annotées récemment, les plus annotées, année ou auteur. Le choix est gardé sur l'appareil.", href: "#/lectures?etagere=toutes" },
   { version: "0.56.1", title: "La référence dans ton plan", detail: "Sur la fiche d'une référence annotée, « Dans ton plan » dit sous quelles parties du plan de rédaction ses notes sont rangées.", href: "#/lectures" },
