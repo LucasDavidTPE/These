@@ -24,6 +24,7 @@ import { findFile, folderSupported } from "../../platform/folder";
 import { lastPage, prefs, setLastPage } from "../../platform/prefs";
 import { forgetPdf, keepPdf, keptPdf, openPdf, pagesText, zoneImage, type PdfDocument } from "../../platform/pdf";
 import { useApp, useWs } from "../context";
+import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { PdfPageView, readSelection, type PageSelection, type Tool } from "../components/reader/PdfPageView";
@@ -39,6 +40,18 @@ type Status = { s: "recherche" } | { s: "absent"; message?: string } | { s: "cha
 
 const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5];
 const store = prefs;
+const SHORTCUTS: [string[], string][] = [
+  [["1 – 5"], "Surligner le passage sélectionné : à retenir, méthode, résultat, limite, à citer"],
+  [["N"], "Surligner le passage sélectionné et écrire une remarque"],
+  [["J", "K"], "Note suivante, note précédente"],
+  [["←", "→"], "Page précédente, page suivante"],
+  [["+", "−"], "Agrandir, réduire"],
+  [["Ctrl", "F"], "Chercher dans le PDF (aussi /)"],
+  [["Suppr"], "Supprimer la note choisie"],
+  [["Ctrl", "Z"], "Annuler"],
+  [["Échap"], "Désélectionner, revenir à l'outil Texte"],
+  [["?"], "Cette aide"],
+];
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const editing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
@@ -82,6 +95,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const [copiedZone, setCopiedZone] = useState<string | null>(null);
   // Notes already in the PDF (Acrobat, Zotero, Edge…), offered once.
   const [found, setFound] = useState<{ doc: PdfDocument; notes: FoundNote[] } | null>(null);
+  const [help, setHelp] = useState(false);
   const [outlineOf, setOutlineOf] = useState<{ doc: PdfDocument; entries: OutlineEntry[] } | null>(null);
   const [declined, setDeclined] = useState(() => store.get(`carnet.lecteur.import.${id}`) === "non");
   const pagesRef = useRef<HTMLDivElement>(null);
@@ -227,6 +241,13 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
 
   const goTo = (page: number, y = 0) => scrollToPage(pagesRef.current, page, y);
 
+  const setZoomTo = (z: number) => {
+    const page = current;
+    setZoom(z);
+    store.set("carnet.lecteur.zoom", String(z));
+    requestAnimationFrame(() => goTo(page));
+  };
+
   // On opening: back to the annotation asked for, or to where reading stopped on this device.
   const opened = useRef(false);
   useEffect(() => {
@@ -342,8 +363,28 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
+      if (pdf && ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey)) {
+        // The browser's search does not see the pages not drawn yet: the PDF's own search instead.
+        e.preventDefault();
+        e.stopPropagation();
+        setPanel("recherche");
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".lecteur-recherche input")?.select());
+        return;
+      }
       if (editing(e.target)) return;
-      if (sel && /^[1-5]$/.test(e.key)) {
+      if (pdf && e.key === "/" && !sel) {
+        e.preventDefault();
+        e.stopPropagation(); // not the Carnet's search
+        setPanel("recherche");
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".lecteur-recherche input")?.select());
+      } else if (e.key === "?") {
+        e.preventDefault();
+        e.stopPropagation();
+        setHelp(!help);
+      } else if (pdf && !sel && !e.ctrlKey && !e.metaKey && (e.key === "+" || e.key === "=" || e.key === "-")) {
+        e.preventDefault();
+        setZoomTo(e.key === "-" ? (ZOOMS.filter((z) => z < zoom).pop() ?? zoom) : (ZOOMS.find((z) => z > zoom) ?? zoom));
+      } else if (sel && /^[1-5]$/.test(e.key)) {
         e.preventDefault();
         e.stopPropagation();
         highlight(COLORS[Number(e.key) - 1]![0]);
@@ -434,13 +475,6 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
     }
     setCopiedZone(a.id);
     setTimeout(() => setCopiedZone(null), 2500);
-  };
-
-  const setZoomTo = (z: number) => {
-    const page = current;
-    setZoom(z);
-    store.set("carnet.lecteur.zoom", String(z));
-    requestAnimationFrame(() => goTo(page));
   };
 
   if (!r) {
@@ -615,6 +649,11 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
           {pdf ? (
             <button className={`bouton petit${panel === "notes" ? " actif" : ""}`} onClick={() => setPanel(panel === "notes" ? null : "notes")} aria-expanded={panel === "notes"}>
               Notes {ann.annotations.length || ""}
+            </button>
+          ) : null}
+          {pdf ? (
+            <button className="bouton petit bouton-aide-clavier" aria-label="Raccourcis clavier" title="Raccourcis clavier (?)" onClick={() => setHelp(true)}>
+              ?
             </button>
           ) : null}
         </span>
@@ -827,6 +866,23 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
           </aside>
         ) : null}
       </div>
+
+      {help ? (
+        <Dialog title="Raccourcis du lecteur" onClose={() => setHelp(false)}>
+          <dl className="raccourcis">
+            {SHORTCUTS.map(([keys, what]) => (
+              <div key={what}>
+                <dt>
+                  {keys.map((k) => (
+                    <kbd key={k}>{k}</kbd>
+                  ))}
+                </dt>
+                <dd>{what}</dd>
+              </div>
+            ))}
+          </dl>
+        </Dialog>
+      ) : null}
 
       {lastRemoved ? (
         <div className="toast" role="status">

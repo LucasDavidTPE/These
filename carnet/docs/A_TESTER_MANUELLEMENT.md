@@ -332,4 +332,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     retours à la ligne dans les cases.
 18. Un vrai article (avec signets) dans le lecteur → « Sommaire » : les parties, un clic y va ; la
     partie lue est surlignée en faisant défiler. Revenir sur la référence : « Reprendre p. N ».
+19. Lecteur sur PC : « ? » → la liste des raccourcis. Ctrl+F → la recherche du PDF (pas celle
+    du navigateur) ; un mot de la dernière page est trouvé. + et − : zoom.
 

@@ -277,4 +277,6 @@ trier, intuitif au possible ».
 - [x] Sommaire et reprise (0.45.0) : signets du PDF (trois niveaux, page et hauteur visée), la partie
       lue surlignée, le nombre de notes par partie ; « Reprendre p. N / total » sur la référence
       (page atteinte sur cet appareil) ; le PDF de démonstration a un sommaire (même empreinte)
+- [x] Raccourcis du lecteur (0.45.1) : « ? » (aide, bouton sur PC), Ctrl+F et / → recherche dans le
+      PDF, + / − → zoom
 

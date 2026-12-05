@@ -3317,6 +3317,52 @@ kbd {
   flex: 1 1 260px;
 }
 
+/* Shortcuts of the reader: on a computer only. */
+.bouton-aide-clavier {
+  display: none;
+}
+
+@media (min-width: 900px) and (hover: hover) {
+  .bouton-aide-clavier {
+    display: inline-flex;
+  }
+}
+
+.raccourcis {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.raccourcis > div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.raccourcis dt {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.raccourcis dd {
+  margin: 0;
+}
+
+.raccourcis kbd {
+  font: inherit;
+  font-size: 0.82rem;
+  min-width: 24px;
+  padding: 1px 6px;
+  text-align: center;
+  border: 1px solid var(--bord);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
 /* Outline of the PDF, in the reader's panel. */
 .sommaire-pdf {
   list-style: none;

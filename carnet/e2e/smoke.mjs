@@ -201,6 +201,11 @@ try {
       await page.click('.sommaire-pdf >> text=5. Discussion');
       await page.waitForTimeout(600);
       if ((await page.inputValue(".lecteur-pages-num input")) !== "2") fail("lecteur : le sommaire mène à la page");
+      await page.keyboard.press("?");
+      if (!(await page.isVisible('[role="dialog"] >> text=Raccourcis du lecteur'))) fail("lecteur : aide des raccourcis");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Control+f");
+      await page.waitForSelector(".lecteur-recherche input", { timeout: 2000 }).catch(() => fail("lecteur : Ctrl+F cherche dans le PDF"));
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       if (!(await page.isVisible(".notes-ref >> text=Reprendre p. 2 / 2"))) fail("référence : reprendre la lecture");
