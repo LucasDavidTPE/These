@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.61.0",
+    title: "Les résultats des essais TSRST",
+    detail:
+      "Dans une campagne de type TSRST : crée tes formulations, puis ajoute chaque éprouvette (date, masses, et le tableau de la machine collé depuis Excel). Température et contrainte de rupture, température de transition, pente et vitesse de refroidissement se calculent ; σ(T), σ(t), T(t) et les résultats selon les masses se tracent pour toutes les formulations, avec la synthèse moyenne ± écart-type.",
+    href: "#/campagnes",
+  },
+  {
     version: "0.60.0",
     title: "Lire confortablement sur le portable",
     detail:

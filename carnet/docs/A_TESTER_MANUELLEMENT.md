@@ -408,3 +408,12 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     fois. Pareil depuis Notes → « Lire » d'une note. Tirer le bord gauche du panneau des notes :
     il s'élargit ou se réduit ; double-clic sur ce bord : largeur par défaut ; rouvrir le lecteur
     garde la largeur choisie.
+43. **TSRST** : une campagne de type TSRST → « Résultats TSRST ». Ajouter 4 formulations, puis
+    « + » sur l'une : date, masses, et dans Excel sélectionner le tableau de la machine **avec sa
+    ligne d'en-tête** (Temps (h) … Contrainte (MPa)), Ctrl+C, clic dans le cadre « Mesures »,
+    Ctrl+V → le nombre de lignes et les résultats s'affichent aussitôt (même pour un gros
+    fichier) ; les comparer à ton dépouillement Excel (température et contrainte de rupture).
+    Un .txt / .csv / .xlsx exporté marche aussi. Enregistrer → la courbe apparaît sur σ(T), σ(t),
+    T(t) ; « Selon les masses » trace le résultat choisi en fonction de la masse choisie.
+    Écarter une éprouvette : elle sort des moyennes et passe en pointillés. Les champs de masse
+    se règlent en bas de la section. « Télécharger le graphe (SVG) » s'ouvre dans Inkscape/Word.

@@ -29,6 +29,7 @@ import { useApp, useWs } from "../context";
 import { FigureView, svgSrc } from "../components/FigureView";
 import { Icon } from "../components/Icon";
 import { TrialDialog } from "../components/TrialDialog";
+import { TsrstSection } from "../components/Tsrst";
 import { Markdown } from "../components/Markdown";
 
 /** The Python tool in the repository: installed (or updated) from here, in one click. */
@@ -153,6 +154,8 @@ export function CampaignPage({ slug }: { slug: string }) {
           ))}
         </select>
       </label>
+
+      {c.type === "tsrst" ? <TsrstSection slug={slug} titre={c.titre} /> : null}
 
       <section className="carte">
         <h2>Carnet de bord</h2>

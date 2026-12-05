@@ -35,6 +35,7 @@ const PAGES = [
   "#/zotero",
   "#/campagnes",
   "#/campagnes/serie-a",
+  "#/campagnes/tsrst-serie-b",
   "#/manuscrits",
   "#/manuscrits/these",
   "#/echeances",

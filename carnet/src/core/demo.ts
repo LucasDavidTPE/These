@@ -10,6 +10,7 @@ import { paragraphContent, patchReference, referencePath } from "./library";
 import { annotationsJson, annotationsPath, type Annotation, type Box } from "./annotations/model";
 import { planPath, progressPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
 import { stableJson } from "./store/files";
+import { COULEURS_FORMULATIONS, essaiTsrstContent, essaiTsrstPath, formulationContent, formulationPath, reduire, reglagesContent, reglagesPath, resultats, type Mesures } from "./tsrst";
 import { ajouterParties, ecrireManuscrit, manuscritVide, modifierPartie } from "./word/plan";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
 
@@ -146,6 +147,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     },
     { path: `${versionsDir("these", "chapitre1-etat-de-l-art")}/${d(-8)}_1015_envoyee-au-directeur.json`, content: versionRecord({ date: `${d(-8)}T10:15:00+01:00`, poste: "PC-BUREAU", note: "Envoyée au directeur", taille: 48211, empreinte: "1a2b3c4d" }) },
     { path: campaignPath("serie-a"), content: patchCampaign(null, camp) },
+    ...demoTsrst(d),
     { path: "campagnes/serie-a/essais/E3/essai.json", content: essai(`${d(-3)} 08:30:00`, `${d(-3)} 15:10:00`, "rupture à −24,1 °C") },
     { path: "campagnes/serie-a/essais/E4/essai.json", content: essai(`${d(-2)} 08:45:00`, `${d(-2)} 15:40:00`, "rupture à −23,6 °C") },
     { path: `campagnes/serie-a/notes/${d(-3)}_capteur-de-temperature.md`, content: noteContent("Capteur de température", "Le thermocouple de surface s'est décollé à −15 °C ; recollé avant E4.") },
@@ -284,4 +286,46 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
       }),
     },
   ];
+}
+
+/** A TSRST campaign: four formulations, three specimens each, synthetic but plausible curves. */
+function demoTsrst(d: (n: number) => string): { path: string; content: string }[] {
+  const slug = "tsrst-serie-b";
+  const out = [
+    { path: campaignPath(slug), content: patchCampaign(null, { titre: "TSRST — Série B", type: "tsrst", statut: "en cours", materiau: "BBSG 0/10", donnees: "essais:tsrst-b", notes: "", prevu: { debut: "", fin: "" } }) },
+    { path: reglagesPath(slug), content: reglagesContent(["Masse sèche (g)", "Masse immergée (g)"]) },
+  ];
+  const formules: [string, number, number][] = [
+    ["F1 — référence", -24, 0.16],
+    ["F2 — 20 % agrégats d'enrobés", -21.5, 0.15],
+    ["F3 — liant modifié SBS", -28, 0.13],
+    ["F4 — 40 % agrégats d'enrobés", -18.5, 0.17],
+  ];
+  formules.forEach(([nom, tr, pente], k) => {
+    const id = `f${k + 1}`;
+    out.push({ path: formulationPath(slug, id), content: formulationContent({ nom, couleur: COULEURS_FORMULATIONS[k]!, notes: "" }) });
+    for (let e = 1; e <= 3; e++) {
+      const alea = Math.sin(k * 7 + e * 3);
+      const rupture = tr + alea * 1.2;
+      const transition = rupture + 22 + alea;
+      const m: Mesures = { t: [], T: [], s: [], signe: 1, colonnes: { temps: "Temps (h)", temperature: "TEMP (°C)", contrainte: "Contrainte (MPa)" } };
+      for (let i = 0; i <= 600; i++) {
+        const h = i / 100;
+        const T = 20 - 10 * h;
+        if (T < rupture - 1.5) break;
+        const coude = Math.log1p(Math.exp((transition - T) / 2)) * 2;
+        const s = T < rupture ? 0.08 : 0.004 * (20 - T) + pente * coude;
+        m.t.push(h);
+        m.T.push(T);
+        m.s.push(s);
+      }
+      const r = resultats(m);
+      const masse = 2600 + k * 15 + alea * 8;
+      out.push({
+        path: essaiTsrstPath(slug, id, `E${e}`),
+        content: essaiTsrstContent({ date: d(-20 + k * 3 + e), masses: { "Masse sèche (g)": Number(masse.toFixed(1)), "Masse immergée (g)": Number((masse * 0.585).toFixed(1)) }, validite: k === 3 && e === 3 ? "ecarte" : "valide", notes: "", fichier: `E${e}.txt`, lignes: m.t.length * 60, resultats: r, courbe: reduire(m, r) }),
+      });
+    }
+  });
+  return out;
 }
