@@ -300,4 +300,6 @@ trier, intuitif au possible ».
       avec les couleurs des notes de chaque page
 - [x] Citer un passage (0.51.1) : « Copier » donne « passage » (Auteurs, année, p. N), en texte et en
       HTML (passage en italique) pour Word
+- [x] Trier les notes (0.52.0) : Notes → « Trier », les notes sans étiquette une à une (étiquettes
+      proposées sous 1–9, remarque, couleur, Entrée / ← →), filtre « Sans étiquette »
 

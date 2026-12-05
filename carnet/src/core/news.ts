@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.52.0", title: "Trier ses notes une à une", detail: "Notes → « Trier » : chaque note sans étiquette s'affiche en grand, avec les étiquettes qui lui vont sous les touches 1 à 9 ; Entrée passe à la suivante. Une pile de notes se range en quelques minutes, au clavier ou au doigt.", href: "#/notes?vue=trier" },
   { version: "0.51.1", title: "Citer un passage dans Word", detail: "« Copier » (sélection dans le lecteur, ou une note) donne « passage » (Bernard & Moreau, 2017, p. 4) : collé dans Word, le passage est en italique.", href: "#/notes" },
   { version: "0.51.0", title: "Le plan du PDF", detail: "Dans le lecteur, « Plan » : le sommaire du PDF quand il en a un, et toutes les pages en miniature avec les couleurs de tes notes. Un toucher y va.", href: "#/lectures" },
   { version: "0.50.1", title: "Lectures filtrées par étiquette", detail: "Le filtre des Lectures trouve aussi une référence par les étiquettes de ses notes (« calage ») et par ce qu'elle apporte.", href: "#/lectures" },

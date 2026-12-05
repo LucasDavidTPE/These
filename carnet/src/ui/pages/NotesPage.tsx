@@ -27,6 +27,7 @@ import { library } from "../../core/views";
 import { copyRich } from "../../platform/clipboard";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
+import { NotesTriage } from "../components/NotesTriage";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { suggestTags } from "../../core/annotations/suggest";
 import { AnnotationCard, parseTags } from "../components/reader/AnnotationCard";
@@ -52,29 +53,37 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const axes = readAxisNames(ws.read(PARAMETERS_PATH));
   const [text, setText] = useState(initial?.get("q") ?? "");
   const [colors, setColors] = useState<Color[]>(() => (initial?.getAll("couleur") ?? []).filter((c): c is Color => COLORS.some(([x]) => x === c)));
-  const [chosenTags, setChosenTags] = useState<string[]>(() => initial?.getAll("etiquette") ?? []);
+  const [chosenTags, setChosenTags] = useState<string[]>(() => (initial?.getAll("etiquette") ?? []).filter((t) => t !== "aucune"));
   const [axis, setAxis] = useState<number | null>(() => Number(initial?.get("axe")) || null);
   const [refs, setRefs] = useState<string[]>(() => initial?.getAll("ref") ?? []);
   const [withNote, setWithNote] = useState(false);
+  const [untagged, setUntagged] = useState(() => initial?.get("etiquette") === "aucune");
   const [by, setBy] = useState<GroupBy>(() => GROUPS.find(([g]) => g === initial?.get("par"))?.[0] ?? "reference");
   const [selected, setSelected] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const [paragraph, setParagraph] = useState<{ ref: string; text: string; theme: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [tagText, setTagText] = useState("");
-  const [view, setView] = useState<"liste" | "tableau">(() => (initial?.get("vue") === "tableau" ? "tableau" : "liste"));
+  const [view, setView] = useState<"liste" | "tableau" | "trier">(() => (["tableau", "trier"] as const).find((v) => v === initial?.get("vue")) ?? "liste");
   const [matrixBy, setMatrixBy] = useState<"etiquette" | "couleur">("etiquette");
   const [excerpts, setExcerpts] = useState(() => initial?.get("cases") === "extraits");
 
-  const filter = { colors, tags: chosenTags, axis, refs, text, withNote };
+  const filter = { colors, tags: chosenTags, axis, refs, text, withNote, untagged };
   const list = filterNotes(all, filter);
+  // Sorting one by one: the notes without a tag among those shown, or all of them when every one has a tag.
+  const toSort = () => {
+    const bare = list.filter((n) => !n.a.tags.length);
+    return (bare.length ? bare : list).map((n) => `${n.refId}:${n.a.id}`);
+  };
+  const [queue, setQueue] = useState<string[] | null>(() => (view === "trier" ? toSort() : null));
+  const untaggedCount = filterNotes(all, { ...filter, untagged: true }).length;
   const groups = groupNotes(list, by, names);
-  const filtered = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) > 0;
+  const filtered = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0) > 0;
   const nRefs = new Set(list.map((n) => n.refId)).size;
   // Counts on what the other filters leave, so that a chip never promises notes that are not there.
   const colorCounts = new Map<string, number>();
   for (const n of filterNotes(all, { ...filter, colors: [] })) colorCounts.set(n.a.color, (colorCounts.get(n.a.color) ?? 0) + 1);
-  const tagChips = tagCounts(filterNotes(all, { ...filter, tags: [] })).slice(0, 30);
+  const tagChips = tagCounts(filterNotes(all, { ...filter, tags: [], untagged: false })).slice(0, 30);
   for (const t of chosenTags) if (!tagChips.some(([x]) => x === t)) tagChips.push([t, 0]);
   const axisCounts = new Map<number, number>();
   for (const n of filterNotes(all, { ...filter, axis: null })) if (n.ref?.axe) axisCounts.set(n.ref.axe, (axisCounts.get(n.ref.axe) ?? 0) + 1);
@@ -194,6 +203,11 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
             </div>
             {tagChips.length ? (
               <div className="puces-filtre" role="group" aria-label="Étiquettes">
+                {untaggedCount || untagged ? (
+                  <button className={`puce-filtre${untagged ? " actif" : ""}`} aria-pressed={untagged} onClick={() => setUntagged(!untagged)} title="Les notes à trier">
+                    Sans étiquette <span className="discret">{untaggedCount}</span>
+                  </button>
+                ) : null}
                 {tagChips.map(([t, n]) => (
                   <button key={t} className={`puce-filtre${chosenTags.includes(t) ? " actif" : ""}`} aria-pressed={chosenTags.includes(t)} onClick={() => setChosenTags(toggle(chosenTags, t))}>
                     #{t} <span className="discret">{n}</span>
@@ -228,6 +242,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                   [
                     ["liste", "Liste"],
                     ["tableau", "Tableau"],
+                    ["trier", "Trier"],
                   ] as const
                 ).map(([v, label]) => (
                   <button
@@ -235,14 +250,24 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                     role="radio"
                     aria-checked={view === v}
                     className={view === v ? "actif" : ""}
-                    onClick={() => setView(v)}
-                    title={v === "tableau" ? "Références × étiquettes : qui parle de quoi, et les trous" : undefined}
+                    onClick={() => {
+                      if (v === "trier" && view !== "trier") setQueue(toSort());
+                      setView(v);
+                    }}
+                    title={
+                      v === "tableau"
+                        ? "Références × étiquettes : qui parle de quoi, et les trous"
+                        : v === "trier"
+                          ? "Les notes sans étiquette une à une, à étiqueter d'une touche"
+                          : undefined
+                    }
                   >
                     {label}
+                    {v === "trier" && untaggedCount ? <span className="discret"> {untaggedCount}</span> : null}
                   </button>
                 ))}
               </div>
-              {view === "liste" ? (
+              {view === "trier" ? null : view === "liste" ? (
                 <span className="avec-libelle">
                   <span className="discret petit">par</span>
                   <div className="segments" role="radiogroup" aria-label="Regrouper par">
@@ -301,6 +326,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                         setAxis(null);
                         setRefs([]);
                         setWithNote(false);
+                        setUntagged(false);
                       }}
                     >
                       tout afficher
@@ -366,7 +392,11 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
             ) : null}
           </section>
 
-          {list.length === 0 ? <p className="discret">Aucune note ne correspond.</p> : null}
+          {list.length === 0 && view !== "trier" ? <p className="discret">Aucune note ne correspond.</p> : null}
+
+          {view === "trier" && queue ? (
+            <NotesTriage queue={queue} all={all} names={names} tagSuggestions={tags} onChange={change} onClose={() => setView("liste")} onTable={() => setView("tableau")} />
+          ) : null}
 
           {view === "tableau" && list.length ? (
             <Matrix

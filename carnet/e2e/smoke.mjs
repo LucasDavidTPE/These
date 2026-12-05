@@ -13,7 +13,7 @@ import { FakeGitHub } from "./fake-github.mjs";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
-const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/notes?vue=trier", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -164,7 +164,7 @@ try {
       await page.goto(BASE + "#/");
       await page.waitForTimeout(200);
       if (!(await page.isVisible("text=/Action issue de la réunion du test — réunion du/"))) fail("compte rendu : action dans les tâches");
-      if (!(await page.isVisible(".a-relire >> text=Few studies compare both scales"))) fail("aujourd'hui : une note à relire");
+      if (!(await page.isVisible(".a-relire >> text=/Few studies compare both scales|Specimens were cored/"))) fail("aujourd'hui : une note à relire");
 
       await page.goto(BASE + "#/lectures/BIB-003");
       await page.waitForTimeout(200);
@@ -261,6 +261,20 @@ try {
       if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");
       const [csv] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".notes-exports >> text=Excel")]);
       if (!csv.suggestedFilename().endsWith(".csv")) fail("grille : export Excel");
+      // Sorting the notes one by one: key 1 puts the first tag offered, Enter goes to the next.
+      await page.goto(BASE + "#/notes?vue=trier");
+      await page.waitForSelector(".triage");
+      if (!(await page.isVisible('.triage >> text=1 / 2'))) fail("trier : les notes sans étiquette");
+      const first = (await page.locator(".triage-choix .puce-filtre").first().textContent())?.replace(/^\d\s*#/, "").trim();
+      await page.keyboard.press("1");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible('.triage >> text=1 étiquetée'))) fail("trier : touche 1");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.waitForSelector(".triage-fin");
+      await page.click(".triage-fin >> text=Voir le tableau");
+      await page.waitForSelector(".matrice");
+      if (!first || !(await page.isVisible(`.matrice th >> text=${first}`))) fail("trier : étiquette dans le tableau");
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       await page.click("summary:has-text('Fiche de lecture')");

@@ -221,6 +221,7 @@ describe("notes of the library", () => {
     expect(filterNotes(all, { text: "eprouvettes" }).map((n) => n.a.id)).toEqual(["p1"]);
     expect(filterNotes(all, { text: "olard comparer" }).map((n) => n.a.id)).toEqual(["m2"]);
     expect(filterNotes(all, { withNote: true }).map((n) => n.a.id)).toEqual(["m2", "p1"]);
+    expect(filterNotes(all, { untagged: true }).map((n) => n.a.id)).toEqual(["p1"]);
     expect(tagCounts(all)).toEqual([
       ["module", 2],
       ["méthode", 1],

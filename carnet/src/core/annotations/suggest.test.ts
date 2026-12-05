@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LibraryNote } from "./library";
-import { keywords, suggestTags } from "./suggest";
+import { keywords, suggestTags, triageChoices } from "./suggest";
 
 const note = (id: string, quote: string, tags: string[], refId = "BIB-001", page = 1, text = ""): LibraryNote => ({
   refId,
@@ -25,5 +25,20 @@ describe("tags to suggest", () => {
     // Already on the note: not suggested again; the nearest page counts more than a far one.
     expect(suggestTags({ ...a, quote: "nothing in common", tags: ["fatigue"] }, "BIB-001", notes)).toEqual([]);
     expect(suggestTags({ ...a, quote: "nothing in common" }, "BIB-001", [...notes, note("e", "x", ["calage"], "BIB-001", 3)])).toEqual(["calage"]);
+  });
+
+  it("sorting one by one: the suggested tags first, then the most used, stable while the note is tagged", () => {
+    const notes = [
+      note("a", "Fatigue tests on beams", ["fatigue"], "BIB-002"),
+      note("b", "Other words", ["piste", "calage"], "BIB-003"),
+      note("c", "More words", ["piste"], "BIB-003"),
+      note("n", "Fatigue of the bituminous layer", [], "BIB-001"),
+    ];
+    const n = notes[3]!.a;
+    expect(triageChoices(n, "BIB-001", notes)).toEqual(["fatigue", "piste", "calage"]);
+    // Tagging the note does not move the choices.
+    const tagged = [...notes.slice(0, 3), note("n", "Fatigue of the bituminous layer", ["calage", "piste"], "BIB-001")];
+    expect(triageChoices(n, "BIB-001", tagged)).toEqual(["fatigue", "piste", "calage"]);
+    expect(triageChoices(n, "BIB-001", notes, 2)).toEqual(["fatigue", "piste"]);
   });
 });

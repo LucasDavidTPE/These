@@ -74,6 +74,8 @@ export interface NotesFilter {
   text?: string;
   /** Only the notes with a comment. */
   withNote?: boolean;
+  /** Only the notes without a tag (still to sort). */
+  untagged?: boolean;
 }
 
 export function filterNotes(list: readonly LibraryNote[], f: NotesFilter): LibraryNote[] {
@@ -86,6 +88,7 @@ export function filterNotes(list: readonly LibraryNote[], f: NotesFilter): Libra
     if (f.refs?.length && !f.refs.includes(refId)) return false;
     if (f.axis !== undefined && f.axis !== null && ref?.axe !== f.axis) return false;
     if (f.withNote && !a.note.trim()) return false;
+    if (f.untagged && a.tags.length) return false;
     if (words.length) {
       const hay = normalize(`${a.quote} ${a.note} ${a.tags.join(" ")} ${ref ? `${citation(ref)} ${ref.titre}` : refId}`);
       if (!words.every((w) => hay.includes(w))) return false;

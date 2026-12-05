@@ -261,6 +261,9 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
   const martin = [
     note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.12, 0.3, 0.6, 0.017]], { tags: ["échelle", "protocole"] }, -24),
     note(7, "rose", "Few studies compare both scales on the same material.", [[0.12, 0.52, 0.55, 0.017]], { note: "C'est exactement le trou que ma thèse vise.", tags: ["échelle", "piste"] }, -24),
+    // Not sorted yet (Notes → Trier).
+    note(9, "bleu", "The modulus back-calculated on the track was about 20 percent lower than in the laboratory.", [[0.12, 0.41, 0.62, 0.017]], {}, -30),
+    note(11, "vert", "Specimens were cored from the track after two winters of traffic.", [[0.12, 0.22, 0.58, 0.017]], { note: "Comme nos carottages sur la piste." }, -30),
   ];
   return [
     { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },

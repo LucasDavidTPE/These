@@ -3755,3 +3755,85 @@ kbd {
   mix-blend-mode: screen;
   opacity: 0.4;
 }
+
+/* Sorting the notes one by one (Notes → Trier). */
+.triage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+  border-left: 0.35rem solid var(--c);
+}
+.triage-tete {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.triage-tete progress {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 0.35rem;
+  accent-color: var(--c);
+}
+.triage-source {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.triage-passage {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  border-radius: 0.4rem;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.triage-remarque {
+  width: 100%;
+  resize: vertical;
+}
+.triage-couleurs,
+.triage-choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.triage-choix .puce-filtre {
+  min-height: 2.5rem;
+  font-size: 1rem;
+}
+.triage-choix kbd {
+  font-size: 0.75rem;
+  margin-right: 0.15rem;
+}
+.triage-nouvelle {
+  display: flex;
+  gap: 0.5rem;
+}
+.triage-nouvelle input {
+  flex: 1;
+  min-width: 0;
+}
+.triage-pied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin: 0;
+}
+.triage-fin {
+  border-left-color: var(--accent);
+  text-align: center;
+}
+.triage-fin .triage-pied {
+  justify-content: center;
+}
+@media (pointer: coarse) {
+  .triage-aide {
+    display: none;
+  }
+}

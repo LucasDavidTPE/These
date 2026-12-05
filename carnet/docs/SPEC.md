@@ -141,7 +141,8 @@ carnet/
   changés) ; la rubrique de la fiche reste liée à la couleur.
 - **Notes de lecture** (`#/notes`) : toutes les notes ; filtres couleur, étiquette, axe, référence,
   texte ; regroupées ou en tableau références × étiquettes (nombres ou extraits, export CSV pour
-  Excel) ; étiquettes en lot ; vers la fiche de lecture (couleur → rubrique), un paragraphe d'état
+  Excel) ; « Trier » : les notes sans étiquette une à une (touches 1–9 pour les étiquettes
+  proposées, Entrée pour la suivante) ; étiquettes en lot ; vers la fiche de lecture (couleur → rubrique), un paragraphe d'état
   de l'art, Markdown, Word.
 
 ## 4 ter. Campagnes et scripts Python (phase C4)

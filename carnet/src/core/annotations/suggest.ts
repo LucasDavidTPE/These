@@ -51,3 +51,20 @@ export function suggestTags(a: Pick<Annotation, "id" | "quote" | "note" | "tags"
     .slice(0, max)
     .map(([t]) => t);
 }
+
+/**
+ * The tags offered when sorting notes one by one (keys 1 to 9): those suggested for this note, then
+ * the most used ones. The note's own tags are left out of the counts, so the choices stay in place
+ * while it is being tagged.
+ */
+export function triageChoices(a: Pick<Annotation, "id" | "quote" | "note" | "page">, refId: string, notes: readonly LibraryNote[], max = 9): string[] {
+  const others = notes.filter((n) => !(n.refId === refId && n.a.id === a.id));
+  const out = suggestTags({ ...a, tags: [] }, refId, others, max);
+  const counts = new Map<string, number>();
+  for (const n of others) for (const t of n.a.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+  for (const [t] of [...counts].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "fr"))) {
+    if (out.length >= max) break;
+    if (!out.includes(t)) out.push(t);
+  }
+  return out;
+}

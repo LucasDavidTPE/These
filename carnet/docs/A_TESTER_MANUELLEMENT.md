@@ -353,4 +353,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 27. Lecteur : sélectionner un passage → « Copier », coller dans Word → « passage » en italique,
     suivi de (Bernard & Moreau, 2017, p. N). Même chose avec « Copier » d'une note dans Notes
     (la remarque suit après un tiret). Coller dans le Bloc-notes : le même texte, sans mise en forme.
+28. Notes → « Trier » (démo : 2 notes sans étiquette) : la note en grand ; touche 1 → l'étiquette
+    proposée s'allume, « 1 étiquetée » ; Entrée → la suivante ; taper une étiquette, Entrée ; à la
+    fin « Tout est passé ✓ » → « Voir le tableau ». Au téléphone : mêmes gestes au doigt. Le
+    filtre « Sans étiquette » montre ce qui reste à trier.
 
