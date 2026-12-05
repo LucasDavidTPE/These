@@ -3,6 +3,9 @@
 Logiciel Windows qui réunit les outils de la thèse de Lucas David : Figures (ex-Figurine),
 Traitement 2S2P1D, Campagnes d'essais, Bibliothèque, Planning (Gantt), Accueil.
 
+**Le Carnet (`carnet/`)** est un projet séparé (appli web de suivi au quotidien, PC et téléphone) :
+il a son propre `carnet/CLAUDE.md`, et les règles ci-dessous ne s'y appliquent pas.
+
 Lire `docs/SPEC.md` avant toute modification. Suivre `docs/ROADMAP.md` : ne travailler que
 sur la phase demandée dans la session. Une décision de SPEC qui paraît mauvaise va dans
 `docs/QUESTIONS.md`, elle n'est pas changée en silence.

@@ -1,0 +1,271 @@
+import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from "react";
+import { warmSearch } from "../core/search";
+import { captures, issueCount, searchEntries } from "../core/views";
+import { useWs } from "./context";
+import { Icon } from "./components/Icon";
+import { CaptureDialog } from "./components/CaptureDialog";
+import { CommandPalette } from "./components/CommandPalette";
+import { SyncBadge } from "./components/SyncBadge";
+import { useRoute } from "./router";
+import { DayPage } from "./pages/DayPage";
+import { DeadlinesPage } from "./pages/DeadlinesPage";
+import { InboxPage } from "./pages/InboxPage";
+import { JournalPage } from "./pages/JournalPage";
+import { LibraryPage } from "./pages/LibraryPage";
+import { MorePage } from "./pages/MorePage";
+import { SearchPage } from "./pages/SearchPage";
+import { WeekPage } from "./pages/WeekPage";
+
+// Pages of everyday use are in the main file; the others are loaded when opened (a lighter start
+// on the phone). All are downloaded at installation by the service worker, so they open offline.
+const ManuscriptPage = lazy(() => import("./pages/ManuscriptPage").then((m) => ({ default: m.ManuscriptPage })));
+const CampaignPage = lazy(() => import("./pages/CampaignPage").then((m) => ({ default: m.CampaignPage })));
+const CampaignsPage = lazy(() => import("./pages/CampaignsPage").then((m) => ({ default: m.CampaignsPage })));
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const LeadsPage = lazy(() => import("./pages/LeadsPage").then((m) => ({ default: m.LeadsPage })));
+const ManuscriptsPage = lazy(() => import("./pages/ManuscriptsPage").then((m) => ({ default: m.ManuscriptsPage })));
+const ProblemsPage = lazy(() => import("./pages/ProblemsPage").then((m) => ({ default: m.ProblemsPage })));
+const ReferencePage = lazy(() => import("./pages/ReferencePage").then((m) => ({ default: m.ReferencePage })));
+const RequestsPage = lazy(() => import("./pages/RequestsPage").then((m) => ({ default: m.RequestsPage })));
+const ReviewPage = lazy(() => import("./pages/ReviewPage").then((m) => ({ default: m.ReviewPage })));
+const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const StateOfArtPage = lazy(() => import("./pages/StateOfArtPage").then((m) => ({ default: m.StateOfArtPage })));
+const ZoteroPage = lazy(() => import("./pages/ZoteroPage").then((m) => ({ default: m.ZoteroPage })));
+const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ default: m.ReportPage })));
+const ReaderPage = lazy(() => import("./pages/ReaderPage").then((m) => ({ default: m.ReaderPage })));
+const PlanPage = lazy(() => import("./pages/PlanPage").then((m) => ({ default: m.PlanPage })));
+const NotesPage = lazy(() => import("./pages/NotesPage").then((m) => ({ default: m.NotesPage })));
+const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ default: m.TimelinePage })));
+
+function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
+  return (
+    <a href={href} className={active ? "nav-lien actif" : "nav-lien"} aria-current={active ? "page" : undefined}>
+      <Icon name={icon} />
+      <span>{label}</span>
+      {count ? <span className="compteur">{count}</span> : null}
+    </a>
+  );
+}
+
+export function App({ capturing, setCapturing, sharedText = "" }: { capturing: boolean; setCapturing: (v: boolean) => void; sharedText?: string }) {
+  const [initialCapture, setInitialCapture] = useState(sharedText);
+  const ws = useWs();
+  const route = useRoute();
+  const inbox = captures(ws).length;
+  const issues = issueCount(ws);
+  const p = route.page;
+  const [online, setOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    const on = () => setOnline(navigator.onLine);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", on);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", on);
+    };
+  }, []);
+
+  const [palette, setPalette] = useState(false);
+
+  // The search index is built while the app is idle, a few seconds after it opens.
+  useEffect(() => {
+    const run = () => warmSearch(searchEntries(ws));
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 8000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(run, 3000);
+    return () => window.clearTimeout(t);
+  }, [ws]);
+
+  // Keyboard: Ctrl+K (⌘K) opens the palette anywhere; « n » captures, « / » searches (outside text fields).
+  const onKey = useCallback(
+    (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((v) => !v);
+        return;
+      }
+      const t = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+      if (e.key === "n") {
+        e.preventDefault();
+        setCapturing(true);
+      } else if (e.key === "/") {
+        e.preventDefault();
+        window.location.hash = "/recherche";
+      }
+    },
+    [setCapturing],
+  );
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onKey]);
+
+  let page: ReactNode;
+  switch (p) {
+    case "":
+      page = <DayPage />;
+      break;
+    case "jour":
+      page = <DayPage key={route.args[0]} day={route.args[0]} />;
+      break;
+    case "semaine":
+      page = <WeekPage key={`${route.args[0]}?${route.query.get("element")}`} start={route.args[0]} focus={route.query.get("element") ?? undefined} />;
+      break;
+    case "journal":
+      page = <JournalPage />;
+      break;
+    case "lectures":
+      page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} toPhotos={route.query.has("photos")} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} />;
+      break;
+    case "lire":
+      page = route.args[0] ? <ReaderPage key={route.args[0]} id={route.args[0]} startPage={Number(route.query.get("page")) || undefined} focus={route.query.get("note") ?? undefined} initialQuery={route.query.get("q") ?? undefined} /> : <NotesPage />;
+      break;
+    case "notes":
+      page = <NotesPage key={route.query.toString()} initial={route.query} />;
+      break;
+    case "plan":
+      page = <PlanPage />;
+      break;
+    case "campagnes":
+      page = route.args[0] ? <CampaignPage key={route.args[0]} slug={route.args[0]} /> : <CampaignsPage />;
+      break;
+    case "manuscrits":
+      page = route.args[0] ? (
+        <ManuscriptPage key={route.args[0]} projet={route.args[0]} />
+      ) : (
+        <ManuscriptsPage />
+      );
+      break;
+    case "tableau":
+      page = <DashboardPage />;
+      break;
+    case "bilan":
+      page = <ReviewPage key={route.args[0]} start={route.args[0]} />;
+      break;
+    case "demandes":
+      page = <RequestsPage />;
+      break;
+    case "rapport":
+      page = <ReportPage />;
+      break;
+    case "zotero":
+      page = <ZoteroPage />;
+      break;
+    case "pistes":
+      page = <LeadsPage />;
+      break;
+    case "frise":
+      page = <TimelinePage />;
+      break;
+    case "etat-de-l-art":
+      page = <StateOfArtPage />;
+      break;
+    case "echeances":
+      page = <DeadlinesPage />;
+      break;
+    case "boite":
+      page = <InboxPage />;
+      break;
+    case "recherche":
+      page = <SearchPage initial={route.query.get("q") ?? ""} />;
+      break;
+    case "reglages":
+      page = <SettingsPage />;
+      break;
+    case "a-regler":
+      page = <ProblemsPage />;
+      break;
+    case "plus":
+      page = <MorePage />;
+      break;
+    default:
+      page = (
+        <div className="page">
+          <p>
+            Page introuvable. <a href="#/">Retour à aujourd'hui</a>
+          </p>
+        </div>
+      );
+  }
+
+  const today = p === "" || p === "jour";
+  return (
+    <div className="coquille">
+      <aside className="barre">
+        <div className="marque">
+          <img src="./icone.svg" alt="" width={28} height={28} />
+          <span>Carnet</span>
+        </div>
+        <button className="palette-bouton" onClick={() => setPalette(true)} title="Aller à… (Ctrl+K)">
+          <Icon name="recherche" size={16} /> Aller à… <kbd>Ctrl K</kbd>
+        </button>
+        <button className="bouton principal capturer" onClick={() => setCapturing(true)} title="Raccourci : n">
+          <Icon name="plus" /> Capturer
+        </button>
+        <nav>
+          <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
+          <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
+          <NavLink href="#/frise" icon="frise" label="Frise" active={p === "frise"} />
+          <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
+          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "etat-de-l-art" || p === "lire" || p === "notes" || p === "plan"} />
+          <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
+          <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
+          <NavLink href="#/manuscrits" icon="journal" label="Manuscrits" active={p === "manuscrits"} />
+          <NavLink href="#/echeances" icon="echeances" label="Échéances" active={p === "echeances"} />
+          <NavLink href="#/bilan" icon="tache" label="Bilan de la semaine" active={p === "bilan"} />
+          <NavLink href="#/journal" icon="journal" label="Journal" active={p === "journal"} />
+          <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
+          <NavLink href="#/recherche" icon="recherche" label="Recherche" active={p === "recherche"} />
+        </nav>
+        <div className="barre-pied">
+          {issues ? <NavLink href="#/a-regler" icon="alerte" label="À régler" active={p === "a-regler"} count={issues} /> : null}
+          <NavLink href="#/reglages" icon="reglages" label="Réglages" active={p === "reglages"} />
+          <SyncBadge />
+        </div>
+      </aside>
+
+      <header className="haut">
+        <a href="#/" className="marque">
+          <img src="./icone.svg" alt="" width={24} height={24} />
+          <span>Carnet</span>
+        </a>
+        <span className="espace" />
+        <SyncBadge />
+        <a className="icone" href="#/recherche" aria-label="Rechercher">
+          <Icon name="recherche" />
+        </a>
+      </header>
+
+      {!online ? <div className="hors-ligne">Hors ligne : tout est enregistré sur l'appareil et partira au retour du réseau.</div> : null}
+      <main>
+        <Suspense fallback={<p className="discret chargement">Chargement…</p>}>{page}</Suspense>
+      </main>
+
+      <nav className="bas" aria-label="Navigation">
+        <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
+        <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
+        <button className="capturer-rond" onClick={() => setCapturing(true)} aria-label="Capturer">
+          <Icon name="plus" size={26} />
+        </button>
+        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "lire" || p === "notes" || p === "plan"} />
+        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "frise", "tableau", "rapport", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
+      </nav>
+
+      {capturing ? (
+        <CaptureDialog
+          initial={initialCapture}
+          onClose={() => {
+            setCapturing(false);
+            setInitialCapture("");
+          }}
+        />
+      ) : null}
+      {palette ? <CommandPalette onClose={() => setPalette(false)} /> : null}
+    </div>
+  );
+}

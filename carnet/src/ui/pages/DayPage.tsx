@@ -1,0 +1,239 @@
+import { useMemo, useState } from "react";
+import { dayTitle, relativeDay, shiftDay, shortDay } from "../../core/dates";
+import { journalPath, notesSection, setNotesSection } from "../../core/journal";
+import { deadlines, itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
+import { AGENDA_PATH, agendaBetween } from "../../core/agenda";
+import { citation, onShelf, rank } from "../../core/library";
+import { libraryNotes, noteExcerpt, noteToRecall } from "../../core/annotations/library";
+import { lastPage } from "../../platform/prefs";
+import { isUrgent, requestAlert } from "../../core/requests";
+import { captures, categoryOf, library, noteFor, planning, requests } from "../../core/views";
+import { useToday, useWs } from "../context";
+import { GettingStarted } from "../components/GettingStarted";
+import { WhatsNew } from "../components/WhatsNew";
+import { FileHistory } from "../components/FileHistory";
+import { Icon } from "../components/Icon";
+import { ItemDialog } from "../components/ItemDialog";
+import { Markdown } from "../components/Markdown";
+import { TaskList } from "../components/TaskList";
+
+/** One day: tasks, what the planning holds, notes. Today also shows deadlines and the inbox. */
+export function DayPage({ day: wanted }: { day?: string }) {
+  const ws = useWs();
+  const today = useToday();
+  const day = wanted ?? today;
+  const isToday = day === today;
+  const note = noteFor(ws, day, today);
+  const { items, categories } = planning(ws);
+  const onDay = itemsOnDay(items, day, categories);
+  const ics = ws.read(AGENDA_PATH);
+  const outlook = useMemo(() => (ics ? agendaBetween(ics, day, day) : []), [ics, day]);
+  const coming = isToday ? deadlines(items, today, 30).slice(0, 6) : [];
+  const inbox = isToday ? captures(ws).length : 0;
+  const lib = isToday ? library(ws) : null;
+  const ranked = lib ? rank(lib.refs, lib.params, today) : [];
+  const urgentRequests = lib ? requests(ws).filter((d) => isUrgent(requestAlert(d, lib.params, today))) : [];
+  const reading = [...ranked.filter((r) => r.ref.statut === "En cours"), ...ranked.filter((r) => onShelf(r.ref, "a-lire")).slice(0, 3)];
+  const recall = isToday ? noteToRecall(libraryNotes(ws), today) : null;
+  const [open, setOpen] = useState<PlanningItem | "new" | null>(null);
+  const [editingNotes, setEditingNotes] = useState<string | null>(null);
+  const [editingAll, setEditingAll] = useState<string | null>(null);
+  const [history, setHistory] = useState(false);
+
+  const save = (md: string) => ws.write(journalPath(day), md);
+
+  return (
+    <div className="page">
+      <header className="page-tete">
+        <a className="icone" href={`#/jour/${shiftDay(day, -1)}`} aria-label="Jour précédent">
+          <Icon name="gauche" />
+        </a>
+        <div className="page-titre">
+          <h1>{isToday ? "Aujourd'hui" : dayTitle(day).replace(/^./, (c) => c.toUpperCase())}</h1>
+          <p className="discret">{isToday ? dayTitle(day) : relativeDay(day, today)}</p>
+        </div>
+        <a className="icone" href={`#/jour/${shiftDay(day, 1)}`} aria-label="Jour suivant">
+          <Icon name="droite" />
+        </a>
+        {!isToday ? (
+          <a className="bouton petit" href="#/">
+            Aujourd'hui
+          </a>
+        ) : null}
+      </header>
+
+      {isToday ? <WhatsNew /> : null}
+      {isToday ? <GettingStarted /> : null}
+
+      {inbox > 0 ? (
+        <a className="bandeau" href="#/boite">
+          <Icon name="boite" /> {inbox} capture{inbox > 1 ? "s" : ""} à trier
+        </a>
+      ) : null}
+
+      <div className="colonnes grille-jour">
+        <section className="carte zone-faire">
+          <h2>À faire</h2>
+          <TaskList md={note.content} onChange={(md) => void save(md)} />
+        </section>
+
+        <div className="pile zone-droite">
+          <section className="carte">
+            <div className="carte-tete">
+              <h2>Planning</h2>
+              <button className="bouton petit" onClick={() => setOpen("new")}>
+                + Ajouter
+              </button>
+            </div>
+            {onDay.length === 0 && outlook.length === 0 ? <p className="discret">Rien au planning ce jour-là.</p> : null}
+            <ul className="elements">
+              {outlook.map((e) => (
+                <li key={`${e.uid}-${e.day}-${e.start}`}>
+                  <div className="element outlook" title={e.location ? `${e.title} — ${e.location}` : e.title}>
+                    <span className="element-quand">{e.start ? `${e.start}–${e.end}` : "journée"}</span>
+                    <span className="element-titre">
+                      {e.title}
+                      {e.location ? <span className="discret petit"> · {e.location}</span> : null}
+                    </span>
+                    <span className="genre">Outlook</span>
+                  </div>
+                </li>
+              ))}
+              {onDay.map((i) => (
+                <li key={i.id}>
+                  <button className="element" onClick={() => setOpen(i)} style={{ ["--couleur" as string]: categoryOf(categories, i.categorie)?.couleur ?? "var(--accent)" }}>
+                    <span className="element-quand">{i.heureDebut ? `${i.heureDebut}–${i.heureFin}` : isMilestone(i) ? "◆ échéance" : "journée"}</span>
+                    <span className="element-titre">{i.titre}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {coming.length ? (
+            <section className="carte">
+              <h2>Échéances</h2>
+              <ul className="echeances">
+                {coming.map((d) => (
+                  <li key={d.item.id + d.kind}>
+                    <button className="lien-texte" onClick={() => setOpen(d.item)}>
+                      <span className="echeance-date">{shortDay(d.day)}</span>
+                      <span className="echeance-rel discret">{relativeDay(d.day, today)}</span>
+                      <span className="echeance-titre">
+                        {d.kind === "fin" ? "Fin : " : "◆ "}
+                        {d.item.titre}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <a href="#/echeances" className="petit">
+                Toutes les échéances →
+              </a>
+            </section>
+          ) : null}
+
+          {reading.length || recall ? (
+            <section className="carte">
+              <h2>À lire</h2>
+              <ul className="echeances">
+                {reading.map((r) => {
+                  // Started on this device: straight back to the page reached.
+                  const at = r.ref.statut === "En cours" ? lastPage(r.ref.id) : 1;
+                  return (
+                    <li key={r.ref.id}>
+                      <a className="lien-texte lecture" href={at > 1 ? `#/lire/${r.ref.id}` : `#/lectures/${r.ref.id}`} title={at > 1 ? "Reprendre la lecture là où tu t'es arrêté" : undefined}>
+                        <span className="echeance-date">{r.citation}</span>
+                        <span className="echeance-rel discret">
+                          {r.ref.statut === "En cours" ? (at > 1 ? `reprendre p. ${at}` : "en cours") : r.state === "EN RETARD" ? "en retard" : r.hours ? `≈ ${r.hours} h` : ""}
+                        </span>
+                        <span className="echeance-titre deux-lignes">{r.ref.titre}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+              {recall ? (
+                <a className="a-relire" href={`#/lire/${recall.refId}?note=${recall.a.id}`} title="Une de tes notes d'il y a quelque temps, pour qu'elle ne se perde pas">
+                  <span className="discret petit">À relire · {recall.ref ? citation(recall.ref) || recall.refId : recall.refId}</span>
+                  <span className="petit">{noteExcerpt(recall.a, 160)}</span>
+                </a>
+              ) : null}
+              {urgentRequests.length ? (
+                <a href="#/demandes" className="petit attention">
+                  {urgentRequests.length} demande{urgentRequests.length > 1 ? "s" : ""} de document à envoyer ou relancer →
+                </a>
+              ) : null}
+              <a href="#/lectures" className="petit">
+                Toutes les lectures →
+              </a>
+            </section>
+          ) : null}
+        </div>
+
+        <section className="carte zone-notes">
+          <div className="carte-tete">
+            <h2>Notes</h2>
+            {editingNotes === null && editingAll === null ? (
+              <span>
+                <button className="bouton petit" onClick={() => setEditingNotes(notesSection(note.content))}>
+                  <Icon name="crayon" size={16} /> Écrire
+                </button>{" "}
+                <button className="bouton petit discret" onClick={() => setEditingAll(note.content)} title="Modifier toute la note en Markdown">
+                  Toute la note
+                </button>{" "}
+                <button className="bouton petit discret" onClick={() => setHistory(true)} title="Les versions envoyées de cette note, à relire ou remettre">
+                  Versions
+                </button>
+              </span>
+            ) : null}
+          </div>
+          {editingNotes !== null ? (
+            <div className="edition">
+              <textarea autoFocus rows={8} value={editingNotes} onChange={(e) => setEditingNotes(e.target.value)} placeholder="Ce qui s'est passé, une idée, un résultat… (Markdown)" />
+              <div className="actions">
+                <button className="bouton" onClick={() => setEditingNotes(null)}>
+                  Annuler
+                </button>
+                <button
+                  className="bouton principal"
+                  onClick={() => {
+                    void save(setNotesSection(note.content, editingNotes));
+                    setEditingNotes(null);
+                  }}
+                >
+                  Enregistrer
+                </button>
+              </div>
+            </div>
+          ) : editingAll !== null ? (
+            <div className="edition">
+              <textarea autoFocus rows={16} className="mono" value={editingAll} onChange={(e) => setEditingAll(e.target.value)} />
+              <div className="actions">
+                <button className="bouton" onClick={() => setEditingAll(null)}>
+                  Annuler
+                </button>
+                <button
+                  className="bouton principal"
+                  onClick={() => {
+                    void save(editingAll);
+                    setEditingAll(null);
+                  }}
+                >
+                  Enregistrer
+                </button>
+              </div>
+            </div>
+          ) : notesSection(note.content) ? (
+            <Markdown text={notesSection(note.content)} />
+          ) : (
+            <p className="discret">Pas de note {isToday ? "pour l'instant" : "ce jour-là"}.</p>
+          )}
+        </section>
+      </div>
+
+      {open ? <ItemDialog item={open === "new" ? undefined : open} day={day} onClose={() => setOpen(null)} /> : null}
+      {history ? <FileHistory path={journalPath(day)} title={dayTitle(day)} onClose={() => setHistory(false)} /> : null}
+    </div>
+  );
+}

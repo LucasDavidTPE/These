@@ -1,0 +1,209 @@
+# Carnet — cahier des charges
+
+Version 0.1 — 28/11/2026. Décisions prises avec Lucas le 28/11/2026.
+
+## 1. Objectif
+
+L'appli Windows « Thèse » faisait beaucoup, mais seulement sur le PC où elle était installée. Le
+Carnet garde le **strict minimum pour travailler au jour le jour** et marche **partout** : les deux
+PC, le téléphone, la tablette, en ligne comme hors connexion. Il sert à répondre vite à trois
+questions : *qu'est-ce que je fais aujourd'hui ? où j'en suis ? où est ce truc ?*
+
+## 2. Décisions
+
+| Sujet | Décision |
+|---|---|
+| Forme | Application web installable (PWA) : une adresse, « Installer » dans Edge sur le PC, « Sur l'écran d'accueil » sur le téléphone. Pas d'installeur, mises à jour automatiques. |
+| Données légères | Dépôt GitHub **privé** (refusé s'il est public), fichiers texte, un par objet, historique de chaque modification. |
+| Formats | Ceux de l'ancienne appli (journal `journal/AAAA-MM-JJ.md`, planning `planning/PH-0001.json`, bibliothèque `bibliotheque/references/BIB-001.json`…) : ses données se reprennent telles quelles, l'ancienne appli peut encore les lire. |
+| Gros fichiers | PDF, Word, données brutes, images : dans un dossier synchronisé (kDrive avec l'offre étudiante Infomaniak, ou OneDrive), **jamais** dans le dépôt. Sur le PC, le Carnet y accède directement (accès au dossier donné une fois) — à partir de la phase C2. |
+| Agenda | Outlook reste l'agenda. Niveau 1 (fait) : « Ajouter à Outlook » ouvre Outlook sur le web sur l'évènement déjà rempli (compte école ou personnel ; fichier .ics en secours). Niveau 2 (C5) : afficher le calendrier Outlook publié. Niveau 3 (synchro dans les deux sens) : seulement si l'école autorise l'accès d'une appli au calendrier. |
+| Gardé | Journal, Planning (semaine, échéances), Bibliothèque, Manuscrits **avec la fusion Word**, Campagnes refaites autour des scripts Python (graphes SVG). |
+| Retiré du Carnet | Figures / atelier COMSOL, Traitement 2S2P1D, ChaussSpec, Numériseur, Présentations, Gantt : outils ponctuels, ils restent dans l'ancienne appli. |
+| Réseau | Seulement `api.github.com`, une fois le dépôt relié par l'utilisateur. Politique CSP du site : aucune autre destination possible. |
+
+## 3. Architecture
+
+```
+carnet/
+├─ src/core/          TypeScript pur, testé sous Node
+│  ├─ store/          fichiers, cache local, dépôt distant (GitHub), synchronisation
+│  ├─ journal.ts      notes du jour et tâches
+│  ├─ planning.ts     éléments du planning, échéances
+│  ├─ inbox.ts        captures rapides
+│  ├─ views.ts        ce que montrent les pages, calculé depuis les fichiers
+│  ├─ search.ts       recherche globale
+│  ├─ ics.ts          export vers Outlook
+│  ├─ importer.ts     reprise de l'espace de l'ancienne appli
+│  └─ markdown.ts     petit Markdown, sans HTML injecté
+├─ src/platform/      navigateur : IndexedDB, réglages de l'appareil, PWA, téléchargement
+├─ src/ui/            React : coquille, pages, composants
+└─ public/            icônes, manifeste, service worker (cache hors ligne de l'appli)
+```
+
+### 3.1 Stockage et synchronisation (`src/core/store`)
+
+- **Tout vit dans le cache local** (IndexedDB) : l'appli marche entièrement hors connexion ; le dépôt
+  n'est qu'un point de rencontre entre appareils.
+- Chaque fichier garde le SHA git de sa version distante à la dernière synchro (`base`) et un drapeau
+  « modifié ici » (`dirty`).
+- **Synchronisation = récupérer puis envoyer.** Récupérer coûte une requête quand rien n'a changé
+  (la tête de la branche) ; sinon seuls les fichiers modifiés sont téléchargés (comparaison des SHA).
+  Envoyer : toutes les modifications en attente en **un seul commit** (API Git Data), par paquets de
+  300 fichiers au plus. Si un autre appareil a envoyé entre-temps, on récupère et on recommence.
+- **Conflit** (même fichier modifié sur deux appareils) : la version de cet appareil est gardée,
+  l'autre est rangée dans `.conflits/<date>/<chemin>` et signalée dans « À régler ». Rien n'est perdu.
+  Une modification l'emporte sur une suppression.
+- Déclencheurs : 2,5 s après une modification, au retour sur l'appli, au retour du réseau, toutes
+  les 2 minutes.
+- Un dépôt vide est initialisé (`.carnet.json`). Relier l'appareil à un autre dépôt renvoie tout.
+- Réglages de l'appareil (dépôt, jeton, nom de l'appareil, thème) : `localStorage`, jamais envoyés.
+  Un jeton *fine-grained* par appareil, limité au dépôt du carnet, permission « Contents » seule.
+
+### 3.2 Formats
+
+| Chemin | Contenu |
+|---|---|
+| `journal/2026-11-28.md` | `# samedi 28 novembre 2026`, `## À faire` (tâches `- [ ]`), `## Notes` |
+| `planning/PH-0001.json` | élément : titre, catégorie, début, fin (vide = échéance), heures, avancement, notes, actif |
+| `planning/categories.json` | catégories (sinon les catégories par défaut) |
+| `planning/.supprimes/` | éléments supprimés (jamais effacés) |
+| `boite/2026-11-28-143005.md` | une capture |
+| `.conflits/<date>/<chemin>` | autre version d'un fichier modifié sur deux appareils |
+| `bibliotheque/references/BIB-001.json` | une référence (format de l'ancienne appli ; le Carnet ne modifie que statut, date de lecture, priorité, mois, commentaire, fiche) |
+| `bibliotheque/demandes/DEM-001.json` | une demande de document (format de l'ancienne appli) |
+| `bibliotheque/parametres.json` | plan de lecture (début, nombre de mois, barème) |
+| `bibliotheque/photos/BIB-001/2026-11-28-143005.jpg` | une page annotée (JPEG ≤ 1600 px) |
+| `bibliotheque/annotations/BIB-001.json` | les notes de lecture sur le PDF d'une référence (voir 4 bis) ; le PDF n'est jamais dans le dépôt |
+| `bibliotheque/couleurs-notes.json` | les noms donnés aux cinq couleurs des notes de lecture (Réglages) |
+| `bibliotheque/paragraphes/BIB-001-2026-11-28-143005.md` | un paragraphe d'état de l'art (en-tête `reference`, `theme`, `date`, puis le texte) |
+| `campagnes/<slug>/campagne.json` | une campagne (format de l'ancienne appli ; le Carnet ne modifie que le statut) |
+| `campagnes/<slug>/notes/2026-11-28_titre.md` | une note du carnet de bord (`# Titre` puis le texte) |
+| `campagnes/<slug>/scripts/<nom>.py` | un script Python de la campagne |
+| `campagnes/<slug>/figures/<nom>.svg` + `.json` | une figure et sa fiche (script, ligne, date, poste, données) |
+| `manuscrits/<projet>/manuscrit.json` | le plan d'un document (format de l'ancienne appli) |
+| `manuscrits/<projet>/etat.json` | résumé de la dernière analyse des fichiers Word (par partie) |
+| `manuscrits/<projet>/versions/<partie>/<date>_<note>.json` | fiche d'une version ; la copie `.docx` est dans le dossier « espace » du PC |
+| `agenda/outlook.ics` | copie de l'agenda Outlook publié (écrite par la tâche `agenda`, lue seulement) |
+| `.github/workflows/agenda.yml` | la tâche qui relève l'agenda (ajoutée à la main, voir Réglages) |
+| `manuscrits/<projet>/retours/<id>/retour.json` | un retour reçu et ses remarques (format de l'ancienne appli) ; le fichier reçu est dans le dossier « espace » |
+| `bilans/2026-S48.md` | un bilan de la semaine gardé (Markdown) |
+| `carnet.py` | l'outil Python, à la racine du dépôt |
+| `.carnet.json` | marque du dépôt (l'outil Python s'en sert pour trouver la racine) |
+
+## 4. Pages (phase C1)
+
+- **Aujourd'hui** : tâches du jour (cocher, modifier, supprimer, ajouter), éléments du planning du
+  jour, échéances des 30 prochains jours, notes (Markdown), captures à trier. La note du jour est
+  créée à la première modification et reprend les tâches non faites de la dernière note ; la note
+  précédente n'est pas modifiée. Navigation jour par jour.
+- **Semaine** : sept jours ; périodes et échéances en haut de chaque jour, rendez-vous ensuite ;
+  créer, modifier, supprimer ; « Ajouter à Outlook ».
+- **Échéances** : échéances et fins de périodes des douze prochains mois ; tout le planning en liste.
+- **Journal** : les jours notés, avec tâches ouvertes et début des notes.
+- **Capturer** (bouton +, touche `n`) et **Boîte** : noter en quelques secondes (taper ou dicter),
+  trier ensuite en tâche du jour ou en note du jour.
+- **Recherche** (touche `/`) : journal, planning, captures ; sans accents ni majuscules.
+- **Réglages** : relier le dépôt (guide pas à pas), nom de l'appareil, thème, installer l'appli,
+  reprendre les données de l'ancienne appli, délier l'appareil.
+- **À régler** : conflits (comparer, supprimer la copie), fichiers illisibles.
+- **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
+
+## 4 bis. Bibliothèque (phase C2)
+
+- **Lectures** : étagères « À lire » (classée par le score de l'ancien classeur : priorité, mois du
+  plan, retard, TFE, vérification, PDF libre), « En cours », « Lues » (les plus récentes d'abord),
+  « Toutes » ; filtre par auteur, titre, clé. État (en retard, ce mois-ci…) et temps estimé.
+- **Fiche** : statut (« Lu » note la date du jour), priorité, mois du plan ; doi.org, lien, Scholar ;
+  « Ouvrir le PDF » sur le PC (le fichier est cherché dans `bibliotheque/pdf/`, `pdf/` puis à la
+  racine du dossier choisi dans Réglages → Fichiers sur ce PC) ; paragraphes pour l'état de l'art ;
+  photos des pages annotées ; commentaire et fiche de lecture enregistrés en quittant le champ.
+- **État de l'art** : les paragraphes par thème ; « Copier le brouillon » donne le Markdown du thème,
+  `[@BIB-020]` remplacé par « Olard & Di Benedetto (2003) », références listées à la fin.
+- **Photos** : réduites sur l'appareil (1600 px, JPEG 0,8) ; un appareil ne télécharge une photo que
+  lorsqu'il l'affiche, puis la garde (synchronisation légère).
+
+- **Lire et annoter** (`#/lire/BIB-001`, ajouté en 0.40) : le PDF lu par pdf.js (chargé à la
+  demande), choisi sur l'appareil ou pris dans le dossier « espace », puis gardé sur l'appareil
+  (stockage du navigateur, jamais synchronisé). Notes : surlignage (passage sélectionné), zone
+  (cadre), note épinglée ; cinq couleurs à sens fixe (jaune « À retenir », vert « Méthode », bleu
+  « Résultat », rose « Limite, critique », violet « À citer ») ; remarque et étiquettes.
+  Fichier `bibliotheque/annotations/BIB-001.json` :
+  `{ reference, pdf: { empreinte, pages }, annotations: [{ id, type, page, couleur, texte, note,
+  etiquettes, zones: [[x, y, l, h]…], cree, modifie }], supprimees: [id…] }` — positions en
+  fractions de la page (0 à 1, origine en haut à gauche), `empreinte` de pdf.js pour prévenir si un
+  autre PDF est ouvert, `supprimees` pour qu'une fusion ne ramène pas une note supprimée. Modifié
+  sur deux appareils : fusionné à la synchronisation (union par id, la plus récente gagne).
+  Les notes déjà dans un PDF (Acrobat, Zotero…) peuvent être reprises, une fois. Sommaire tiré des
+  signets du PDF ; page atteinte, zoom et mode nuit retenus sur l'appareil seulement (localStorage).
+  Recherche dans le texte de tous les PDF gardés sur l'appareil (texte extrait gardé à côté).
+  Noms des couleurs : `bibliotheque/couleurs-notes.json` (`{ "jaune": "Définition" }`, seuls les noms
+  changés) ; la rubrique de la fiche reste liée à la couleur.
+- **Notes de lecture** (`#/notes`) : toutes les notes ; filtres couleur, étiquette, axe, référence,
+  texte ; regroupées ou en tableau références × étiquettes (nombres ou extraits, export CSV pour
+  Excel) ; « Trier » : les notes sans étiquette une à une (touches 1–9 pour les étiquettes
+  proposées, Entrée pour la suivante) ; « Carte » des étiquettes (reliées par les notes communes) ;
+  vues enregistrées (`bibliotheque/vues-notes.json` : `{ vues: [{ nom, requete }] }`, la requête de
+  `#/notes`) ;
+  étiquettes en lot ; vers la fiche de lecture (couleur → rubrique), un paragraphe d'état
+  de l'art, Markdown, Word.
+
+- **Plan de rédaction** (`#/plan`) : le plan d'un chapitre (parties sur 3 niveaux, numérotées),
+  les notes rangées sous chaque partie dans l'ordre du texte (clic depuis le panneau, glisser sur
+  PC, feuille au téléphone), une note pouvant aller dans plusieurs parties. Créé en collant un plan
+  (« 1.2 », « ## » ou retraits) ou à partir des étiquettes. Fichier `bibliotheque/plan-de-redaction.json`
+  (`{ titre, sections: [{ id, titre, niveau, texte, notes: ["BIB-003/<id de la note>"] }] }`) ;
+  une note effacée est sautée. Export Word (titres numérotés, passages en italique avec leur
+  citation, remarques, références) et Markdown.
+
+## 4 ter. Campagnes et scripts Python (phase C4)
+
+Les scripts tournent sur le PC, dans le dépôt de données cloné (VS Code ou autre) ; le Carnet ne
+lance rien lui-même. Le lien entre les deux est l'outil `carnet.py` :
+
+- `carnet.donnees("essais:tsrst/E3/E3.csv")` : chemin du fichier sur ce PC, d'après les racines
+  déclarées une fois par PC (`python carnet.py racine essais "E:\"`, fichier
+  `~/.carnet/racines.json`, jamais dans le dépôt). Message clair si la racine est inconnue ou si la
+  clé n'est pas branchée.
+- `carnet.figure(fig, "nom", titre=…)` : SVG dans `campagnes/<slug>/figures/` (la campagne est celle
+  du script), métadonnées dans le SVG et fiche `.json` à côté ; avertit si le SVG dépasse 2 Mo.
+- `carnet.envoyer()` : `git add` des figures et du script, commit, `pull --rebase`, `push`.
+
+Dans le Carnet : galerie par campagne (figures blanches dans les deux thèmes, comme sur papier),
+fiche de la figure, lien `vscode://file/<dossier du dépôt>/<script>:<ligne>`, commande pour
+relancer. « Nouveau script » écrit un modèle ; « Installer carnet.py » met l'outil à jour.
+
+## 4 quater. Manuscrits (phase C3)
+
+Les fichiers Word restent dans leurs dossiers synchronisés ; le Carnet ne les modifie jamais. Une
+partie est désignée par sa source `racine:chemin` (format de l'ancienne appli) ; sur chaque PC, une
+racine est un dossier choisi une fois (Réglages → Dossiers sur ce PC), lu et écrit par l'API d'accès
+aux fichiers d'Edge et Chrome. Sur le téléphone : plan, statuts, objectifs, dernier état analysé,
+versions ; analyse, versions et fusion se font sur le PC.
+
+Le code de lecture et de fusion est celui de l'ancienne appli (`src/core/word/`, identifiants en
+français conservés), testé avec le même manuscrit d'exemple ; il n'est chargé qu'à l'ouverture d'un
+manuscrit.
+
+## 4 quinquies. Agenda Outlook (phase C5)
+
+Un navigateur ne peut pas lire directement le lien de publication d'Outlook ; une tâche GitHub du
+dépôt de données le recopie dans `agenda/outlook.ics` (sans les lignes `DTSTAMP`, pour ne créer un
+commit que si l'agenda a changé). Le jeton du Carnet n'a pas le droit d'écrire un workflow : le
+fichier s'ajoute à la main, une fois. Les évènements sont affichés en lecture seule ; un horaire avec
+fuseau (TZID) est lu comme heure locale, ce qui suppose l'agenda et l'appareil dans le même fuseau.
+
+## 5. Reprise de l'ancienne appli
+
+« Réglages → Reprendre les données » : choisir le dossier `Espace` (dans OneDrive). Sont copiés les
+fichiers `.md`, `.json`, `.txt`, `.toml` de moins de 1 Mo des dossiers `journal`, `planning`,
+`bibliotheque`, `manuscrits`, `campagnes`, `etudes`, `cartes` et `espace.json`, sauf les dossiers
+cachés et `pdf`, `apercus`, `images`, `sorties`, `donnees`, `figures`. L'ancien dossier n'est pas
+modifié. Relançable : les fichiers identiques sont ignorés, les fichiers différents ne sont
+remplacés que sur demande.
+
+## 6. Publication
+
+Site statique construit par GitHub Actions (`.github/workflows/carnet.yml`) et publié sur la branche
+`gh-pages` du dépôt public `LucasDavidTPE/These-versions` (le code reste dans le dépôt privé ; le
+site ne contient aucune donnée). Adresse : `https://lucasdavidtpe.github.io/These-versions/`.

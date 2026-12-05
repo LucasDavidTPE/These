@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+import { vscodeLink, type CampaignFigure } from "../../core/campaigns";
+import { downloadText } from "../../platform/download";
+import { useApp } from "../context";
+import { Icon } from "./Icon";
+import { Dialog } from "./Dialog";
+
+/** SVG of a figure as an image (scripts inside an SVG never run in an <img>). */
+export function svgSrc(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** A figure, what produced it, and how to get back to its script. */
+/** One figure, with the arrows (← →) or buttons to go through the others of the list. */
+export function FigureView({ figures, start, onClose }: { figures: CampaignFigure[]; start: number; onClose: () => void }) {
+  const { settings, ws } = useApp();
+  const [copied, setCopied] = useState(false);
+  const [index, setIndex] = useState(start);
+  const figure = figures[index] ?? figures[0]!;
+  const svg = ws.read(figure.path) ?? "";
+  const go = (d: number) => {
+    setCopied(false);
+    setIndex((x) => (x + d + figures.length) % figures.length);
+  };
+  useEffect(() => {
+    if (figures.length < 2) return;
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === "INPUT") return;
+      if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [figures.length]);
+  const i = figure.info;
+  const link = i?.script ? vscodeLink(settings.repoFolder, i.script, i.ligne) : null;
+  const copy = async () => {
+    if (!i?.commande) return;
+    try {
+      await navigator.clipboard.writeText(i.commande);
+      setCopied(true);
+    } catch {
+      // Clipboard refused: the command is shown anyway.
+    }
+  };
+  return (
+    <Dialog
+      title={i?.titre || figure.name}
+      onClose={onClose}
+      footer={
+        <>
+          {figures.length > 1 ? (
+            <span className="figure-nav">
+              <button className="icone" onClick={() => go(-1)} aria-label="Figure précédente">
+                <Icon name="gauche" />
+              </button>
+              <span className="petit discret">
+                {index + 1} / {figures.length}
+              </span>
+              <button className="icone" onClick={() => go(1)} aria-label="Figure suivante">
+                <Icon name="droite" />
+              </button>
+            </span>
+          ) : null}
+          <button className="bouton" onClick={() => downloadText(`${figure.name}.svg`, "image/svg+xml", svg)} title="Pour l'insérer dans Word (Insertion → Images) ou une présentation">
+            Télécharger (SVG)
+          </button>
+          {link ? (
+            <a className="bouton principal" href={link}>
+              Ouvrir le script dans VS Code
+            </a>
+          ) : null}
+          {i?.commande ? (
+            <button className="bouton" onClick={() => void copy()}>
+              {copied ? "Commande copiée ✓" : "Copier la commande"}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      <img className="figure-grande" src={svgSrc(svg)} alt={i?.titre || figure.name} />
+      {i ? (
+        <dl className="meta">
+          <dt>Script</dt>
+          <dd>
+            <code>
+              {i.script}
+              {i.ligne ? `:${i.ligne}` : ""}
+            </code>
+          </dd>
+          <dt>Produite</dt>
+          <dd>
+            {i.date.replace("T", " à ")} {i.poste ? `sur ${i.poste}` : ""}
+          </dd>
+          {i.donnees.length ? (
+            <>
+              <dt>Données</dt>
+              <dd>
+                {i.donnees.map((d) => (
+                  <code key={d} className="bloc">
+                    {d}
+                  </code>
+                ))}
+              </dd>
+            </>
+          ) : null}
+          {i.commande ? (
+            <>
+              <dt>Relancer</dt>
+              <dd>
+                <code>{i.commande}</code>
+              </dd>
+            </>
+          ) : null}
+        </dl>
+      ) : (
+        <p className="discret">Pas de fiche à côté de cette figure (elle n'a pas été produite par carnet.figure).</p>
+      )}
+      {!link && i?.script ? (
+        <p className="discret petit">Pour ouvrir le script d'un clic, indique le dossier du dépôt sur ce PC dans Réglages → Scripts Python.</p>
+      ) : null}
+    </Dialog>
+  );
+}

@@ -1,0 +1,525 @@
+/**
+ * Browser smoke test of the built site, in demonstration mode (`npm run build && npm run test:e2e`).
+ * Every page opens without a console error on a phone and on a PC, and the everyday actions work:
+ * tick a task, capture, plan an appointment, mark a reading as read, highlight a PDF passage and
+ * find it among the reading notes, keep the weekly review.
+ * Every page passes the WCAG 2 A/AA checks of axe-core (contrast in both themes, names, roles).
+ */
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { chromium, devices } from "playwright";
+import { FakeGitHub } from "./fake-github.mjs";
+
+const PORT = 4179;
+const BASE = `http://localhost:${PORT}/?demo`;
+const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/notes?vue=trier", "#/notes?vue=carte", "#/plan", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--bypass-lock"], { stdio: "ignore", detached: true });
+const failures = [];
+const fail = (m) => failures.push(m);
+
+/** A PDF with a highlight and a sticky note, as Acrobat leaves them. */
+function annotatedPdf() {
+  const stream = "BT /F1 12 Tf 60 700 Td (The modulus drops) Tj 0 -20 Td (at high temperature) Tj ET";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R 7 0 R] >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Type /Annot /Subtype /Highlight /Rect [58 696 170 714] /QuadPoints [58 714 170 714 58 698 170 698] /C [1 1 0] /Contents (Key result) /F 4 >>",
+    "<< /Type /Annot /Subtype /Text /Rect [500 600 520 620] /Contents (Check the units) /F 4 >>",
+  ];
+  let s = "%PDF-1.4\n";
+  const pos = [];
+  objects.forEach((o, i) => {
+    pos.push(s.length);
+    s += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const x = s.length;
+  s += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${pos.map((q) => `${String(q).padStart(10, "0")} 00000 n \n`).join("")}`;
+  return new TextEncoder().encode(s + `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+}
+
+async function waitForServer() {
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(`http://localhost:${PORT}/`)).ok) return;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error("le serveur de prévisualisation ne répond pas");
+}
+
+try {
+  await waitForServer();
+  const browser = await chromium.launch();
+  for (const [name, opts] of [
+    ["téléphone (sombre)", { ...devices["iPhone 13"], colorScheme: "dark" }],
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, locale: "fr-FR", timezoneId: "Europe/Paris" });
+    // The phone was used before: « Quoi de neuf » shows on Today (and is audited with the rest).
+    if (name.startsWith("téléphone")) await ctx.addInitScript(() => localStorage.getItem("carnet.reglages") || localStorage.setItem("carnet.reglages", JSON.stringify({ device: "TEL" })));
+    const page = await ctx.newPage();
+    let where = "";
+    page.on("pageerror", (e) => fail(`${name} ${where} : ${e.message}`));
+    page.on("console", (m) => m.type() === "error" && fail(`${name} ${where} : ${m.text()}`));
+    for (const hash of PAGES) {
+      where = hash;
+      await page.goto(BASE + hash);
+      await page.reload();
+      // Lazy pages (manuscripts) take a moment to load.
+      const shown = await page.waitForSelector("main .page", { timeout: 8000 }).catch(() => null);
+      if (!shown) fail(`${name} ${hash} : page vide`);
+      if (hash === "#/" && name.startsWith("téléphone") && !(await page.isVisible(".nouveautes"))) fail(`${name} : « Quoi de neuf » absent`);
+      await page.waitForTimeout(150);
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`));
+      for (const v of violations) fail(`${name} ${hash} : accessibilité ${v}`);
+    }
+
+    // On the phone: the highlighter, a finger run over a line of the demo PDF.
+    if (name.startsWith("téléphone")) {
+      where = "surligneur";
+      await page.goto(BASE + "#/lire/BIB-001");
+      await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 15000 });
+      await page.click('.lecteur-barre button:has-text("Surligneur")').catch(() => fail("téléphone : outil Surligneur absent"));
+      const line = page.locator('.pdf-page[data-page="1"] .textLayer span', { hasText: "Engineers need a description" }).first();
+      await line.scrollIntoViewIfNeeded();
+      const bb = await line.boundingBox();
+      await page.mouse.move(bb.x + 4, bb.y + bb.height / 2);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) await page.mouse.move(bb.x + 4 + (i * bb.width * 0.4) / 6, bb.y + bb.height / 2);
+      await page.mouse.up();
+      await page.waitForSelector(".selection-barre", { timeout: 3000 }).catch(() => fail("téléphone : surligneur sans barre de couleurs"));
+      const picked = await page.evaluate(() => getSelection().toString());
+      if (picked !== "frequency. Engineers need a description that is") fail(`téléphone : surligneur, sélection ${JSON.stringify(picked)}`);
+      await page.click('.selection-barre [aria-label^="Surligner : Résultat"]');
+      await page.waitForTimeout(300);
+      if (!(await page.isVisible('.lecteur-barre button:has-text("Notes 8")'))) fail("téléphone : surligneur, note non créée");
+      // The writing plan on a phone: the notes in a sheet opened from the section.
+      await page.goto(BASE + "#/plan");
+      await page.click(".plan-section.courante .plan-ajouter-notes");
+      await page.waitForSelector('[role="dialog"] .plan-note');
+      const before = await page.locator('[role="dialog"] .plan-note').count();
+      await page.locator('[role="dialog"] .plan-note button').first().click();
+      await page.waitForTimeout(200);
+      if ((await page.locator('[role="dialog"] .plan-note').count()) !== before - 1) fail("téléphone : plan, note rangée depuis la feuille");
+      await page.keyboard.press("Escape");
+    }
+
+    // Everyday actions (once, on the PC).
+    if (name === "PC") {
+      where = "actions";
+      await page.goto(BASE + "#/");
+      await page.reload();
+      await page.waitForTimeout(300);
+      await page.locator(".tache input[type=checkbox]").first().check();
+      await page.fill('input[aria-label="Nouvelle tâche"]', "Tâche ajoutée par le test");
+      await page.click(".ajout >> text=Ajouter");
+      if (!(await page.isVisible("text=Tâche ajoutée par le test"))) fail("ajout de tâche");
+
+      await page.click(".capturer");
+      await page.fill('textarea[aria-label="Texte de la capture"]', "Capture du test");
+      await page.click(".feuille >> text=Enregistrer");
+      await page.goto(BASE + "#/boite");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible("text=Capture du test"))) fail("capture");
+
+      // Shared from another app (Android « Partager »): the capture opens pre-filled.
+      await page.goto(BASE + "&titre=Partage%20du%20test&lien=https%3A%2F%2Fdoi.org%2F10.1%2Fx#/");
+      await page.waitForSelector('textarea[aria-label="Texte de la capture"]');
+      if ((await page.inputValue('textarea[aria-label="Texte de la capture"]')) !== "Partage du test\nhttps://doi.org/10.1/x") fail("partage : capture pré-remplie");
+      await page.click(".feuille >> text=Enregistrer");
+      // … and becomes a reference from the inbox.
+      await page.goto(BASE + "#/boite");
+      await page.click("li:has-text('Partage du test') >> text=→ Référence");
+      if ((await page.inputValue(".feuille input >> nth=0")) !== "Partage du test") fail("capture → référence : titre");
+      await page.click(".feuille >> text=Créer");
+      await page.waitForTimeout(300);
+      if (await page.isVisible("text=Partage du test")) fail("capture → référence : capture non retirée");
+
+      await page.goto(BASE + "#/semaine");
+      await page.waitForTimeout(200);
+      await page.click("text=+ Ajouter");
+      await page.fill(".feuille input >> nth=0", "Rendez-vous du test");
+      await page.click(".feuille >> text=Rendez-vous");
+      await page.click(".feuille >> text=Enregistrer");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible("text=Rendez-vous du test"))) fail("rendez-vous");
+      // Dragged to the next day (PC).
+      {
+        const card = page.locator(".rdv", { hasText: "Rendez-vous du test" });
+        const from = await card.evaluate((el) => [...el.closest(".semaine").children].indexOf(el.closest(".jour")));
+        const next = page.locator(".semaine > .jour").nth(from === 6 ? 5 : from + 1);
+        await card.dragTo(next);
+        await page.waitForTimeout(300);
+        const after = await page.locator(".rdv", { hasText: "Rendez-vous du test" }).evaluate((el) => [...el.closest(".semaine").children].indexOf(el.closest(".jour")));
+        if (after !== (from === 6 ? 5 : from + 1)) fail(`semaine : glisser un rendez-vous (${from} → ${after})`);
+      }
+
+      // Minutes of the appointment just created: its actions go to today's tasks.
+      await page.click("text=Rendez-vous du test");
+      await page.fill(".feuille textarea", "Point rapide.\n→ Action issue de la réunion du test");
+      await page.click(".feuille >> text=/Ajouter 1 action/");
+      await page.waitForTimeout(200);
+      await page.keyboard.press("Escape");
+      await page.goto(BASE + "#/");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible("text=/Action issue de la réunion du test — réunion du/"))) fail("compte rendu : action dans les tâches");
+      if (!(await page.isVisible(".a-relire >> text=/Few studies compare both scales|Specimens were cored/"))) fail("aujourd'hui : une note à relire");
+
+      // Before Dubois is marked as read below: proposed for the first section of the plan.
+      await page.goto(BASE + "#/plan");
+      await page.waitForSelector(".plan-section");
+      if (!(await page.isVisible(".plan-section.courante .plan-a-lire >> text=Dubois"))) fail("plan : à lire pour la partie");
+
+      await page.goto(BASE + "#/lectures/BIB-003");
+      await page.waitForTimeout(200);
+      await page.click("text=Imprimer la fiche");
+      await page.waitForSelector(".impression .imp-page svg path", { timeout: 5000 }).catch(() => null);
+      if ((await page.locator(".impression .imp-page svg path").count()) !== 1) fail("fiche à imprimer");
+      await page.click(".imp-outils >> text=Fermer");
+      if (await page.isVisible(".impression")) fail("aperçu de la fiche fermé");
+      await page.click(".segments >> text=Lu");
+      await page.keyboard.press("Control+k");
+      await page.keyboard.type("frise");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+      if (!(await page.evaluate(() => location.hash)).startsWith("#/frise")) fail("palette Ctrl+K");
+      // Reading the demonstration PDF: a passage selected, highlighted « Limite », found in the notes.
+      await page.goto(BASE + "#/lire/BIB-001");
+      await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 15000 });
+      const picked = await page.evaluate(() => {
+        const span = [...document.querySelectorAll('.pdf-page[data-page="1"] .textLayer span')].find((x) => x.textContent.includes("Engineers need a description"));
+        if (!span) return false;
+        const text = span.firstChild;
+        const at = text.textContent.indexOf("Engineers need a description");
+        const r = document.createRange();
+        r.setStart(text, at);
+        r.setEnd(text, at + "Engineers need a description".length);
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        return true;
+      });
+      if (!picked) fail("lecteur : texte du PDF introuvable");
+      await page.waitForSelector(".selection-barre", { timeout: 3000 }).catch(() => fail("lecteur : barre de surlignage absente"));
+      await page.click('.selection-barre [aria-label="Surligner : Limite, critique"]').catch(() => null);
+      await page.waitForSelector(".annotation.choisi textarea", { timeout: 3000 }).catch(() => fail("lecteur : note créée et ouverte"));
+      await page.fill(".annotation.choisi textarea", "Pas assez précis pour le dimensionnement.");
+      await page.fill(".annotation.choisi input", "dimensionnement");
+      await page.keyboard.press("Enter");
+      if ((await page.locator(".surligne").count()) < 6) fail("lecteur : surlignage affiché");
+      await page.goto(BASE + "#/notes");
+      await page.waitForSelector(".notes-groupe");
+      await page.click('.puce-filtre:has-text("#dimensionnement")').catch(() => fail("notes : étiquette nouvelle"));
+      await page.waitForTimeout(150);
+      if ((await page.locator(".notes-page .annotation").count()) !== 1 || !(await page.isVisible("text=Engineers need a description"))) fail("notes : filtre par étiquette");
+      if (!(await page.isVisible("text=Pas assez précis pour le dimensionnement."))) fail("notes : commentaire enregistré");
+      await page.click('button:has-text("Remplir la fiche de lecture")');
+      await page.goto(BASE + "#/notes?vue=tableau");
+      await page.waitForSelector(".matrice");
+      const cell = page.locator("tr:has-text('Martin et al.') .case-matrice").first();
+      const n = Number(await cell.textContent());
+      await cell.click();
+      await page.waitForTimeout(150);
+      if ((await page.locator(".notes-page .annotation").count()) !== n) fail("tableau : une case ouvre ses notes");
+      // The outline of the PDF, and back on the reference: « Reprendre » where reading stopped.
+      await page.goto(BASE + "#/lire/BIB-001");
+      await page.waitForSelector('.lecteur-barre button:has-text("Plan")', { timeout: 15000 }).catch(() => fail("lecteur : sommaire du PDF"));
+      await page.click('.lecteur-barre button:has-text("Plan")');
+      await page.click('.sommaire-pdf >> text=5. Discussion');
+      await page.waitForTimeout(600);
+      if ((await page.inputValue(".lecteur-pages-num input")) !== "2") fail("lecteur : le sommaire mène à la page");
+      await page.click('.vignette[aria-label^="Page 1"]');
+      await page.waitForTimeout(600);
+      if ((await page.inputValue(".lecteur-pages-num input")) !== "1") fail("lecteur : une miniature mène à sa page");
+      await page.click('.vignette[aria-label^="Page 2"]');
+      await page.waitForTimeout(600);
+      await page.keyboard.press("?");
+      if (!(await page.isVisible('[role="dialog"] >> text=Raccourcis du lecteur'))) fail("lecteur : aide des raccourcis");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Control+f");
+      await page.waitForSelector(".lecteur-recherche input", { timeout: 2000 }).catch(() => fail("lecteur : Ctrl+F cherche dans le PDF"));
+      await page.goto(BASE + "#/lectures/BIB-001");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible(".notes-ref >> text=Reprendre p. 2 / 2"))) fail("référence : reprendre la lecture");
+      if (!(await page.isVisible(".proches >> text=Martin et al. (2019)"))) fail("référence : proches par les notes");
+      // Words searched in the full text of the PDFs of the device, then opened in the reader.
+      await page.goto(BASE + "#/recherche?q=phase%20angle");
+      await page.click("text=/dans le texte des \\d+ PDF de cet appareil/").catch(() => fail("recherche : texte des PDF non proposé"));
+      await page.waitForSelector(".pdf-resultat", { timeout: 15000 }).catch(() => fail("recherche : texte des PDF"));
+      await page.click(".pdf-extrait >> nth=0");
+      await page.waitForSelector(".lecteur-recherche input", { timeout: 15000 }).catch(() => null);
+      const found4 = await page.waitForSelector("text=4 passages", { timeout: 15000 }).catch(() => null);
+      if ((await page.inputValue(".lecteur-recherche input").catch(() => "")) !== "phase angle" || !found4) fail("recherche : le PDF s'ouvre avec la recherche");
+      // The colours renamed in the settings: the new name everywhere.
+      await page.goto(BASE + "#/reglages");
+      await page.fill('[aria-label^="Nom de la couleur jaune"]', "Définition");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(200);
+      await page.goto(BASE + "#/notes");
+      await page.waitForSelector(".notes-filtres");
+      if (!(await page.isVisible('.notes-filtres .puce-filtre:has-text("Définition")'))) fail("couleurs renommées dans les notes");
+      await page.goto(BASE + "#/reglages");
+      await page.fill('[aria-label^="Nom de la couleur jaune"]', "");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(200);
+      await page.goto(BASE + "#/notes?vue=tableau&cases=extraits");
+      await page.waitForSelector(".extraits-case");
+      if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");
+      const [csv] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".notes-exports >> text=Excel")]);
+      if (!csv.suggestedFilename().endsWith(".csv")) fail("grille : export Excel");
+      // The reading list in another order: the most annotated first.
+      await page.goto(BASE + "#/lectures?etagere=toutes");
+      await page.selectOption('[aria-label="Ordre de la liste"]', "notes");
+      if (!(await page.locator(".liste .liste-titre").first().textContent())?.includes("Bernard")) fail("lectures : les plus annotées d'abord");
+      await page.selectOption('[aria-label="Ordre de la liste"]', "priorite");
+      // The reference says where its notes are in the plan.
+      await page.goto(BASE + "#/lectures/BIB-001");
+      await page.waitForSelector(".dans-le-plan");
+      if (!(await page.isVisible(".dans-le-plan >> text=1.1 Le modèle 2S2P1D"))) fail("référence : place dans le plan");
+      // From the reader, a note put in the plan (the notes already there say where).
+      await page.goto(BASE + "#/lire/BIB-001");
+      await page.waitForSelector(".annotation");
+      if (!(await page.isVisible('.annotation .dans-plan:has-text("plan 1.1")'))) fail("lecteur : notes déjà dans le plan");
+      await page.goto(BASE + "#/lire/BIB-001?note=demo0003");
+      await page.reload();
+      await page.waitForSelector(".choix-plan");
+      await page.selectOption(".annotation.choisi .choix-plan", "s4");
+      await page.waitForTimeout(200);
+      if (!(await page.locator(".annotation.choisi .choix-plan option").first().textContent())?.includes("Plan : 2")) fail("lecteur : note rangée dans le plan");
+      // The writing plan: a note put in a section, a section moved, the skeleton in Word.
+      await page.goto(BASE + "#/plan");
+      await page.waitForSelector(".plan-section");
+      const inFirst = await page.locator(".plan-section").first().locator(".plan-note").count();
+      await page.locator(".plan-reserve.cote .plan-note button").first().click();
+      await page.waitForTimeout(200);
+      if ((await page.locator(".plan-section").first().locator(".plan-note").count()) !== inFirst + 1) fail("plan : note rangée");
+      // Dragged from the panel onto a section (PC).
+      const lastBefore = await page.locator('[aria-label="2 Du laboratoire à la structure"] .plan-note').count();
+      await page.locator(".plan-reserve.cote .plan-note").first().dragTo(page.locator('[aria-label="2 Du laboratoire à la structure"]'));
+      await page.waitForTimeout(200);
+      if ((await page.locator('[aria-label="2 Du laboratoire à la structure"] .plan-note').count()) !== lastBefore + 1) fail("plan : note glissée dans une partie");
+      await page.click('[aria-label="1.2 Les limites des essais"] >> [aria-label="Monter la partie"]');
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible('[aria-label="1.1 Les limites des essais"]'))) fail("plan : partie déplacée");
+      const [planDocx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".plan-page .page-tete >> text=Word")]);
+      if (!planDocx.suggestedFilename().endsWith(".docx")) fail("plan : Word");
+      // A view kept under a name, found again in one click.
+      await page.goto(BASE + "#/notes");
+      await page.waitForSelector(".notes-filtres");
+      await page.click('.notes-filtres .puce-filtre:has-text("#calage")');
+      await page.click("text=+ Garder cette vue");
+      await page.fill('[aria-label="Nom de la vue"]', "Calage");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(200);
+      await page.goto(BASE + "#/notes");
+      await page.waitForSelector(".vue-notes");
+      await page.click('.vue-notes a:has-text("Calage")');
+      await page.waitForTimeout(300);
+      if (!(await page.isVisible('.puce-filtre.actif:has-text("#calage")')) || !(await page.isVisible('.vue-notes.actif:has-text("Calage")'))) fail("notes : vue gardée");
+      // The map of the tags: a tag clicked shows its notes.
+      await page.goto(BASE + "#/notes?vue=carte");
+      await page.waitForSelector(".noeud-etiquette");
+      await page.click('.noeud-etiquette[aria-label^="#calage"]');
+      await page.waitForSelector(".notes-groupe");
+      if (!(await page.isVisible('.puce-filtre.actif:has-text("#calage")'))) fail("carte : étiquette choisie");
+      // Sorting the notes one by one: key 1 puts the first tag offered, Enter goes to the next.
+      await page.goto(BASE + "#/notes?vue=trier");
+      await page.waitForSelector(".triage");
+      if (!(await page.isVisible('.triage >> text=1 / 2'))) fail("trier : les notes sans étiquette");
+      const first = (await page.locator(".triage-choix .puce-filtre").first().textContent())?.replace(/^\d\s*#/, "").trim();
+      await page.keyboard.press("1");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible('.triage >> text=1 étiquetée'))) fail("trier : touche 1");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.waitForSelector(".triage-fin");
+      await page.click(".triage-fin >> text=Voir le tableau");
+      await page.waitForSelector(".matrice");
+      if (!first || !(await page.isVisible(`.matrice th >> text=${first}`))) fail("trier : étiquette dans le tableau");
+      await page.goto(BASE + "#/lectures/BIB-001");
+      await page.waitForTimeout(200);
+      await page.click("summary:has-text('Fiche de lecture')");
+      if (!(await page.locator(".formulaire textarea").evaluateAll((ts) => ts.some((t) => t.value.includes("« Engineers need a description » (p. 1) — Pas assez précis"))))) fail("notes : fiche remplie par couleur");
+      // A PDF chosen on the device, with notes made in another program: taken over in one click.
+      await page.goto(BASE + "#/lire/BIB-004");
+      await page.waitForSelector(".lecteur-ouvrir");
+      await page.setInputFiles('.lecteur-ouvrir input[type="file"]', { name: "Garcia2018.pdf", mimeType: "application/pdf", buffer: Buffer.from(annotatedPdf()) });
+      await page.waitForSelector(".lecteur-import", { timeout: 10000 }).catch(() => fail("lecteur : notes d'un autre logiciel non proposées"));
+      await page.click('.lecteur-import >> text=Les reprendre').catch(() => null);
+      await page.waitForTimeout(300);
+      if ((await page.locator(".lecteur-panneau .annotation").count()) !== 2) fail("lecteur : notes reprises du PDF");
+      if (!(await page.isVisible(".lecteur-panneau >> text=The modulus drops"))) fail("lecteur : texte surligné repris");
+      if (await page.isVisible(".lecteur-import")) fail("lecteur : proposition encore affichée après reprise");
+      await page.goto(BASE + "#/etat-de-l-art");
+      await page.waitForTimeout(200);
+      const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click("text=Tout en Word")]);
+      if (!docx.suggestedFilename().endsWith(".docx")) fail("état de l'art en Word");
+      await page.goto(BASE + "#/bilan");
+      // The page can take a moment on a slow machine (CI).
+      if (!(await page.waitForSelector("text=Dubois et al. (2021)", { timeout: 5000 }).catch(() => null))) fail("lecture dans le bilan");
+      await page.click("text=Garder dans le carnet");
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible("text=Gardé ✓"))) fail("bilan gardé");
+    }
+    await ctx.close();
+  }
+
+  // Offline: once installed, pages never opened (their code loaded on demand) still work.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`hors connexion : ${e}`));
+    await page.goto(BASE + "#/");
+    await page.waitForSelector("main .page");
+    const cached = await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      for (let i = 0; i < 50; i++) {
+        const keys = await caches.keys();
+        const n = keys.length ? (await (await caches.open(keys[0])).keys()).length : 0;
+        if (n >= 10) return n;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      return 0;
+    });
+    if (!cached) fail("le service worker n'a rien mis en cache");
+    await ctx.setOffline(true);
+    await page.reload();
+    if (!(await page.waitForSelector("main .page", { timeout: 8000 }).catch(() => null))) fail("rechargement hors connexion");
+    await page.goto(BASE + "#/manuscrits/these");
+    if (!(await page.waitForSelector("main .page h1", { timeout: 8000 }).catch(() => null))) fail("page chargée à la demande, hors connexion");
+    await ctx.close();
+  }
+
+  // Three years of data (?demo=grand): every main page within a (generous) time budget.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`trois ans de données : ${e}`));
+    await page.goto(`http://localhost:${PORT}/?demo=grand#/`);
+    await page.waitForSelector("main .page", { timeout: 60000 });
+    for (const hash of ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/etat-de-l-art", "#/campagnes", "#/journal", "#/recherche?q=rupture", "#/bilan"]) {
+      const ms = await page.evaluate(async (h) => {
+        const start = performance.now();
+        location.hash = h.slice(1);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        for (let i = 0; i < 100 && !document.querySelector("main .page"); i++) await new Promise((r) => setTimeout(r, 20));
+        return performance.now() - start;
+      }, hash);
+      if (ms > 2000) fail(`trois ans de données : ${hash} met ${Math.round(ms)} ms à s'afficher`);
+    }
+    await ctx.close();
+  }
+
+  // Connected to a repository (a fake GitHub): sync, earlier versions of a note, deleted files.
+  {
+    const gh = new FakeGitHub();
+    const day = "2026-11-20";
+    const note = (t) => `# vendredi 20 novembre 2026\n\n## À faire\n\n## Notes\n\n${t}\n`;
+    gh.push({ ".carnet.json": "{}\n", [`journal/${day}.md`]: note("Première version de la note.") }, "Carnet : journal (PC)", "2026-11-20T09:00:00Z");
+    gh.push({ [`journal/${day}.md`]: note("Deuxième version, réécrite."), "boite/2026-11-20-100000.md": "Capture à ne pas perdre\n" }, "Carnet : journal, boîte (téléphone)", "2026-11-20T12:00:00Z");
+    gh.push({ "boite/2026-11-20-100000.md": null }, "Carnet : boîte (PC)", "2026-11-20T18:00:00Z");
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block" });
+    await ctx.addInitScript(() => localStorage.setItem("carnet.reglages", JSON.stringify({ owner: "lucas", repo: "donnees", branch: "main", token: "jeton-de-test", device: "PC-TEST" })));
+    await ctx.route("https://api.github.com/**", (r) => gh.handle(r));
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`dépôt relié : ${e}`));
+    page.on("dialog", (d) => void d.accept());
+    await page.goto(`http://localhost:${PORT}/#/jour/${day}`);
+    if (!(await page.waitForSelector("text=Deuxième version, réécrite.", { timeout: 8000 }).catch(() => null))) fail("dépôt relié : la note du dépôt n'arrive pas");
+    await page.click("text=Versions");
+    await page.click(".versions-liste li:nth-child(2) button");
+    if (!(await page.waitForSelector("text=Première version de la note.", { timeout: 5000 }).catch(() => null))) fail("dépôt relié : version précédente");
+    await page.click("text=Remettre cette version");
+    for (let i = 0; i < 50 && !gh.content(`journal/${day}`.concat(".md"))?.includes("Première"); i++) await page.waitForTimeout(200);
+    if (!gh.content(`journal/${day}.md`)?.includes("Première version")) fail("dépôt relié : version remise non envoyée");
+    await page.goto(`http://localhost:${PORT}/#/a-regler`);
+    await page.click("text=Chercher dans les 30 derniers envois");
+    await page.click(".liste >> text=Remettre");
+    for (let i = 0; i < 50 && gh.content("boite/2026-11-20-100000.md") === undefined; i++) await page.waitForTimeout(200);
+    if (gh.content("boite/2026-11-20-100000.md") !== "Capture à ne pas perdre\n") fail("dépôt relié : fichier supprimé non remis");
+    // The real bibliography workbook, imported and sent in one commit.
+    await page.goto(`http://localhost:${PORT}/#/reglages`);
+    await page.setInputFiles(".import-classeur input[type=file]", new URL("../src/core/biblio/ancien/tests/fixtures/Biblio_These_Lucas_MAITRE.xlsx", import.meta.url).pathname);
+    await page.click(".import-classeur >> text=/Importer \\d+ fichiers/");
+    for (let i = 0; i < 60 && !gh.content("bibliotheque/references/BIB-179.json"); i++) await page.waitForTimeout(250);
+    if (!gh.content("bibliotheque/references/BIB-179.json")) fail("dépôt relié : classeur de bibliographie non importé");
+    await ctx.close();
+  }
+
+  // Two devices change the same note before syncing: one version kept, the other set aside
+  // in « À régler », nothing lost.
+  {
+    const gh = new FakeGitHub();
+    const day = "2026-11-21";
+    const note = (t) => `# samedi 21 novembre 2026\n\n## À faire\n\n## Notes\n\n${t}\n`;
+    gh.push({ ".carnet.json": "{}\n", [`journal/${day}.md`]: note("Base.") }, "Carnet : journal", "2026-11-21T09:00:00Z");
+    const device = async (name, size) => {
+      const ctx = await browser.newContext({ ...size, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block" });
+      await ctx.addInitScript((d) => localStorage.setItem("carnet.reglages", JSON.stringify({ owner: "lucas", repo: "donnees", branch: "main", token: "jeton-de-test", device: d })), name);
+      await ctx.route("https://api.github.com/**", (r) => gh.handle(r));
+      const page = await ctx.newPage();
+      page.on("pageerror", (e) => fail(`deux appareils (${name}) : ${e}`));
+      await page.goto(`http://localhost:${PORT}/#/jour/${day}`);
+      if (!(await page.waitForSelector("text=Base.", { timeout: 8000 }).catch(() => null))) fail(`deux appareils (${name}) : première synchronisation`);
+      return { ctx, page };
+    };
+    const pc = await device("PC", { viewport: { width: 1280, height: 860 } });
+    const tel = await device("TEL", devices["iPhone 13"]);
+    gh.down = true;
+    for (const [d, text] of [
+      [pc, "Version écrite sur le PC."],
+      [tel, "Version écrite sur le téléphone."],
+    ]) {
+      await d.page.click(".zone-notes >> text=Écrire");
+      await d.page.fill(".zone-notes textarea", text);
+      await d.page.click(".zone-notes >> text=Enregistrer");
+    }
+    await pc.page.waitForTimeout(3000); // their automatic sync fails: no network
+    gh.down = false;
+    const syncNow = (d) => d.page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await syncNow(pc);
+    for (let i = 0; i < 50 && !gh.content(`journal/${day}.md`)?.includes("PC"); i++) await pc.page.waitForTimeout(200);
+    await syncNow(tel);
+    const copy = () => [...(gh.head?.files.keys() ?? [])].find((p) => p.startsWith(".conflits/"));
+    for (let i = 0; i < 50 && !copy(); i++) await tel.page.waitForTimeout(200);
+    const kept = gh.content(`journal/${day}.md`) ?? "";
+    const other = copy() ? gh.content(copy()) : "";
+    if (!(kept.includes("téléphone") && other.includes("PC"))) fail(`deux appareils : attendu la version du téléphone gardée et celle du PC mise de côté (gardée : ${JSON.stringify(kept.slice(-40))}, copie : ${copy() ?? "aucune"})`);
+    await tel.page.goto(`http://localhost:${PORT}/#/a-regler`);
+    if (!(await tel.page.waitForSelector("text=Deux versions d'un même fichier", { timeout: 5000 }).catch(() => null))) fail("deux appareils : la copie n'apparaît pas dans « À régler »");
+    await tel.page.click("button:has-text(\"Comparer\")");
+    if (!(await tel.page.isVisible(".diff-add >> text=Version écrite sur le PC."))) fail("deux appareils : différences");
+    await tel.page.click("button:has-text(\"Fusionner\")");
+    for (let i = 0; i < 50 && copy(); i++) await tel.page.waitForTimeout(200);
+    const merged = gh.content(`journal/${day}.md`) ?? "";
+    if (copy() || !(merged.includes("téléphone") && merged.includes("PC"))) fail(`deux appareils : fusion (${JSON.stringify(merged.slice(-80))})`);
+    await syncNow(pc);
+    if (!(await pc.page.waitForSelector("text=Version écrite sur le téléphone.", { timeout: 8000 }).catch(() => null))) fail("deux appareils : le PC ne reçoit pas la version fusionnée");
+    await pc.ctx.close();
+    await tel.ctx.close();
+  }
+  await browser.close();
+} catch (e) {
+  fail(String(e));
+} finally {
+  try {
+    process.kill(-server.pid); // the whole group: npx and the vite it started
+  } catch {
+    // already stopped
+  }
+}
+
+if (failures.length) {
+  console.error(`✗ ${failures.length} problème(s) :\n- ${failures.join("\n- ")}`);
+  process.exit(1);
+}
+console.log(`✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion, trois ans de données, un dépôt relié (historique) et deux appareils en conflit, sans erreur`);

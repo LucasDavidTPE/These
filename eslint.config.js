@@ -8,7 +8,8 @@ import frontieres from "./outils/eslint-frontieres.js";
 export default tseslint.config(
   // modules/*/statique : pages reprises telles quelles (JavaScript sans empaquetage), avec
   // leurs propres tests (node --test).
-  { ignores: ["dist", "node_modules", "src-tauri/target", "src-tauri/gen", "modules/*/statique/**", "modules/*/tests/**/*.js"] },
+  // carnet/ : projet séparé (le Carnet, appli web), avec son propre lint.
+  { ignores: ["dist", "node_modules", "src-tauri/target", "src-tauri/gen", "modules/*/statique/**", "modules/*/tests/**/*.js", "carnet/**"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

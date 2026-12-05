@@ -1,0 +1,287 @@
+/**
+ * Demonstration data (`?demo` in the address): a plausible week of thesis, relative to today.
+ * Lives in a separate local database, never sent anywhere.
+ */
+import { dayTitle, mondayOf, shiftDay } from "./dates";
+import { PLAN_PATH, planJson } from "./annotations/plan";
+import { SAVED_VIEWS_PATH, savedViewsJson } from "./annotations/savedViews";
+import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
+import { paragraphContent, patchReference, referencePath } from "./library";
+import { annotationsJson, annotationsPath, type Annotation, type Box } from "./annotations/model";
+import { planPath, progressPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
+import { stableJson } from "./store/files";
+import { ajouterParties, ecrireManuscrit, manuscritVide, modifierPartie } from "./word/plan";
+import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
+
+export function demoFiles(today: string): { path: string; content: string }[] {
+  const monday = mondayOf(today);
+  const d = (n: number) => shiftDay(today, n);
+  const w = (n: number) => shiftDay(monday, n);
+
+  const note = (day: string, todo: string[], notes: string) => ({
+    path: `journal/${day}.md`,
+    content: [`# ${dayTitle(day)}`, "", "## À faire", ...todo, "", "## Notes", "", notes, ""].join("\n"),
+  });
+
+  // Seven months of past working days (generic), for the activity calendar of the dashboard.
+  const chores = ["Lire un article", "Avancer la rédaction", "Dépouiller un essai", "Mettre à jour le planning", "Préparer une figure", "Répondre aux mails", "Relire une section", "Calibrer le capteur"];
+  const history = Array.from({ length: 210 }, (_, k) => d(-(k + 3)))
+    .filter((day, k) => {
+      const wd = new Date(`${day}T12:00:00Z`).getUTCDay();
+      return day < shiftDay(monday, -7) && wd !== 0 && wd !== 6 && (k * 7919) % 10 > 1;
+    })
+    .map((day, k) => {
+      const n = 1 + ((k * 2654435761) >>> 0) % 5;
+      return note(day, Array.from({ length: n }, (_, i) => `- [x] ${chores[(k + i * 3) % chores.length]} (${day.slice(8)}/${day.slice(5, 7)})`), "");
+    });
+
+  const items: PlanningItem[] = [
+    emptyItem("PH-0001", w(0), { titre: "Campagne d'essais — série A", categorie: "essais", fin: w(11), avancement: 40, notes: "Éprouvettes E5 à E10, enceinte climatique du laboratoire." }),
+    emptyItem("PH-0002", w(2), { titre: "Point avec le directeur", categorie: "reunion", heureDebut: "10:00", heureFin: "11:00", notes: "Apporter les courbes des essais 3 et 4." }),
+    emptyItem("PH-0003", w(3), { titre: "Lecture : Martin et al. (2019)", categorie: "biblio", heureDebut: "14:00", heureFin: "15:30" }),
+    emptyItem("PH-0004", w(9), { titre: "Rendu du résumé de congrès", categorie: "congres", fin: "" }),
+    emptyItem("PH-0005", w(4), { titre: "Séminaire doctorants", categorie: "formation", heureDebut: "13:30", heureFin: "15:00" }),
+    emptyItem("PH-0006", w(0), { titre: "Rédaction chapitre 2", categorie: "redaction", fin: w(25), avancement: 15 }),
+    // The whole thesis, for the timeline.
+    emptyItem("PH-0007", w(-420), { titre: "État de l'art", categorie: "biblio", fin: w(120), avancement: 70 }),
+    emptyItem("PH-0008", w(-200), { titre: "Comité de suivi n° 1", categorie: "reunion", fin: "" }),
+    emptyItem("PH-0009", w(-150), { titre: "Mise au point de l'essai", categorie: "essais", fin: w(-20), avancement: 100 }),
+    emptyItem("PH-0010", w(-60), { titre: "Modélisation du comportement", categorie: "modelisation", fin: w(300), avancement: 20 }),
+    emptyItem("PH-0011", w(60), { titre: "Campagne d'essais — série B", categorie: "essais", fin: w(180) }),
+    emptyItem("PH-0012", w(165), { titre: "Comité de suivi n° 2", categorie: "reunion", fin: "" }),
+    emptyItem("PH-0013", w(200), { titre: "Congrès international", categorie: "congres", fin: w(204) }),
+    emptyItem("PH-0014", w(250), { titre: "Rédaction du manuscrit", categorie: "redaction", fin: w(620) }),
+    emptyItem("PH-0015", w(680), { titre: "Soutenance", categorie: "reunion", fin: "" }),
+  ];
+
+  // Fictional references (the demo is public: nothing of a real thesis).
+  const refs: [string, Record<string, unknown>][] = [
+    ["BIB-001", { cle: "Bernard2017", fichierPdf: "Bernard2017.pdf", axe: 2, titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-2), verification: "Vérifié" }],
+    ["BIB-002", { cle: "Martin2019", axe: 1, titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
+    ["BIB-003", { cle: "Dubois2021", axe: 3, contribution: "Montre que l'essai de retrait empêché donne la température de rupture à quelques degrés près, et propose un protocole court pour les enrobés aéronautiques.", voirAussi: "Martin et al. (2019) ; Bernard & Moreau (2017) ; Inconnu (2001)", commentObtenir: "PDF libre sur le site de la revue.", titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
+    ["BIB-004", { cle: "Garcia2018", titre: "Design methods in practice: a survey", auteurs: "Garcia, E.", annee: 2018, support: "International Journal of Engineering Practice", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
+  ];
+
+  // A figure as carnet.figure would leave it: σ(T) of two tests.
+  const curve = (k: number) =>
+    Array.from({ length: 41 }, (_, i) => {
+      const T = 10 - i;
+      const sigma = Math.max(0, 0.004 * (12 - T) ** 2 * k);
+      return `${(60 + i * 9).toFixed(1)},${(250 - sigma * 40).toFixed(1)}`;
+    }).join(" ");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 300" font-family="sans-serif" font-size="12">
+<rect width="460" height="300" fill="#fff"/>
+<path d="M60 20V250H430" fill="none" stroke="#333"/>
+<polyline points="${curve(1)}" fill="none" stroke="#1f77b4" stroke-width="2"/>
+<polyline points="${curve(0.9)}" fill="none" stroke="#ff7f0e" stroke-width="2"/>
+<text x="245" y="285" text-anchor="middle">T (°C)</text>
+<text x="18" y="135" transform="rotate(-90 18 135)" text-anchor="middle">σ (MPa)</text>
+<text x="330" y="40" fill="#1f77b4">E3</text><text x="330" y="58" fill="#ff7f0e">E4</text>
+</svg>
+`;
+  const camp = { titre: "Série A", type: "autre", statut: "en cours", materiau: "Matériau A", donnees: "essais:serie-a", notes: "", prevu: { debut: "", fin: "" } };
+  const essai = (debut: string, fin: string, etat: string) => JSON.stringify({ eprouvette: "", debut, fin, etat, validite: "valide" }, null, 2) + "\n";
+
+  // A thesis plan as in the old app, with the summary of a past analysis (visible on the phone).
+  let these = ajouterParties(manuscritVide("Thèse (démonstration)"), [
+    { fichier: "00_Document_maitre.docx", source: "espace:manuscrits/these/parties/00_Document_maitre.docx" },
+    { fichier: "01_Chapitre1_Etat_de_l_art.docx", source: "espace:manuscrits/these/parties/01_Chapitre1_Etat_de_l_art.docx" },
+    { fichier: "02_Chapitre2_Cadre_theorique.docx", source: "espace:manuscrits/these/parties/02_Chapitre2_Cadre_theorique.docx" },
+  ]);
+  these = modifierPartie(modifierPartie(these, "chapitre1-etat-de-l-art", { statut: "redaction", objectifMots: 12000 }), "chapitre2-cadre-theorique", { objectifMots: 10000 });
+  const stats = (titre: string, mots: number, aRediger: number, commentaires: number, plan: string[]) => ({
+    titre, mots, aRediger, consignes: aRediger + 1, commentaires, modifications: commentaires ? 2 : 0, figures: 3, tableaux: 1, citations: 14, empreinte: "00000000", modifie: `${d(-1)}T18:02:00Z`,
+    plan: plan.map((t, i) => ({ niveau: i ? 2 : 1, numero: i ? `1.${i}` : "Chapitre 1", texte: t })),
+  });
+  const etat = {
+    date: `${d(-1)}T18:05:00+01:00`, poste: "PC-BUREAU",
+    parties: {
+      "chapitre1-etat-de-l-art": stats("État de l'art", 4870, 3, 1, ["État de l'art", "Contexte", "Comportement à basse température", "Modèles"]),
+      "chapitre2-cadre-theorique": stats("Cadre théorique", 1210, 5, 0, ["Cadre théorique", "Hypothèses"]),
+    },
+    erreurs: {},
+  };
+
+  // A published Outlook calendar, as the scheduled copy leaves it in agenda/outlook.ics.
+  const ics = (day: string) => day.replace(/-/g, "");
+  const outlook = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:Microsoft Exchange Server 2010",
+    "BEGIN:VEVENT", "UID:demo-labo", "SUMMARY:Réunion d'équipe", "LOCATION:Salle B12",
+    `DTSTART;TZID=Romance Standard Time:${ics(w(0))}T093000`, `DTEND;TZID=Romance Standard Time:${ics(w(0))}T103000`,
+    "RRULE:FREQ=WEEKLY;BYDAY=MO", "END:VEVENT",
+    "BEGIN:VEVENT", "UID:demo-cours", "SUMMARY:TD de mécanique",
+    `DTSTART;TZID=Romance Standard Time:${ics(today)}T140000`, `DTEND;TZID=Romance Standard Time:${ics(today)}T160000`, "END:VEVENT",
+    "END:VCALENDAR", "",
+  ].join("\r\n");
+
+  return [
+    { path: "bibliotheque/demandes/DEM-001.json", content: JSON.stringify({ id: "DEM-001", cles: "Garcia2018", references: "Garcia (2018)", interlocuteur: "Bibliothèque universitaire", document: "Rapport technique cité par Garcia", pourquoi: "Chapitre 1", delaiMaxSemaines: 3, moisUsage: 2, dateEnvoi: "", statut: "À envoyer", commentaire: "" }, null, 2) + "\n" },
+    { path: "bibliotheque/pistes/PIS-001.json", content: JSON.stringify({ sujet: "Vieillissement du liant sur piste aéronautique", axe: 1, constat: "Les références lues traitent des chaussées routières ; rien sur les plateformes peu circulées.", suite: "Chercher dans les rapports de l'administration de l'aviation civile.", statut: "En cours", referenceTrouvee: "" }, null, 2) + "\n" },
+    { path: "bibliotheque/pistes/PIS-002.json", content: JSON.stringify({ sujet: "Effet du carburant sur l'enrobé", axe: 2, constat: "Cité par Garcia sans source.", suite: "Demander le rapport technique.", statut: "À chercher", referenceTrouvee: "" }, null, 2) + "\n" },
+    {
+      path: "bibliotheque/parametres.json",
+      content: stableJson({
+        axes: [
+          { numero: 1, intitule: "Comportement des matériaux" },
+          { numero: 2, intitule: "Modélisation" },
+          { numero: 3, intitule: "Essais en laboratoire" },
+        ],
+        objectifs: Object.fromEntries(
+          ["Cadrer le sujet", "Les modèles de comportement", "Les essais à basse température", "La fatigue", "Le calcul des structures", "Synthèse et plan du chapitre"].map((titre, i) => [
+            String(i + 1),
+            { titre, finDeMois: `Savoir expliquer, sources à l'appui, l'essentiel du thème « ${titre.toLowerCase()} ».`, aDemander: i === 1 ? "Le rapport technique cité par Garcia (voir Demandes)." : "" },
+          ]),
+        ),
+      }),
+    },
+    { path: "agenda/outlook.ics", content: outlook },
+    { path: planPath("these"), content: ecrireManuscrit(these) },
+    { path: statePath("these"), content: stateJson(etat) },
+    // Sixteen weeks of analyses, for the writing progress of the dashboard.
+    {
+      path: progressPath("these"),
+      content: stableJson({
+        points: [0, 0, 350, 900, 900, 1400, 2100, 2300, 2300, 3000, 3650, 4100, 4400, 5200, 5600, 6080].map((mots, k) => ({ date: d(-7 * (15 - k) - 1), mots, objectif: 22000 })),
+      }),
+    },
+    { path: `${versionsDir("these", "chapitre1-etat-de-l-art")}/${d(-8)}_1015_envoyee-au-directeur.json`, content: versionRecord({ date: `${d(-8)}T10:15:00+01:00`, poste: "PC-BUREAU", note: "Envoyée au directeur", taille: 48211, empreinte: "1a2b3c4d" }) },
+    { path: campaignPath("serie-a"), content: patchCampaign(null, camp) },
+    { path: "campagnes/serie-a/essais/E3/essai.json", content: essai(`${d(-3)} 08:30:00`, `${d(-3)} 15:10:00`, "rupture à −24,1 °C") },
+    { path: "campagnes/serie-a/essais/E4/essai.json", content: essai(`${d(-2)} 08:45:00`, `${d(-2)} 15:40:00`, "rupture à −23,6 °C") },
+    { path: `campagnes/serie-a/notes/${d(-3)}_capteur-de-temperature.md`, content: noteContent("Capteur de température", "Le thermocouple de surface s'est décollé à −15 °C ; recollé avant E4.") },
+    { path: "campagnes/serie-a/scripts/sigma_t.py", content: scriptTemplate(camp, "σ(T) des essais 3 et 4") },
+    { path: "campagnes/serie-a/figures/sigma-t.svg", content: svg },
+    {
+      path: "campagnes/serie-a/figures/sigma-t.json",
+      content:
+        JSON.stringify(
+          { titre: "σ(T), essais 3 et 4", script: "campagnes/serie-a/scripts/sigma_t.py", ligne: 21, date: `${d(-2)}T17:12:40`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"], commande: "python campagnes/serie-a/scripts/sigma_t.py" },
+          null,
+          2,
+        ) + "\n",
+    },
+    // A second figure: the rupture temperatures (bars), to go from one figure to the other.
+    {
+      path: "campagnes/serie-a/figures/temperatures-rupture.svg",
+      content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 300" font-family="sans-serif" font-size="12">
+<rect width="460" height="300" fill="#fff"/>
+<path d="M60 20V250H430" fill="none" stroke="#333"/>
+<rect x="120" y="58" width="60" height="192" fill="#1f77b4"/><rect x="250" y="66" width="60" height="184" fill="#1f77b4"/>
+<text x="150" y="270" text-anchor="middle">E3</text><text x="280" y="270" text-anchor="middle">E4</text>
+<text x="150" y="50" text-anchor="middle">−24,1 °C</text><text x="280" y="58" text-anchor="middle">−23,6 °C</text>
+<text x="20" y="140" transform="rotate(-90 20 140)" text-anchor="middle">T rupture (°C)</text>
+</svg>
+`,
+    },
+    {
+      path: "campagnes/serie-a/figures/temperatures-rupture.json",
+      content: stableJson({ titre: "Températures de rupture, E3 et E4", script: "campagnes/serie-a/scripts/sigma_t.py", ligne: 34, date: `${d(-2)}T17:12:41`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"], commande: "python campagnes/serie-a/scripts/sigma_t.py" }),
+    },
+    ...refs.map(([id, r]) => ({ path: referencePath(id), content: patchReference(id, null, r) })),
+    ...demoNotes(d),
+    {
+      path: `bibliotheque/paragraphes/BIB-001-${d(-2)}-170000.md`,
+      content: paragraphContent({ reference: "BIB-001", theme: "Modélisation", date: d(-2), text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]" }),
+    },
+    ...history,
+    note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3."),
+    note(d(-1), ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"], "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : la thèse citée par Dubois et al."),
+    { path: `boite/${d(0)}-081200.md`, content: "Vérifier l'étalonnage du capteur de température de l'enceinte" },
+    { path: `boite/${d(-1)}-183045.md`, content: "Paragraphe état de l'art : l'essai à retrait empêché mesure la contrainte induite par le froid — à relier à la norme d'essai." },
+    ...items.map((i) => ({ path: itemPath(i.id), content: itemJson(i) })),
+  ];
+}
+
+/**
+ * `?demo=grand`: three years of a thesis (generic), to measure the app on a full workspace —
+ * about 1,000 journal days, 600 references, 400 planning items, 300 paragraphs, 10 campaigns.
+ */
+export function largeDemoFiles(today: string): { path: string; content: string }[] {
+  const out: { path: string; content: string }[] = [];
+  const d = (n: number) => shiftDay(today, n);
+  let seed = 1;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const words = ["essai", "module", "fatigue", "enrobé", "liant", "température", "rupture", "modèle", "piste", "avion", "chargement", "viscoélastique", "mesure", "capteur", "rédaction"];
+  const phrase = (n: number) => Array.from({ length: n }, () => words[Math.floor(rnd() * words.length)]).join(" ");
+  for (let k = 3; k < 1100; k++) {
+    const day = d(-k);
+    const n = 2 + Math.floor(rnd() * 6);
+    const todo = Array.from({ length: n }, (_, i) => `- [${rnd() < 0.7 ? "x" : " "}] ${phrase(4)} ${i}`);
+    out.push({ path: `journal/${day}.md`, content: [`# ${dayTitle(day)}`, "", "## À faire", ...todo, "", "## Notes", "", phrase(40), ""].join("\n") });
+  }
+  for (let i = 100; i < 700; i++) {
+    const id = `BIB-${String(i).padStart(3, "0")}`;
+    out.push({
+      path: `bibliotheque/references/${id}.json`,
+      content: stableJson({ id, cle: `Auteur${i}${2000 + (i % 25)}`, titre: phrase(8), auteurs: `Auteur${i}, A.; Second, B.`, annee: 2000 + (i % 25), support: "Journal of Pavement Studies", priorite: ["INCONTOURNABLE", "Important", "A consulter"][i % 3], mois: 1 + (i % 6), statut: ["À lire", "Lu", "Lu", "En cours"][i % 4], dateLecture: i % 4 ? d(-(i % 700)) : "", fiche: { objectif: phrase(12) } }),
+    });
+  }
+  for (let i = 100; i < 500; i++) {
+    const start = -800 + Math.floor(rnd() * 1000);
+    out.push({ path: itemPath(`PH-${String(i).padStart(4, "0")}`), content: itemJson(emptyItem(`PH-${String(i).padStart(4, "0")}`, d(start), { titre: phrase(3), categorie: ["biblio", "essais", "redaction", "reunion", "congres"][i % 5]!, fin: i % 4 ? d(start + Math.floor(rnd() * 40)) : "" })) });
+  }
+  for (let i = 0; i < 300; i++) {
+    out.push({ path: `bibliotheque/paragraphes/BIB-${String(100 + (i % 600)).padStart(3, "0")}-${d(-(i * 3))}-1000${String(i % 60).padStart(2, "0")}.md`, content: paragraphContent({ reference: `BIB-${String(100 + (i % 600)).padStart(3, "0")}`, theme: ["Basse température", "Fatigue", "Modélisation", "Trafic aéronautique"][i % 4]!, date: d(-(i * 3)), text: phrase(50) }) });
+  }
+  for (let c = 0; c < 10; c++) {
+    const slug = `campagne-${c}`;
+    out.push({ path: campaignPath(slug), content: patchCampaign(null, { titre: `Campagne ${c}`, type: "tsrst", statut: c < 2 ? "en cours" : "terminé", materiau: "BBSG" }) });
+    for (let t = 1; t <= 30; t++) out.push({ path: `campagnes/${slug}/essais/E${t}/essai.json`, content: stableJson({ debut: `${d(-(c * 60 + t))} 08:30:00`, etat: phrase(3), validite: t % 7 ? "valide" : "ecarte" }) });
+    for (let n = 0; n < 20; n++) out.push({ path: `campagnes/${slug}/notes/${d(-(c * 60 + n))}_note-${n}.md`, content: noteContent(`Note ${n}`, phrase(30)) });
+  }
+  return out;
+}
+
+/**
+ * Reading notes on the demonstration PDF (`public/demo/Bernard2017.pdf`, made by
+ * `scripts/demo-pdf.py`, whose output gives the boxes), and a few on a reference without PDF.
+ */
+function demoNotes(d: (n: number) => string): { path: string; content: string }[] {
+  let n = 0;
+  const note = (page: number, color: Annotation["color"], quote: string, boxes: Box[], extra: Partial<Annotation> = {}, day = -2): Annotation => ({
+    id: `demo${String(++n).padStart(4, "0")}`,
+    kind: "surlignage",
+    page,
+    color,
+    quote,
+    note: "",
+    tags: [],
+    boxes,
+    created: `${d(day)}T10:${String(10 + n).padStart(2, "0")}:00Z`,
+    modified: `${d(day)}T10:${String(10 + n).padStart(2, "0")}:00Z`,
+    ...extra,
+  });
+  const bernard = [
+    note(1, "jaune", "to give one model, with few constants, that holds over the whole range of the tests", [[0.2727, 0.3848, 0.5796, 0.0166]], { tags: ["modèle"] }),
+    note(1, "vert", "The model combines two springs, two parabolic elements and one dashpot.", [[0.3197, 0.2269, 0.5301, 0.0166]], { tags: ["modèle", "rhéologie"] }),
+    note(1, "vert", "The strain amplitude was kept below fifty microstrains", [[0.4779, 0.4692, 0.3865, 0.0166]], { note: "Même limite que dans nos essais E3–E4 : à citer dans le protocole.", tags: ["module complexe", "protocole"] }),
+    note(2, "bleu", "is 3.8 percent", [[0.1458, 0.1342, 0.0945, 0.0166]], { note: "Écart moyen sur la norme : bon ordre de grandeur pour comparer avec nos calages.", tags: ["calage"] }),
+    note(2, "bleu", "", [[0.1142, 0.1865, 0.7312, 0.2779]], { kind: "zone", note: "La courbe maîtresse type, à refaire avec nos données.", tags: ["courbe maîtresse"] }),
+    note(2, "rose", "Only two specimens were tested per", [[0.5769, 0.5416, 0.2552, 0.0166]], { note: "Faible pour séparer dispersion et erreur du modèle.", tags: ["répétabilité"] }),
+    note(2, "violet", "Its constants are found from a standard series in a few minutes.", [[0.1703, 0.6664, 0.4448, 0.0166]], { tags: ["calage"] }, -1),
+  ];
+  const martin = [
+    note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.12, 0.3, 0.6, 0.017]], { tags: ["échelle", "protocole"] }, -24),
+    note(7, "rose", "Few studies compare both scales on the same material.", [[0.12, 0.52, 0.55, 0.017]], { note: "C'est exactement le trou que ma thèse vise.", tags: ["échelle", "piste"] }, -24),
+    // Not sorted yet (Notes → Trier).
+    note(9, "bleu", "The modulus back-calculated on the track was about 20 percent lower than in the laboratory.", [[0.12, 0.41, 0.62, 0.017]], {}, -30),
+    note(11, "vert", "Specimens were cored from the track after two winters of traffic.", [[0.12, 0.22, 0.58, 0.017]], { note: "Comme nos carottages sur la piste." }, -30),
+  ];
+  return [
+    { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },
+    { path: annotationsPath("BIB-002"), content: annotationsJson({ reference: "BIB-002", pdf: null, annotations: martin }) },
+    { path: SAVED_VIEWS_PATH, content: savedViewsJson([{ nom: "Limites des essais", requete: "couleur=rose&par=etiquette" }]) },
+    {
+      path: PLAN_PATH,
+      content: planJson({
+        titre: "Chapitre 1 — État de l'art",
+        sections: [
+          { id: "s1", titre: "Le comportement des enrobés", niveau: 1, texte: "Un matériau viscoélastique : ce que mesurent les essais de module.", notes: ["BIB-001/demo0001"] },
+          { id: "s2", titre: "Le modèle 2S2P1D", niveau: 2, texte: "", notes: ["BIB-001/demo0002", "BIB-001/demo0004", "BIB-001/demo0007"] },
+          { id: "s3", titre: "Les limites des essais", niveau: 2, texte: "", notes: ["BIB-001/demo0006", "BIB-002/demo0009"] },
+          { id: "s4", titre: "Du laboratoire à la structure", niveau: 1, texte: "", notes: ["BIB-002/demo0008"] },
+        ],
+      }),
+    },
+  ];
+}

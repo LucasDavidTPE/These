@@ -1,0 +1,385 @@
+# À tester à la main
+
+Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le vrai GitHub.
+
+## Mise en route (une fois)
+- [ ] Le site est en ligne : `https://lucasdavidtpe.github.io/These-versions/` s'ouvre
+      (sinon : voir `README.md`, « Publier »).
+- [ ] `…/These-versions/?demo` montre une semaine de démonstration.
+- [ ] Créer le dépôt privé et un jeton (guide dans Réglages) ; « Relier » : « À jour » s'affiche.
+- [ ] Un dépôt **public** est refusé avec une explication ; un jeton sans écriture aussi.
+- [ ] Sur github.com, le dépôt contient `.carnet.json` après le premier envoi.
+
+## Reprise de l'ancienne appli (PC)
+- [ ] Réglages → « Choisir le dossier Espace… » → le dossier `Espace` dans OneDrive : le décompte
+      (journal, planning, bibliothèque…) est plausible, les PDF et Word sont ignorés.
+- [ ] « Importer » : les notes du journal, les éléments du planning apparaissent ; sur github.com,
+      un ou quelques commits « Carnet : … ».
+- [ ] Relancer l'import : « 0 nouveaux », tout est identique.
+- [ ] L'ancienne appli ouvre encore le même espace sans erreur (le Carnet n'y a rien écrit).
+
+## Installation
+- [ ] PC (Edge) : menu ⋯ → Applications → Installer ; fenêtre à part, icône dans le menu Démarrer.
+- [ ] Téléphone : « Sur l'écran d'accueil » (iPhone) / « Installer l'application » (Android) ;
+      s'ouvre en plein écran, icône correcte.
+- [ ] Relier aussi le téléphone (un jeton à lui).
+
+## Synchronisation entre appareils
+- [ ] Cocher une tâche sur le téléphone → sur le PC, revenir sur l'appli : elle est cochée
+      (en quelques secondes, ou en cliquant sur l'état de synchro).
+- [ ] Hors connexion (mode avion) : capturer une idée, cocher une tâche ; « Hors ligne · 2 en
+      attente » ; au retour du réseau, tout part, le PC le voit.
+- [ ] Conflit : mode avion sur les deux appareils, modifier les notes du même jour des deux côtés,
+      réseau : « À régler » montre la copie, « Comparer » montre les deux versions, rien n'est perdu.
+- [ ] L'appli s'ouvre hors connexion (après une première visite en ligne).
+
+## Planning et Outlook
+- [ ] Créer une période, un rendez-vous, une échéance ; les retrouver dans Semaine, Aujourd'hui,
+      Échéances ; modifier ; supprimer (le fichier va dans `planning/.supprimes/`).
+- [ ] « Ajouter à Outlook » sur le PC : Outlook sur le web s'ouvre sur l'évènement déjà rempli, à la
+      bonne heure ; un clic sur Enregistrer suffit (compte école ou personnel : Réglages).
+- [ ] Même chose sur le téléphone (navigateur ou appli Outlook) ; « .ics » reste possible pour un
+      autre calendrier.
+
+## Bibliothèque
+- [ ] Après l'import : Lectures montre tes références, l'étagère « À lire » dans le même ordre que
+      le tableau de bord de l'ancienne appli (score), les états (en retard, ce mois-ci) identiques.
+- [ ] Passer une référence en « Lu » : la date du jour est notée ; sur github.com, le fichier
+      `BIB-…json` n'a changé que sur `statut` et `dateLecture`.
+- [ ] Sur le téléphone : « Ajouter des photos » ouvre l'appareil photo ; deux pages photographiées
+      apparaissent en vignettes ; sur le PC, elles s'affichent après synchronisation (téléchargées
+      à ce moment-là).
+- [ ] Dicter un paragraphe pour l'état de l'art ; il apparaît dans État de l'art sous son thème ;
+      « Copier le brouillon » puis coller dans Word : citations lisibles, références à la fin.
+- [ ] PC : Réglages → Fichiers sur ce PC → choisir le dossier `Espace` ; « Ouvrir le PDF » d'une
+      référence qui a un PDF l'ouvre dans un onglet. Au redémarrage d'Edge, l'accès est redemandé
+      d'un clic.
+- [ ] Une photo HEIC choisie sur le PC donne un message clair (pas de plantage).
+
+## Manuscrits (PC)
+- [ ] Réglages → Dossiers sur ce PC : choisir « espace » (le dossier Espace) et « onedrive » (le
+      dossier OneDrive) si le plan en utilise.
+- [ ] Manuscrits → la thèse → « Analyser les fichiers Word » : mots, « à rédiger », commentaires
+      identiques à ceux de l'ancienne appli pour chaque partie.
+- [ ] « Générer le document » : le .docx s'ouvre dans Word **sans message de réparation**, avec les
+      mêmes titres, sections et en-têtes que celui de l'ancienne appli.
+- [ ] « Enregistrer une version » d'un chapitre : la copie apparaît dans
+      `Espace\manuscrits\<projet>\versions\<partie>\` ; « Ouvrir » la rouvre ; sur le téléphone,
+      la version apparaît dans la liste.
+- [ ] Modifier le chapitre dans Word, réanalyser : « modifié depuis la dernière version ».
+- [ ] « Ajouter des parties… » avec un .docx du dossier OneDrive : la source est `onedrive:…`.
+- [ ] « + Retour reçu » avec un vrai Word relu par ton directeur : mêmes remarques que dans Word
+      (commentaires, modifications suivies), partie reconnue ; avec un PDF annoté (Acrobat,
+      Edge) : notes et surlignages relevés.
+- [ ] Sur le téléphone, passer une remarque en « Traitée » ; le PC la voit traitée.
+
+## Campagnes et scripts Python (PC)
+- [ ] Une campagne → « Installer carnet.py » ; cloner le dépôt de données dans VS Code ; indiquer
+      son dossier dans Réglages → Scripts Python.
+- [ ] `python carnet.py racine essais "E:\"` (clé USB des essais) ; `python carnet.py verifier`.
+- [ ] « Nouveau script » dans la campagne ; dans VS Code, Synchroniser, compléter le script avec un
+      vrai fichier d'essai, le lancer : la figure apparaît dans `figures/`, `carnet.envoyer()` la
+      pousse ; dans le Carnet (PC puis téléphone), elle apparaît dans la campagne.
+- [ ] Fiche de la figure → « Ouvrir le script dans VS Code » ouvre le script à la ligne de
+      `carnet.figure`.
+- [ ] Clé USB débranchée : le script s'arrête avec « la clé USB est-elle branchée ? ».
+- [ ] Ajouter une note au carnet de bord depuis le téléphone (dictée) ; elle apparaît sur le PC.
+
+## Agenda Outlook
+- [ ] Réglages → Agenda Outlook : publier le calendrier, secret `OUTLOOK_ICS`, fichier
+      `agenda.yml`, *Run workflow* : le job est vert et `agenda/outlook.ics` apparaît dans le dépôt.
+- [ ] Après synchronisation, les réunions du jour apparaissent dans Aujourd'hui et la Semaine,
+      aux bonnes heures (vérifier une réunion récurrente et une réunion déplacée).
+- [ ] Relancer *Run workflow* sans changer l'agenda : pas de nouveau commit.
+
+## Demandes de documents
+- [ ] Lectures → Demandes : les demandes de l'ancienne appli, mêmes dates limites et relances que
+      dans son onglet Demandes ; « Envoyée aujourd'hui » ; le rappel disparaît d'Aujourd'hui.
+
+## Pistes
+- [ ] Lectures → Pistes : les pistes non couvertes de l'ancienne appli (sujet, axe, constat,
+      suite) ; statut modifiable ; « Trouvé : ajouter la référence » crée la référence et la relie.
+- [ ] Recherche : une piste ou une demande se retrouve par un mot de son constat ou de son document.
+
+## Sauvegarde et séances de lecture
+- [ ] Réglages → Sauvegarde : le .zip s'ouvre dans l'Explorateur, mêmes dossiers que le dépôt.
+- [ ] Fiche d'une référence → « Planifier une séance de lecture » : la séance apparaît dans la
+      Semaine ; « Ajouter à Outlook » depuis la séance.
+
+## Tableau de bord
+- [ ] Avec tes vraies données : taux de lecture, retards et plan mois par mois identiques au
+      tableau de bord de l'ancienne appli ; la « prochaine action » est la même.
+
+## Bilan de la semaine
+- [ ] Vendredi soir : Bilan de la semaine reprend bien ce qui a été fait (tâches, lectures, essais,
+      rédaction) ; « Écrire un mail » ouvre ta messagerie avec le texte ; « Garder » crée
+      `bilans/AAAA-Sxx.md` dans le dépôt.
+
+## Divers
+- [ ] Touche `n` (capturer) et `/` (rechercher) sur le PC.
+- [ ] Dicter une capture avec le micro du clavier du téléphone.
+- [ ] Thème sombre (réglage du système, puis Réglages → Thème).
+- [ ] Après une mise à jour publiée, l'appli installée montre la nouvelle version (numéro en bas des
+      Réglages) dès la réouverture en ligne.
+
+## Frise de la thèse
+- [ ] Frise (menu de gauche, ou Plus sur le téléphone) : les phases, tâches et jalons du planning de
+      l'ancienne appli, groupés par catégorie, comme dans son Gantt ; ligne « aujourd'hui ».
+- [ ] Échelle semaines / mois / trimestres / thèse ; au changement, « aujourd'hui » revient à gauche.
+- [ ] PC : glisser une barre la déplace, son bord droit l'allonge ; un clic ouvre l'élément. Sur le
+      téléphone, pas de glisser (le doigt fait défiler) : toucher ouvre l'élément.
+- [ ] « Télécharger (SVG) » : le fichier s'ouvre dans un navigateur ou Inkscape, même rendu que
+      l'export de l'ancienne appli.
+- [ ] Jauge : part du planning écoulée, jours restants, prochain jalon.
+
+## Fiches de lecture imprimées
+- [ ] Une référence → « Imprimer la fiche » : aperçu sur papier, « Imprimer » donne une page A4
+      (référence, code QR, Objectif / Méthode / Résultats / Limites / Pour la thèse avec des lignes
+      pour écrire à la main ; ce qui est déjà rempli est rappelé en italique).
+- [ ] Lectures, étagère « À lire » ou « En cours » → « Imprimer les fiches de lecture (n) » : une page
+      par référence de la liste (filtrer la liste pour en imprimer moins).
+- [ ] Scanner le code QR avec le téléphone : le Carnet s'ouvre sur la référence, à « Pages
+      annotées » (encadré) ; « Ajouter des photos » ouvre l'appareil photo.
+- [ ] Imprimer depuis le téléphone ou l'iPad (l'aperçu reste ouvert, « Fermer » pour revenir).
+
+## État de l'art dans Word
+- [ ] État de l'art → « Tout en Word » : un .docx avec un titre par thème (style Titre 1), les
+      paragraphes (citations lisibles, **gras** et *italique* gardés), les références citées à la
+      fin. S'ouvre dans Word ; coller dans le manuscrit reprend ses styles.
+- [ ] « Word » sur un thème : ce thème seul.
+
+## Hors connexion (0.14.1)
+- [ ] Ouvrir le Carnet une fois connecté, puis en mode avion : toutes les pages s'ouvrent, même
+      celles jamais visitées (Manuscrits, export Word…). Seul le lecteur de PDF (retours annotés)
+      demande le réseau la première fois.
+- [ ] Après une mise à jour du site, un onglet resté ouvert se recharge seul s'il lui manque un
+      fichier de l'ancienne version.
+
+## Zotero
+- [ ] Lectures → Zotero → « Choisir le fichier exporté » avec un export de Zotero (BibTeX, RIS ou CSL
+      JSON) : les références nouvelles sont listées (cochées), celles déjà présentes (même DOI, ou
+      même titre et premier auteur) sont mises à part ; « Ajouter » les crée sur l'étagère « À lire ».
+- [ ] « Pour Zotero (.ris) » : Zotero → Fichier → Importer… reprend toutes les références (mêmes
+      champs que la macro ExporterRIS de l'ancien classeur). « BibTeX (.bib) » pour LaTeX.
+- [ ] Doublons : une copie d'une référence (même clé, DOI ou titre) y apparaît.
+
+## Aller à… (Ctrl+K, sur PC)
+- [ ] Ctrl+K (⌘K sur Mac) n'importe où, ou « Aller à… » en haut du menu : taper quelques lettres
+      (« frise », « olard », « tsrst », « réglages »), flèches, Entrée. Une date (« 12/03 ») mène au
+      jour ou à sa semaine. Échap ferme.
+
+## Une année de travail (tableau de bord)
+- [ ] Tableau de bord → « Une année de travail » : un carré par jour, plus foncé quand plus de choses
+      ont été faites (tâches cochées, notes, lectures finies, paragraphes, notes d'essai, figures,
+      versions) ; survoler un carré dit quoi, cliquer ouvre le jour. Série de jours ouvrés d'affilée
+      (les week-ends sans rien ne la cassent pas). Sur le téléphone, on voit d'abord les semaines récentes.
+
+## Essais au labo (téléphone)
+- [ ] Une campagne → Essais → « + Essai » : nom proposé (E5 après E4), éprouvette, validité, état,
+      vides, fabrication, vieillissement, notes ; « Démarré maintenant » coché par défaut.
+- [ ] « Démarré » / « Terminé » sur un essai : l'heure est notée au format des journaux de la machine.
+- [ ] Toucher un essai : validité (à juger / valide / écarté + motif) ; les champs que le Carnet ne
+      montre pas (droites de régression, voie de température, reste de la fiche) restent intacts
+      dans l'ancienne appli.
+- [ ] Bilan de la semaine : les essais lancés dans la semaine apparaissent sous « Essais ».
+
+## Historique (dépôt relié)
+- [ ] Une note du jour → « Versions » : les envois de cette note (date, appareil) ; en ouvrir une,
+      « Remettre cette version » (la version actuelle reste dans l'historique). Pareil sur une
+      référence (« Versions » à côté de « Imprimer la fiche »).
+- [ ] À régler (ou Réglages → Sauvegarde → « fichiers supprimés récemment ») → « Chercher dans les 30
+      derniers envois » : ce qui a été supprimé (capture, note, référence…) ; « Remettre ».
+
+## Deux versions d'un même fichier (À régler)
+- [ ] Modifier la même note du jour sur le PC et le téléphone sans réseau, puis reconnecter les deux :
+      « À régler » montre la copie ; « Comparer » surligne les lignes différentes ; « Fusionner »
+      réunit les tâches (cochées si cochées sur l'un) et les deux textes ; « Garder l'autre version »
+      remplace la version gardée.
+
+## Courbe de rédaction (tableau de bord)
+- [ ] Analyser un manuscrit plusieurs jours de suite : Tableau de bord → Rédaction montre la courbe
+      des mots écrits (un point par jour d'analyse) sous la ligne d'objectif ; survoler un point
+      donne la date, les mots et le pourcentage de l'objectif.
+
+## Scripts Python qui tiennent le carnet
+- [ ] Campagne → « Mettre à jour carnet.py » (nouvelle version), synchroniser dans VS Code.
+- [ ] Dans un script : `carnet.essai("E3", etat="…", validite="valide")` et
+      `carnet.note("Dépouillement E3", "…")`, puis `carnet.envoyer()` : la fiche de l'essai et la
+      note datée apparaissent dans la campagne (PC et téléphone). Un champ inconnu est refusé avec
+      la liste des champs possibles.
+
+## Avec beaucoup de données
+- [ ] Ouvrir le site avec `?demo=grand` sur le téléphone (trois ans de données fictives) : pages
+      fluides ; Journal par mois avec « Jours plus anciens » ; la recherche répond dès la première
+      lettre.
+
+## Rapport d'avancement (comité de suivi)
+- [ ] Tableau de bord → « Rapport d'avancement » : la période commence au dernier comité de suivi du
+      planning (sinon il y a un an) ; aperçu : où en est la thèse, lectures, essais (écartés et
+      motifs), rédaction (mots, versions), congrès et réunions, six mois à venir.
+- [ ] « Télécharger en Word » : titres et listes à puces dans Word ; compléter « Difficultés ».
+      « Frise (SVG) » pour l'annexe.
+
+## Compte rendu de réunion
+- [ ] Un rendez-vous (Semaine ou Aujourd'hui) → « Notes / compte rendu » : écrire, une action par
+      ligne (« → … », « - [ ] … », « TODO … », « Action : … ») ; « Ajouter N actions aux tâches
+      d'aujourd'hui » : elles arrivent dans la note du jour avec « — réunion du … », une seule fois.
+
+## Quoi de neuf
+- [ ] Sur un appareil déjà utilisé : Aujourd'hui montre « Quoi de neuf dans le Carnet » (cinq
+      nouveautés, « Voir les autres », un lien « Essayer » chacune) ; « Vu » le fait disparaître.
+      Réglages → Nouveautés : tout l'historique.
+
+## Classeur Excel de bibliographie
+- [ ] Réglages → Reprendre les données de l'ancienne appli → « Choisir le classeur (.xlsx) » avec
+      Biblio_These_…_MAITRE.xlsx : résumé (179 références, demandes, corrections, pistes…) ;
+      « Importer » ; Lectures montre les références avec le plan de lecture du classeur.
+- [ ] Le refaire plus tard : seuls les nouveaux fichiers sont ajoutés ; ceux qui ont changé depuis ne
+      sont remplacés que si la case est cochée.
+
+## Partager vers le Carnet (Android) et raccourcis de l'icône
+- [ ] Appli installée sur Android : dans le navigateur, un article → « Partager » → Carnet : la
+      capture s'ouvre avec le titre et le lien ; « Enregistrer » la range dans la Boîte.
+- [ ] Appui long sur l'icône du Carnet : « Capturer » ouvre directement la capture ; « Aujourd'hui »,
+      « Lectures », « Semaine ». (iPhone : pas de partage vers une appli web, raccourcis absents.)
+- [ ] Boîte : une capture qui contient un lien ou un DOI → « → Référence » : nouvelle référence
+      pré-remplie (titre, lien, DOI) ; la capture quitte la Boîte une fois la référence créée.
+
+## Copier une référence, écrire une demande
+- [ ] Une référence → « Copier la référence » : la ligne complète (auteurs, année, titre, revue,
+      DOI) dans le presse-papiers ; « BibTeX » : l'entrée BibTeX (même clé que l'export).
+- [ ] Demandes → « Écrire le mail » sur une demande à envoyer : la messagerie s'ouvre avec l'objet
+      et un brouillon (document, qui le cite, pourquoi) à adresser et adapter.
+
+## Déplacer dans la semaine
+- [ ] PC : Semaine → glisser un rendez-vous ou une période sur un autre jour (le jour visé
+      s'entoure) ; une période garde sa durée.
+- [ ] Téléphone : toucher un élément → « −1 jour », « +1 jour », « +1 semaine », puis Enregistrer.
+- [ ] Tableau de bord → Rédaction : sous la courbe, « N mots par jour ouvré » pour finir à la fin de la
+      dernière période « Rédaction » du planning (rien si l'objectif est atteint ou sans période).
+
+## Imprimer
+- [ ] Semaine → « Imprimer » : une page A4 paysage, sept colonnes, sans menus ni boutons.
+- [ ] Bilan de la semaine et Rapport d'avancement → « Imprimer » : le texte seul, noir sur blanc.
+
+## Objectif du mois et axes
+- [ ] Après l'import du classeur : Lectures montre « Objectif du mois N » (titre ; en dépliant : à la
+      fin du mois, à demander). Une référence affiche son axe (« Axe 3 — … »).
+- [ ] Lectures : sous le filtre, les axes de la thèse (avec le nombre de références) ; en choisir un
+      ne garde que ses références, sur chaque étagère.
+- [ ] Une référence importée du classeur : « Ce qu'elle apporte », « Voir aussi » (les citations
+      reconnues sont des liens), « Pour l'obtenir » ; l'apport est aussi sur la fiche imprimée, et la
+      recherche trouve une référence par un mot de son apport.
+
+## Figures
+- [ ] Une campagne → une figure : ← → (ou les flèches du bas) passent aux autres figures ;
+      « Télécharger (SVG) » : le fichier s'insère dans Word (Insertion → Images) en restant net.
+
+## Tâches récurrentes
+- [ ] Réglages → Tâches récurrentes : ajouter « Sauvegarder les exports », vendredi seulement ; le
+      vendredi suivant, la note du jour la contient (avec les tâches non faites de la veille, sans
+      doublon). Une note déjà commencée n'est pas modifiée.
+
+## Recherche par genre
+- [ ] Recherche : sous le champ, les genres trouvés avec leur nombre (Journal, Référence,
+      Planning…) ; en choisir un ne garde que ses résultats.
+
+## PDF sur kDrive
+- [ ] Dans kDrive (site web, connecté), ouvrir le PDF d'une référence et copier l'adresse de la page.
+      Dans le Carnet, la référence → « PDF sur kDrive » → coller, sortir du champ.
+- [ ] Sur le téléphone : « PDF (kDrive) » en haut de la fiche ouvre kDrive sur ce PDF (connexion
+      kDrive demandée la première fois). Sur le PC, « Ouvrir le PDF » ouvre toujours le fichier local.
+- [ ] Coller un lien de partage public (« Partager » dans kDrive) : le Carnet prévient en rouge.
+
+## Lire et annoter les PDF
+
+1. PC : Lectures → une référence → **Lire et annoter** → « Ouvrir … depuis le dossier » (ou
+   « Choisir le PDF… »). Les pages s'affichent ; la deuxième fois, le PDF s'ouvre tout seul.
+2. Sélectionner une phrase : la barre de couleurs apparaît sous la sélection. Cliquer une couleur
+   (ou taper 1 à 5) : le passage est surligné et sa carte s'ouvre à droite ; écrire une remarque,
+   des étiquettes (virgules), changer la couleur. « + note » (ou N) surligne et met le curseur dans
+   la remarque. Ctrl+Z annule ; Suppr supprime la note choisie.
+3. Outil **Zone** : encadrer une figure. Outil **Note** : cliquer pour épingler une remarque.
+4. Loupe : chercher un mot dans le PDF, cliquer un résultat pour y aller. Zoom − / + ; le
+   pourcentage remet à la largeur.
+5. Téléphone / iPad : télécharger le PDF depuis kDrive, puis « Choisir le PDF… » ; sélectionner
+   un passage : la barre de couleurs est en bas de l'écran. « Notes » ouvre le tiroir des notes.
+6. Ouvrir un autre PDF que celui annoté (autre édition) : un avertissement le signale.
+7. Lectures → **Notes** : filtrer par couleur, étiquette, axe ; regrouper par étiquette ; chercher
+   un mot sans accent ; cliquer une note pour la modifier, « Voir dans le PDF », « → Paragraphe
+   d'état de l'art » ; Copier (Markdown) et Word.
+8. « Remplir la fiche de lecture » (Notes ou fiche de la référence) : ouvrir la fiche de lecture,
+   chaque couleur est dans sa rubrique ; recommencer n'ajoute rien en double.
+9. Annoter le même PDF sur deux appareils hors connexion, puis synchroniser les deux : toutes les
+   notes sont là, rien dans « À régler ».
+10. Un PDF déjà surligné dans Acrobat ou Zotero : l'ouvrir dans le lecteur → « Ce PDF contient
+    N notes… » → « Les reprendre » : surlignages (avec leur texte), commentaires et cadres arrivent
+    dans les notes. Rouvrir : plus de proposition. « Non merci » ne la montre plus sur cet appareil.
+11. Notes → filtrer (ex. « module ») → « Étiqueter ces N notes… » → ajouter « module complexe ».
+    Choisir une seule étiquette → « Renommer » ; donner le nom d'une étiquette existante → « Fusionner ».
+12. Recherche : un mot d'un passage surligné → résultat « Note de lecture » → ouvre le PDF à la note.
+13. Notes → **Tableau** : une ligne par référence, une colonne par étiquette ; « Couleurs » pour les
+    colonnes par couleur. Cliquer une case : la liste de ses notes. Téléphone : le tableau défile
+    de côté, la première colonne reste visible.
+14. Lecteur : une zone encadrée → « Copier l'image » → coller dans PowerPoint ou Word. Taper un
+    numéro de page en haut → Entrée. Faire défiler un long PDF sur le téléphone : pas de plantage.
+15. État de l'art : « Passages à citer » liste les surlignages violets ; « → Paragraphe » → enregistrer :
+    le passage disparaît de la liste. Bilan de la semaine : ligne « N passages annotés » et remarques.
+16. Lecteur : « Nuit » → pages sombres, surlignages lisibles ; recharger : le mode est gardé.
+    Taper J plusieurs fois : la note suivante s'ouvre et la page défile ; K revient en arrière.
+17. Notes → Tableau → **Extraits** : les passages dans les cases ; un passage ouvre le PDF à la note.
+    « Excel » → ouvrir le fichier dans Excel : accents corrects, une colonne par étiquette, les
+    retours à la ligne dans les cases.
+18. Un vrai article (avec signets) dans le lecteur → « Plan » : les parties, un clic y va ; la
+    partie lue est surlignée en faisant défiler. Revenir sur la référence : « Reprendre p. N ».
+19. Lecteur sur PC : « ? » → la liste des raccourcis. Ctrl+F → la recherche du PDF (pas celle
+    du navigateur) ; un mot de la dernière page est trouvé. + et − : zoom.
+20. Ouvrir une note dans le lecteur ou dans Notes : sous les étiquettes, « Suggérées : + … » ;
+    un clic ajoute l'étiquette. Les suggestions ont-elles du sens sur tes vraies notes ?
+21. Aujourd'hui → carte « À lire » : « À relire » montre une ancienne note (change chaque jour) ;
+    une lecture en cours ouverte sur ce PC indique « reprendre p. N ».
+22. Réglages → Couleurs des notes de lecture : renommer le jaune (« Définition ») → le lecteur, la
+    page Notes, le Tableau (Couleurs) et l'export Word l'utilisent ; sur le téléphone aussi après synchro.
+23. Une référence annotée → « Proches par tes notes » : les références proposées ont-elles un
+    vrai lien avec elle ? (étiquettes communes entre parenthèses)
+24. **Téléphone ou tablette**, lecteur → « Surligneur » : glisser le doigt sur une ligne, puis sur
+    deux lignes → la sélection suit, mots entiers ; choisir une couleur. Toucher un surlignage
+    existant le choisit. Revenir à « Texte » pour faire défiler normalement.
+25. Ouvrir trois ou quatre vrais PDF dans le lecteur (ils restent sur l'appareil), puis Recherche →
+    un mot technique → « Chercher … dans le texte des N PDF » : les PDF qui le contiennent, les
+    passages ; un passage ouvre le PDF à la bonne page. Deuxième recherche : immédiate.
+26. Un PDF sans signets → « Plan » : les pages en miniature, avec des pastilles aux couleurs des
+    notes ; une miniature mène à sa page. Un PDF de 200 pages : le panneau reste fluide.
+27. Lecteur : sélectionner un passage → « Copier », coller dans Word → « passage » en italique,
+    suivi de (Bernard & Moreau, 2017, p. N). Même chose avec « Copier » d'une note dans Notes
+    (la remarque suit après un tiret). Coller dans le Bloc-notes : le même texte, sans mise en forme.
+28. Notes → « Trier » (démo : 2 notes sans étiquette) : la note en grand ; touche 1 → l'étiquette
+    proposée s'allume, « 1 étiquetée » ; Entrée → la suivante ; taper une étiquette, Entrée ; à la
+    fin « Tout est passé ✓ » → « Voir le tableau ». Au téléphone : mêmes gestes au doigt. Le
+    filtre « Sans étiquette » montre ce qui reste à trier.
+29. Lectures → **Plan** (démo : un chapitre déjà commencé) : choisir une partie, « → 1.1 » sur une
+    note du panneau → elle s'y range ; sur PC, glisser une note du panneau sur une partie, puis
+    sur une autre note (elle se place avant). ↑ ↓ ← → sur une partie (elle bouge avec ses
+    sous-parties) ; « Déplacer… » sur une note. « Word » → titres numérotés, passages en italique
+    avec (Auteur, année, p. N), remarques, références à la fin.
+30. Plan vide (vraies données) : coller un plan copié de Word (« 1 », « 1.1 »…) → les parties ;
+    ou « Plan à partir des étiquettes ». Au téléphone : « + Ranger des notes ici » ouvre la feuille.
+31. Dans le lecteur, ouvrir une note → « → Plan… » → une partie : la liste affiche « Plan : 1.2 ✓ »,
+    et la note est dans le plan. « Retirer de 1.2 » l'enlève.
+32. Plan → choisir une partie : « À lire pour cette partie : … » (démo : partie 1 → Dubois et al.).
+    Avec tes vraies références : les propositions ont-elles du sens ? (sinon, noter des exemples)
+33. Notes → « Carte » : survoler une étiquette allume ses voisines ; un clic → la liste filtrée sur
+    elle. Au téléphone, la carte défile de côté. Avec tes vraies étiquettes : les groupes ont-ils du sens ?
+34. Notes → choisir #calage et « Tableau » → « + Garder cette vue » → un nom → Entrée : la vue ★
+    apparaît en haut. Revenir sur Notes, cliquer la vue → mêmes filtres et même affichage. Sur
+    l'autre appareil (après synchronisation) : la vue y est. « × » l'oublie.
+35. Lectures → Bernard & Moreau : « Dans ton plan : 1 … · 1.1 … » avec le nombre de notes ; un lien
+    mène au plan.
+36. Lectures → « Toutes » → ordre « Les plus annotées » : Bernard & Moreau en tête ; « Année » : les
+    plus récentes d'abord ; « Auteur » : alphabétique. Recharger : l'ordre choisi est gardé.
+37. Lecteur (Bernard & Moreau) : les notes rangées dans le plan affichent « plan 1.1 · p. 1 ».
+38. Lecteur : ouvrir une note. La couleur choisie est une pastille avec son nom et une coche ; survoler
+    une autre couleur affiche son nom dans une bulle ; un clic l'ouvre avec une petite animation. Au
+    clavier, ← → changent la couleur. Sélectionner un passage : survoler une couleur de la barre affiche
+    « Méthode 2 » sous la barre (sur iPad ou téléphone, en appuyant). Vérifier en thème sombre.
+
