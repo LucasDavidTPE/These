@@ -305,4 +305,6 @@ trier, intuitif au possible ».
 - [x] Plan de rédaction (0.53.0) : `#/plan`, parties sur 3 niveaux, notes rangées et ordonnées
       (clic, glisser, feuille au téléphone), plan collé ou tiré des étiquettes, Word et Markdown
 - [x] « → Plan… » sur une note ouverte (lecteur, Notes, Trier) (0.53.1)
+- [x] « À lire pour cette partie » dans le plan (0.54.0) : références non lues, mots communs
+      (titre, apport) avec la partie et ses notes, les mots rares d'abord
 

@@ -9,6 +9,7 @@ import type { Block, Run } from "../docx";
 import type { Reference } from "../library";
 import { stableJson } from "../store/files";
 import { quoteCitation, quoteSource, type LibraryNote } from "./library";
+import { keywords } from "./suggest";
 
 export const PLAN_PATH = "bibliotheque/plan-de-redaction.json";
 
@@ -243,4 +244,28 @@ export function planFromTags(notes: readonly LibraryNote[], tags: readonly strin
     for (const n of notes) if (n.a.tags.includes(t)) p = placeNote(p, r.id, keyOfNote(n));
   }
   return p;
+}
+
+/**
+ * References not read yet that seem to speak of what a section is about: the words of its title,
+ * its idea, its notes and their tags, against the title and the contribution of each reference
+ * (rare words count more). Two words in common at least; the references already quoted are left out.
+ */
+export function readingFor(s: PlanSection, byKey: ReadonlyMap<string, LibraryNote>, refs: readonly Reference[], max = 3): Reference[] {
+  const notes = s.notes.map((k) => byKey.get(k)).filter((n): n is LibraryNote => !!n);
+  const words = keywords([s.titre, s.texte, ...notes.flatMap((n) => [n.a.quote, n.a.note, ...n.a.tags])].join(" "));
+  const quoted = new Set(notes.map((n) => n.refId));
+  const cands = refs.filter((r) => r.statut !== "Lu" && r.statut !== "Écarté" && !quoted.has(r.id));
+  const kw = cands.map((r) => keywords(`${r.titre} ${r.contribution} ${r.commentaire}`));
+  const df = new Map<string, number>();
+  for (const k of kw) for (const w of k) df.set(w, (df.get(w) ?? 0) + 1);
+  return cands
+    .map((r, i) => {
+      const shared = [...kw[i]!].filter((w) => words.has(w));
+      return { r, n: shared.length, score: shared.reduce((t, w) => t + Math.log(1 + cands.length / df.get(w)!), 0) };
+    })
+    .filter((x) => x.n >= 2)
+    .sort((a, b) => b.score - a.score || a.r.id.localeCompare(b.r.id))
+    .slice(0, max)
+    .map((x) => x.r);
 }

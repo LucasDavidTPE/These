@@ -12,6 +12,7 @@ import {
   placeNote,
   placements,
   planBlocks,
+  readingFor,
   planFromTags,
   planFromText,
   planJson,
@@ -24,6 +25,8 @@ import {
   type PlanSection,
 } from "../../core/annotations/plan";
 import { mediumDay } from "../../core/dates";
+import { referenceLabel, type Reference } from "../../core/library";
+import { library } from "../../core/views";
 import { copyRich } from "../../platform/clipboard";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useToday, useWs } from "../context";
@@ -53,6 +56,7 @@ export function PlanPage() {
   const plan = parsePlan(ws.read(PLAN_PATH));
   const save = (p: Plan) => void ws.write(PLAN_PATH, planJson(p));
   const byKey = new Map(all.map((n) => [keyOfNote(n), n]));
+  const refs = [...library(ws).byId.values()];
   const placed = placements(plan);
   const num = numbering(plan);
   const nPlaced = [...placed.keys()].filter((k) => byKey.has(k)).length;
@@ -269,6 +273,7 @@ export function PlanPage() {
               sections={plan.sections}
               numbers={num}
               byKey={byKey}
+              refs={refs}
               onChoose={() => setChosen(s.id)}
               onAddNotes={() => {
                 setChosen(s.id);
@@ -339,6 +344,7 @@ function SectionCard({
   sections,
   numbers,
   byKey,
+  refs,
   plan,
   onChoose,
   onPlan,
@@ -355,6 +361,7 @@ function SectionCard({
   sections: readonly PlanSection[];
   numbers: ReadonlyMap<string, string>;
   byKey: ReadonlyMap<string, LibraryNote>;
+  refs: readonly Reference[];
   plan: Plan;
   onChoose(): void;
   onPlan(p: Plan): void;
@@ -365,6 +372,7 @@ function SectionCard({
 }) {
   const [editText, setEditText] = useState(!!s.texte);
   const notes = s.notes.filter((k) => byKey.has(k));
+  const toRead = current ? readingFor(s, byKey, refs) : [];
   return (
     <section
       className={`plan-section niveau-${s.niveau}${current ? " courante" : ""}${over ? " survol" : ""}`}
@@ -484,6 +492,19 @@ function SectionCard({
         <button className="bouton petit plan-ajouter-notes" onClick={onAddNotes}>
           + Ranger des notes ici
         </button>
+      ) : null}
+      {current && toRead.length ? (
+        <p className="petit plan-a-lire">
+          <span className="discret">À lire pour cette partie : </span>
+          {toRead.map((r, i) => (
+            <span key={r.id}>
+              {i ? " · " : ""}
+              <a href={`#/lectures/${r.id}`} title={r.titre}>
+                {referenceLabel(r)}
+              </a>
+            </span>
+          ))}
+        </p>
       ) : null}
     </section>
   );

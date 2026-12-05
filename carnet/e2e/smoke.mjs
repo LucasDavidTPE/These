@@ -175,6 +175,11 @@ try {
       if (!(await page.isVisible("text=/Action issue de la réunion du test — réunion du/"))) fail("compte rendu : action dans les tâches");
       if (!(await page.isVisible(".a-relire >> text=/Few studies compare both scales|Specimens were cored/"))) fail("aujourd'hui : une note à relire");
 
+      // Before Dubois is marked as read below: proposed for the first section of the plan.
+      await page.goto(BASE + "#/plan");
+      await page.waitForSelector(".plan-section");
+      if (!(await page.isVisible(".plan-section.courante .plan-a-lire >> text=Dubois"))) fail("plan : à lire pour la partie");
+
       await page.goto(BASE + "#/lectures/BIB-003");
       await page.waitForTimeout(200);
       await page.click("text=Imprimer la fiche");

@@ -366,4 +366,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     ou « Plan à partir des étiquettes ». Au téléphone : « + Ranger des notes ici » ouvre la feuille.
 31. Dans le lecteur, ouvrir une note → « → Plan… » → une partie : la liste affiche « Plan : 1.2 ✓ »,
     et la note est dans le plan. « Retirer de 1.2 » l'enlève.
+32. Plan → choisir une partie : « À lire pour cette partie : … » (démo : partie 1 → Dubois et al.).
+    Avec tes vraies références : les propositions ont-elles du sens ? (sinon, noter des exemples)
 

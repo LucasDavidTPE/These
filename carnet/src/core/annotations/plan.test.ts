@@ -3,6 +3,7 @@ import type { Reference } from "../library";
 import type { LibraryNote } from "./library";
 import {
   addSection,
+  readingFor,
   planFromTags,
   planFromText,
   keyOfNote,
@@ -138,5 +139,22 @@ describe("writing plan", () => {
       ["Module", ["BIB-001/a", "BIB-001/b"]],
       ["Calage", ["BIB-001/a"]],
     ]);
+  });
+
+  it("what to read for a section: unread references sharing its words, the rare ones first", () => {
+    const r = (id: string, titre: string, contribution = "", statut = "À lire") => ({ ...ref, id, titre, contribution, statut }) as Reference;
+    const refs = [
+      r("BIB-002", "Restrained cooling at low temperature", "Température de rupture des enrobés"),
+      r("BIB-003", "Fatigue of bituminous mixtures", "Essais de fatigue sur enrobés"),
+      r("BIB-004", "Low temperature cracking", "Fissuration à basse température", "Lu"),
+      r("BIB-005", "Specimen size in fatigue tests", "Taille des éprouvettes"),
+      r("BIB-001", "A unified model", "fatigue specimen tests"),
+    ];
+    const n = note("a", "Fatigue tests on small specimens", "", "surlignage");
+    const byKey = new Map([[keyOfNote(n), n]]);
+    const s = { id: "s1", titre: "Essais de fatigue", niveau: 1 as const, texte: "", notes: [keyOfNote(n)] };
+    // Read, already quoted (BIB-001) or with one word in common: left out.
+    expect(readingFor(s, byKey, refs).map((x) => x.id)).toEqual(["BIB-005", "BIB-003"]);
+    expect(readingFor({ ...s, notes: [], titre: "Rien" }, byKey, refs)).toEqual([]);
   });
 });
