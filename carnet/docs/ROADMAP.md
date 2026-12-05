@@ -312,4 +312,6 @@ trier, intuitif au possible ».
 - [x] Vues enregistrées des notes (0.56.0) : filtres + regroupement + affichage sous un nom,
       `bibliotheque/vues-notes.json`, chaque vue est aussi un lien `#/notes?…`
 - [x] « Dans ton plan » sur la fiche d'une référence (0.56.1)
+- [x] Ordre des Lectures (0.57.0) : priorité, annotées récemment, les plus annotées, année, auteur
+      (gardé sur l'appareil)
 

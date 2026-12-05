@@ -276,6 +276,40 @@ export interface RankedReference {
   hours: number;
 }
 
+export type ReferenceOrder = "priorite" | "annotees" | "notes" | "annee" | "auteur";
+
+/**
+ * Another order for the list: the references annotated most recently, the most annotated, the
+ * newest, or by first author; ties keep the order given (the priority).
+ */
+export function sortRanked(list: readonly RankedReference[], by: ReferenceOrder, notes: ReadonlyMap<string, number>, lastNote: ReadonlyMap<string, string>): RankedReference[] {
+  const key = (r: RankedReference): [number | string, number | string] => {
+    switch (by) {
+      case "annotees":
+        return [lastNote.get(r.ref.id) ?? "", 0];
+      case "notes":
+        return [notes.get(r.ref.id) ?? 0, 0];
+      case "annee":
+        return [r.ref.annee ?? 0, 0];
+      case "auteur":
+        return [0, r.ref.auteurs.trim() ? r.citation.toLocaleLowerCase("fr") : "\uffff"];
+      default:
+        return [0, 0];
+    }
+  };
+  if (by === "priorite") return [...list];
+  return list
+    .map((r, i) => ({ r, i, k: key(r) }))
+    .sort((a, b) => {
+      const [x, y] = [a.k[0], b.k[0]];
+      // The first key goes from the most to the least (recent, annotated, new); the second, alphabetical.
+      if (x !== y) return x < y ? 1 : -1;
+      if (a.k[1] !== b.k[1]) return String(a.k[1]).localeCompare(String(b.k[1]), "fr");
+      return a.i - b.i;
+    })
+    .map((x) => x.r);
+}
+
 /** All references with their computed columns, best score first, then the workbook order. */
 export function rank(refs: readonly Reference[], p: LibraryParameters, today: string): RankedReference[] {
   const mc = currentMonth(today, p);

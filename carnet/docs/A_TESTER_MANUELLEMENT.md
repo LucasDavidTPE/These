@@ -375,4 +375,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     l'autre appareil (après synchronisation) : la vue y est. « × » l'oublie.
 35. Lectures → Bernard & Moreau : « Dans ton plan : 1 … · 1.1 … » avec le nombre de notes ; un lien
     mène au plan.
+36. Lectures → « Toutes » → ordre « Les plus annotées » : Bernard & Moreau en tête ; « Année » : les
+    plus récentes d'abord ; « Auteur » : alphabétique. Recharger : l'ordre choisi est gardé.
 

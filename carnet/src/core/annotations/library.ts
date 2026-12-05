@@ -37,6 +37,18 @@ export function annotationsOf(ws: Pick<Reader, "read"> & object, ref: string): A
   return memo(ws, `annotations:${ref}`, () => parseAnnotations(ref, ws.read(annotationsPath(ref))));
 }
 
+/** When each reference was last annotated (the latest change of one of its notes). */
+export function lastNoteByRef(ws: Reader): Map<string, string> {
+  return memo(ws, "lastNoteByRef", () => {
+    const out = new Map<string, string>();
+    for (const { refId, a } of libraryNotes(ws)) {
+      const t = a.modified || a.created;
+      if (t > (out.get(refId) ?? "")) out.set(refId, t);
+    }
+    return out;
+  });
+}
+
 /** Every tag used, most used first (suggestions when tagging). */
 export function libraryTags(ws: Reader): string[] {
   return memo(ws, "libraryTags", () => tagCounts(libraryNotes(ws)).map(([t]) => t));

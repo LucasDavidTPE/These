@@ -4140,3 +4140,17 @@ kbd {
   min-height: 34px;
   padding: 4px 8px;
 }
+
+.lectures-filtre {
+  display: flex;
+  gap: 0.5rem;
+}
+.lectures-filtre input {
+  flex: 1;
+  min-width: 0;
+}
+.lectures-filtre select {
+  width: auto;
+  flex: none;
+  max-width: 45%;
+}

@@ -17,7 +17,9 @@ import {
   photoPath,
   rank,
   score,
+  sortRanked,
   state,
+  type RankedReference,
   themeDraft,
   type Reference,
 } from "./library";
@@ -190,5 +192,32 @@ describe("kDrive link of a PDF", () => {
     const text = patchReference("BIB-001", JSON.stringify({ id: "BIB-001", cle: "A2020", titre: "T", inconnu: 1 }), { lienKdrive: "https://kdrive.infomaniak.com/app/drive/1/files/2" });
     expect(JSON.parse(text)).toMatchObject({ inconnu: 1, lienKdrive: "https://kdrive.infomaniak.com/app/drive/1/files/2" });
     expect(parseReference("BIB-001", text).lienKdrive).toBe("https://kdrive.infomaniak.com/app/drive/1/files/2");
+  });
+});
+
+describe("other orders of the reading list", () => {
+  const r = (id: string, auteurs: string, annee: number | null): RankedReference => ({
+    ref: { id, auteurs, annee, cle: auteurs ? `${id}k` : "" } as Reference,
+    citation: auteurs ? `${auteurs} (${annee})` : "",
+    state: "",
+    score: 0,
+    hours: 0,
+  });
+  const list = [r("BIB-001", "Martin", 2019), r("BIB-002", "", null), r("BIB-003", "Bernard", 2017), r("BIB-004", "Dubois", 2021)];
+  const notes = new Map([
+    ["BIB-003", 7],
+    ["BIB-004", 2],
+  ]);
+  const last = new Map([
+    ["BIB-003", "2026-11-01T10:00:00Z"],
+    ["BIB-004", "2026-12-01T10:00:00Z"],
+  ]);
+  const ids = (by: Parameters<typeof sortRanked>[1]) => sortRanked(list, by, notes, last).map((x) => x.ref.id);
+  it("priority kept, or recently annotated, most annotated, newest, by author (ties in the given order)", () => {
+    expect(ids("priorite")).toEqual(["BIB-001", "BIB-002", "BIB-003", "BIB-004"]);
+    expect(ids("annotees")).toEqual(["BIB-004", "BIB-003", "BIB-001", "BIB-002"]);
+    expect(ids("notes")).toEqual(["BIB-003", "BIB-004", "BIB-001", "BIB-002"]);
+    expect(ids("annee")).toEqual(["BIB-004", "BIB-001", "BIB-003", "BIB-002"]);
+    expect(ids("auteur")).toEqual(["BIB-003", "BIB-004", "BIB-001", "BIB-002"]);
   });
 });

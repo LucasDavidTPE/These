@@ -1,16 +1,26 @@
 import { Suspense, lazy, useCallback, useState } from "react";
-import { PARAMETERS_PATH, currentMonth, monthLabel, onShelf, rank, readAxisNames, readObjectives, type RankedReference, type Shelf } from "../../core/library";
+import { PARAMETERS_PATH, currentMonth, monthLabel, onShelf, rank, readAxisNames, readObjectives, sortRanked, type RankedReference, type ReferenceOrder, type Shelf } from "../../core/library";
 import { normalize } from "../../core/text";
 import { isOpenLead } from "../../core/leads";
 import { isUrgent, requestAlert } from "../../core/requests";
 import { leads, library, requests } from "../../core/views";
-import { notesCount, tagsByRef } from "../../core/annotations/library";
+import { lastNoteByRef, notesCount, tagsByRef } from "../../core/annotations/library";
+import { prefs } from "../../platform/prefs";
 import { useToday, useWs } from "../context";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
 import { readingSheet } from "../../core/sheets";
 
 // The QR code and the sheets: loaded when printing.
 const PrintSheets = lazy(() => import("../components/PrintSheets").then((m) => ({ default: m.PrintSheets })));
+
+const ORDERS: [ReferenceOrder, string][] = [
+  ["priorite", "Priorité"],
+  ["annotees", "Annotées récemment"],
+  ["notes", "Les plus annotées"],
+  ["annee", "Année"],
+  ["auteur", "Auteur"],
+];
+const ORDER_KEY = "carnet.lectures.ordre";
 
 const SHELVES: [Shelf, string][] = [
   ["a-lire", "À lire"],
@@ -48,8 +58,12 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const inAxis = axis === null ? ranked : ranked.filter((r) => r.ref.axe === axis);
   // Found by its citation, title, authors, key, contribution, or the tags of its reading notes.
   const noteTags = tagsByRef(ws);
-  const shown = words.length ? inAxis.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle} ${r.ref.contribution} ${noteTags.get(r.ref.id) ?? ""}`).includes(w))) : inAxis;
-  const sorted: RankedReference[] = shelf === "lu" ? [...shown].sort((a, b) => b.ref.dateLecture.localeCompare(a.ref.dateLecture)) : shown;
+  const shown = words.length
+    ? inAxis.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle} ${r.ref.contribution} ${noteTags.get(r.ref.id) ?? ""}`).includes(w)))
+    : inAxis;
+  const [order, setOrder] = useState<ReferenceOrder>(() => ORDERS.find(([o]) => o === prefs.get(ORDER_KEY))?.[0] ?? "priorite");
+  const byPriority: RankedReference[] = shelf === "lu" ? [...shown].sort((a, b) => b.ref.dateLecture.localeCompare(a.ref.dateLecture)) : shown;
+  const sorted = sortRanked(byPriority, order, counts, lastNoteByRef(ws));
 
   return (
     <div className="page">
@@ -111,7 +125,25 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         ))}
       </nav>
 
-      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer : auteur, titre, clé, étiquette…" aria-label="Filtrer les références" />
+      <div className="lectures-filtre">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer : auteur, titre, clé, étiquette…" aria-label="Filtrer les références" />
+        <select
+          value={order}
+          aria-label="Ordre de la liste"
+          title={order === "priorite" && shelf === "lu" ? "Les dernières lues d'abord" : undefined}
+          onChange={(e) => {
+            const o = e.target.value as ReferenceOrder;
+            setOrder(o);
+            prefs.set(ORDER_KEY, o);
+          }}
+        >
+          {ORDERS.map(([o, label]) => (
+            <option key={o} value={o}>
+              {o === "priorite" && shelf === "lu" ? "Lues récemment" : label}
+            </option>
+          ))}
+        </select>
+      </div>
       {axisNames.size ? (
         <div className="axes" role="group" aria-label="Axe de la thèse">
           <button className={axis === null ? "puce-filtre actif" : "puce-filtre"} aria-pressed={axis === null} onClick={() => setAxis(null)}>
@@ -129,9 +161,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
       ) : null}
 
       {refs.length === 0 ? (
-        <p className="discret">
-          Aucune référence pour l'instant. Reprends celles de l'ancienne appli (Réglages → Reprendre les données) ou ajoute-en une avec « + Référence ».
-        </p>
+        <p className="discret">Aucune référence pour l'instant. Reprends celles de l'ancienne appli (Réglages → Reprendre les données) ou ajoute-en une avec « + Référence ».</p>
       ) : sorted.length === 0 ? (
         <p className="discret">Rien ici.</p>
       ) : shelf === "a-lire" || shelf === "en-cours" ? (
@@ -155,7 +185,12 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
               </span>
               <span className="liste-detail deux-lignes">{r.ref.titre}</span>
               <span className="discret petit">
-                {[r.ref.priorite, r.hours ? `≈ ${r.hours} h` : "", counts.get(r.ref.id) ? `${counts.get(r.ref.id)} note${counts.get(r.ref.id)! > 1 ? "s" : ""}` : "", r.ref.statut === "Lu" && r.ref.dateLecture ? `lu le ${r.ref.dateLecture.split("-").reverse().join("/")}` : ""]
+                {[
+                  r.ref.priorite,
+                  r.hours ? `≈ ${r.hours} h` : "",
+                  counts.get(r.ref.id) ? `${counts.get(r.ref.id)} note${counts.get(r.ref.id)! > 1 ? "s" : ""}` : "",
+                  r.ref.statut === "Lu" && r.ref.dateLecture ? `lu le ${r.ref.dateLecture.split("-").reverse().join("/")}` : "",
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
@@ -164,7 +199,11 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         ))}
       </ul>
       {creating ? <NewReferenceDialog onClose={() => setCreating(false)} /> : null}
-      {printing ? <Suspense fallback={null}><PrintSheets sheets={sorted.map((r) => readingSheet(r.ref, params, today, window.location.href))} onDone={endPrint} /></Suspense> : null}
+      {printing ? (
+        <Suspense fallback={null}>
+          <PrintSheets sheets={sorted.map((r) => readingSheet(r.ref, params, today, window.location.href))} onDone={endPrint} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

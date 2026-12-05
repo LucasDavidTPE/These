@@ -275,6 +275,11 @@ try {
       if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");
       const [csv] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".notes-exports >> text=Excel")]);
       if (!csv.suggestedFilename().endsWith(".csv")) fail("grille : export Excel");
+      // The reading list in another order: the most annotated first.
+      await page.goto(BASE + "#/lectures?etagere=toutes");
+      await page.selectOption('[aria-label="Ordre de la liste"]', "notes");
+      if (!(await page.locator(".liste .liste-titre").first().textContent())?.includes("Bernard")) fail("lectures : les plus annotées d'abord");
+      await page.selectOption('[aria-label="Ordre de la liste"]', "priorite");
       // The reference says where its notes are in the plan.
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForSelector(".dans-le-plan");
