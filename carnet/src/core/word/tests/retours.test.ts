@@ -119,7 +119,7 @@ describe("PDF annoté", () => {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const doc = await pdfjs.getDocument({ data: pdfAnnote(), verbosity: 0 }).promise;
     const brutes = await lireAnnotations(doc as never);
-    await doc.destroy();
+    await doc.loadingTask.destroy();
     expect(brutes.map((a) => [a.sousType, a.contenu, a.auteur, a.couvert])).toEqual([
       ["Text", "A reformuler", "Sergio", ""],
       ["Highlight", "Verifier", "Anne", "tout"],

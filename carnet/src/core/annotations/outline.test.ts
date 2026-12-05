@@ -7,7 +7,7 @@ describe("outline of a PDF", () => {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const doc = await pdfjs.getDocument({ data: new Uint8Array(readFileSync("public/demo/Bernard2017.pdf")), verbosity: 0 }).promise;
     const outline = await readOutline(doc as never);
-    await doc.destroy();
+    await doc.loadingTask.destroy();
     expect(outline.map((o) => [o.title, o.page, o.depth])).toEqual([
       ["Abstract", 1, 0],
       ["1. Introduction", 1, 0],

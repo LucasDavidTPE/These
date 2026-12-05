@@ -67,6 +67,13 @@ export interface Manuscrit {
   type: TypeDocument;
   titre: string;
   parties: Partie[];
+  /**
+   * Ajout du Carnet : le seul `.docx` du document (`racine:chemin`), quand il est écrit d'un seul
+   * tenant. Les parties, s'il y en avait, sont gardées mais ne servent plus.
+   */
+  fichier?: string;
+  /** Ajout du Carnet : objectif de mots par chapitre, par clé de titre (manuscriptFile.ts). */
+  objectifs?: Record<string, number>;
   lecture: ReglagesLecture;
   fusion: ReglagesFusion;
 }
@@ -116,11 +123,16 @@ export function lireManuscrit(brut: unknown): Manuscrit {
       objectifMots: typeof o.objectifMots === "number" && o.objectifMots > 0 ? Math.round(o.objectifMots) : null,
     });
   }
+  const objectifs: Record<string, number> = {};
+  if (typeof b.objectifs === "object" && b.objectifs !== null)
+    for (const [k, v] of Object.entries(b.objectifs as Record<string, unknown>)) if (k && typeof v === "number" && v > 0) objectifs[k] = Math.round(v);
   return {
     version: 1,
     type: types.includes(txt(b.type)) ? (txt(b.type) as TypeDocument) : "these",
     titre: txt(b.titre) || "Manuscrit",
     parties,
+    ...(txt(b.fichier) ? { fichier: txt(b.fichier) } : {}),
+    ...(Object.keys(objectifs).length ? { objectifs } : {}),
     lecture: {
       consignes: listeTxt(l.consignes, LECTURE_PAR_DEFAUT.consignes),
       miniSommaires: listeTxt(l.miniSommaires, LECTURE_PAR_DEFAUT.miniSommaires),

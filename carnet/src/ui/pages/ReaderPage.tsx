@@ -38,6 +38,7 @@ import { ColorPicker } from "../components/ColorPicker";
 import { anchorPassages } from "../../core/annotations/aiReading";
 import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
 import { PdfPageView, readSelection, type PageSelection, type Tool } from "../components/reader/PdfPageView";
+import { arrowsTaken, typing } from "../keys";
 
 interface Loaded {
   doc: PdfDocument;
@@ -62,7 +63,6 @@ const SHORTCUTS: [string[], string][] = [
   [["Échap"], "Désélectionner, revenir à l'outil Texte"],
   [["?"], "Cette aide"],
 ];
-const editing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 function scrollToPage(root: HTMLElement | null, page: number, y = 0): void {
   const el = root?.querySelector<HTMLElement>(`.pdf-page[data-page="${page}"]`);
@@ -203,7 +203,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
     };
   }, [id, demoPdf]);
 
-  useEffect(() => () => void pdf?.doc.destroy(), [pdf]);
+  useEffect(() => () => void pdf?.doc.loadingTask.destroy(), [pdf]);
 
   useEffect(() => {
     if (!pdf) return;
@@ -439,7 +439,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
         requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".lecteur-recherche input")?.select());
         return;
       }
-      if (editing(e.target)) return;
+      if (typing(e)) return;
       if (pdf && e.key === "/" && !sel) {
         e.preventDefault();
         e.stopPropagation(); // not the Carnet's search
@@ -479,12 +479,12 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
       } else if ((e.key === "Delete" || e.key === "Backspace") && selected) {
         e.preventDefault();
         remove(selected);
-      } else if (pdf && (e.key === "PageDown" || e.key === "ArrowRight") && !e.altKey) {
+      } else if (pdf && (e.key === "PageDown" || e.key === "ArrowRight") && !e.altKey && !arrowsTaken(e)) {
         if (e.key === "ArrowRight") {
           e.preventDefault();
           goTo(Math.min(pdf.sizes.length, current + 1));
         }
-      } else if (pdf && e.key === "ArrowLeft" && !e.altKey) {
+      } else if (pdf && e.key === "ArrowLeft" && !e.altKey && !arrowsTaken(e)) {
         e.preventDefault();
         goTo(Math.max(1, current - 1));
       }

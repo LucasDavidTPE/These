@@ -7,7 +7,11 @@ export function Dialog({ title, onClose, children, footer }: { title: string; on
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape" || e.isComposing) return;
+      // Escape in a text being written leaves the text (kept); a second Escape closes.
+      const t = e.target;
+      if (t instanceof HTMLTextAreaElement && t.value.trim()) return t.blur();
+      onClose();
     };
     window.addEventListener("keydown", onKey);
     const first = ref.current?.querySelector<HTMLElement>("[autofocus], input, textarea, select, button");

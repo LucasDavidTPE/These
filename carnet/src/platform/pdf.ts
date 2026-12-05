@@ -133,6 +133,6 @@ export async function pdfTexts(ref: string, fallback?: () => Promise<Uint8Array 
     await store?.put(key(ref), new Response(JSON.stringify(texts), { headers: { "content-type": "application/json" } })).catch(() => undefined);
     return texts;
   } finally {
-    void doc.destroy();
+    void doc.loadingTask.destroy();
   }
 }

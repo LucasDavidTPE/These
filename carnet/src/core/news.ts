@@ -27,11 +27,24 @@ export const NEWS: readonly News[] = [
     href: "#/campagnes",
   },
   {
-    version: "0.60.0",
+    version: "0.60.2",
     title: "Lire confortablement sur le portable",
     detail:
       "Dans le lecteur, sur un petit écran, le menu se réduit à ses icônes : le PDF gagne toute la place (« Réduire le menu », en bas, pour choisir toi-même). Le panneau des notes s'élargit ou se réduit en tirant son bord gauche. Cliquer sur une note ou sur son passage amène au surlignage, au milieu de l'écran, et le fait clignoter.",
     href: "#/lectures",
+  },
+  {
+    version: "0.60.1",
+    title: "Les raccourcis se taisent quand tu écris",
+    detail:
+      "Les raccourcis du Carnet (n, /, ?, chiffres, flèches…) ne se déclenchent plus pendant une saisie, ni pendant un accent en cours (^, ¨). Dans le lecteur, les flèches sur la couleur d'une note changent la couleur sans tourner la page. Échap dans un texte en cours le garde : un second Échap ferme la fenêtre.",
+  },
+  {
+    version: "0.60.0",
+    title: "Les manuscrits, lus dans ton fichier Word",
+    detail:
+      "Manuscrits : choisis le dossier de ta thèse (ou d'un article) une fois par PC. Le Carnet lit le plan dans les titres de Word, compte les mots, les « à rédiger » et les commentaires chapitre par chapitre, et relit tout seul le fichier quand tu reviens d'avoir écrit. Un objectif par chapitre, et ce que tu as écrit en 7 jours.",
+    href: "#/manuscrits",
   },
   {
     version: "0.59.1",

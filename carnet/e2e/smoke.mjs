@@ -278,6 +278,21 @@ try {
       await page.fill(".annotation.choisi input", "dimensionnement");
       await page.keyboard.press("Enter");
       if ((await page.locator(".surligne").count()) < 6) fail("lecteur : surlignage affiché");
+      // Shortcuts stay quiet while writing: n, digits, j, ?, / and the arrows go into the note.
+      const pageBefore = await page.inputValue(".lecteur-pages-num input");
+      await page.click(".annotation.choisi textarea");
+      await page.keyboard.press("End");
+      await page.keyboard.type(" n1j?/");
+      await page.keyboard.press("ArrowLeft");
+      if (!(await page.inputValue(".annotation.choisi textarea")).endsWith(" n1j?/")) fail("raccourcis : la note reçoit ce qui est tapé");
+      if (await page.isVisible('[role="dialog"] >> text=Raccourcis du lecteur')) fail("raccourcis : « ? » en écrivant");
+      if (await page.isVisible(".lecteur-recherche input")) fail("raccourcis : « / » en écrivant");
+      if ((await page.inputValue(".lecteur-pages-num input")) !== pageBefore) fail("raccourcis : flèche en écrivant");
+      // The arrows on the colour of a note change the colour, not the page.
+      await page.focus('.annotation.choisi [role="radio"][aria-checked="true"]');
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowLeft");
+      if ((await page.inputValue(".lecteur-pages-num input")) !== pageBefore) fail("raccourcis : flèche sur la couleur d'une note");
       await page.goto(BASE + "#/notes");
       await page.waitForSelector(".notes-groupe");
       await page.click('.puce-filtre:has-text("#dimensionnement")').catch(() => fail("notes : étiquette nouvelle"));
@@ -309,6 +324,16 @@ try {
       await page.keyboard.press("Escape");
       await page.keyboard.press("Control+f");
       await page.waitForSelector(".lecteur-recherche input", { timeout: 2000 }).catch(() => fail("lecteur : Ctrl+F cherche dans le PDF"));
+      // Escape while writing a capture keeps the text; a second Escape closes.
+      await page.goto(BASE + "#/");
+      await page.waitForSelector("main .page h1");
+      await page.keyboard.press("n");
+      await page.waitForSelector('[aria-label="Texte de la capture"]');
+      await page.keyboard.type("Idée à garder");
+      await page.keyboard.press("Escape");
+      if (!(await page.isVisible('[aria-label="Texte de la capture"]'))) fail("capture : Échap en écrivant ferme et perd le texte");
+      await page.keyboard.press("Escape");
+      if (await page.isVisible('[aria-label="Texte de la capture"]')) fail("capture : un second Échap ferme");
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       if (!(await page.isVisible(".notes-ref >> text=Reprendre p. 2 / 2"))) fail("référence : reprendre la lecture");
@@ -586,6 +611,63 @@ try {
     await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 15000 });
     const placed = await page.waitForFunction((n) => document.querySelectorAll(".surligne").length > n, before, { timeout: 8000 }).catch(() => null);
     if (!placed) fail("passages d'une IA : surlignage placé dans le PDF");
+    await ctx.close();
+  }
+
+  // A manuscript in one Word file (a fake kDrive folder): created, its file read, its plan shown.
+  {
+    const { zipSync, strToU8 } = createRequire(import.meta.url)("fflate");
+    const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const para = (t, st = "") => `<w:p>${st ? `<w:pPr><w:pStyle w:val="${st}"/></w:pPr>` : ""}<w:r><w:t xml:space="preserve">${t}</w:t></w:r></w:p>`;
+    const words = (n) => Array.from({ length: n }, (_, i) => `mot${i}`).join(" ");
+    const styles = `<w:styles ${NS}>${[1, 2]
+      .map((n) => `<w:style w:type="paragraph" w:styleId="Titre${n}"><w:name w:val="heading ${n}"/></w:style>`)
+      .join("")}<w:style w:type="paragraph" w:styleId="Consigne"><w:name w:val="Consigne"/></w:style></w:styles>`;
+    const body = [para("Introduction", "Titre1"), para(words(40)), para("Méthodes", "Titre1"), para("Essais", "Titre2"), para(words(60)), para("À rédiger : le protocole", "Consigne")].join("");
+    const docx = zipSync({ "word/document.xml": strToU8(`<w:document ${NS}><w:body>${body}</w:body></w:document>`), "word/styles.xml": strToU8(styles) });
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, locale: "fr-FR", serviceWorkers: "block" });
+    await ctx.addInitScript(
+      (bytes) => {
+        const file = { kind: "file", name: "Article.docx", getFile: async () => new File([new Uint8Array(bytes)], "Article.docx", { lastModified: 1700000000000 }) };
+        const lock = { kind: "file", name: "~$Article.docx", getFile: async () => new File([], "~$Article.docx") };
+        const dir = {
+          kind: "directory",
+          name: "Article",
+          queryPermission: async () => "granted",
+          requestPermission: async () => "granted",
+          async *values() {
+            yield file;
+            yield lock;
+          },
+          getFileHandle: async (n) => {
+            if (n === file.name) return file;
+            throw new Error("NotFound");
+          },
+          getDirectoryHandle: async () => {
+            throw new Error("NotFound");
+          },
+          resolve: async () => null,
+        };
+        window.showDirectoryPicker = async () => dir;
+      },
+      [...docx],
+    );
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`manuscrit en un fichier : ${e.message}`));
+    await page.goto(BASE + "#/manuscrits");
+    await page.click("text=Nouveau document…");
+    await page.fill(".ms-nouveau input", "Article RILEM");
+    await page.click(".ms-nouveau button[type=submit]");
+    await page.click("text=Choisir le dossier du manuscrit…");
+    if (!(await page.waitForSelector(".ms-chapitre", { timeout: 8000 }).catch(() => null))) fail("manuscrit en un fichier : fichier lu après le choix du dossier");
+    const names = await page.locator(".ms-chapitre .partie-nom").allInnerTexts();
+    if (names.join("|") !== "Introduction|Méthodes") fail(`manuscrit en un fichier : plan lu dans les titres (${names.join(", ")})`);
+    if (!(await page.isVisible(".ms-chapitre >> nth=1 >> text=1 « à rédiger »"))) fail("manuscrit en un fichier : « à rédiger » par section");
+    await page.fill('[aria-label="Objectif de mots : Méthodes"]', "3000");
+    await page.locator('[aria-label="Objectif de mots : Méthodes"]').blur();
+    if (!(await page.waitForSelector(".page-titre >> text=/sur 3.000/", { timeout: 4000 }).catch(() => null))) fail("manuscrit en un fichier : objectif par section");
+    await page.goto(BASE + "#/manuscrits");
+    if (!(await page.isVisible("text=Article.docx"))) fail("manuscrit en un fichier : fichier dans la liste");
     await ctx.close();
   }
 

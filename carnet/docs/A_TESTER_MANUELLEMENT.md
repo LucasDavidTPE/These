@@ -424,3 +424,18 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     nuance de la couleur de la formulation. « Télécharger la campagne en Excel » puis « Excel »
     sur une formulation : ouvrir dans Excel → feuilles Synthèse, Éprouvettes (pesées, variation,
     résultats), une feuille de courbes par formulation ; première ligne en gras et figée.
+45. **Manuscrit en un seul fichier** (PC, Edge, Chrome ou Brave avec l'accès aux dossiers) :
+    Manuscrits → « Nouveau document… » (ou, sur la thèse reprise de l'ancienne appli, « Passer à
+    un seul fichier… ») → « Choisir le dossier du manuscrit… » → le dossier kDrive/OneDrive de la
+    thèse. Le plan apparaît : un bloc par chapitre (Titre 1), ses sections (Titre 2) et
+    sous-sections (Titre 3) en dépliant ; les mots, les « à rédiger », les commentaires de Word.
+    Vérifier que les totaux ressemblent à ceux de Word (Révision → Statistiques ; le Carnet ne
+    compte pas les consignes). Saisir un objectif sur un chapitre : la jauge et le total en tête
+    de page suivent. Écrire quelques phrases dans Word, enregistrer, revenir sur le Carnet : le
+    chapitre est relu tout seul (heure « lu le » mise à jour). Le lendemain, Edge redemande
+    l'accès : « Relire le fichier ». Sur l'autre PC : même dossier à choisir une fois ; sur le
+    téléphone : le dernier état lu, en lecture seule. Après une semaine : « +N en 7 jours ».
+46. **Raccourcis pendant l'écriture** : dans une note du lecteur, taper « n », « 1 », « j », « ? »,
+    « / », un accent (ê, ë) et les flèches : tout va dans le texte, rien d'autre ne se passe. Sur
+    la couleur d'une note, les flèches changent la couleur sans tourner la page. Capture (« n ») :
+    écrire, Échap → le texte reste ; Échap encore → la fenêtre se ferme.

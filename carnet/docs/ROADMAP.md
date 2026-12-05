@@ -218,6 +218,9 @@ du bas). Rien n'a été fusionné dans la branche principale (PR #21 ouverte, à
 5. « Faire la vidéo » : voulait dire dicter ?
 6. ~~Crossref~~ — **réglé le 05/12/2026** : Lucas est d'accord. Le site peut interroger
    `api.crossref.org`, seulement sur un clic (« Compléter avec Crossref » dans Importer des PDF).
+7. ~~Manuscrits~~ — **réglé le 05/12/2026** : un manuscrit = un seul fichier Word (thèse comme
+   articles), titres en styles Titre 1/2/3 ; plus de fusion de parties pour les nouveaux
+   documents (voir « Manuscrits, refonte »).
 
 ## Bibliothèque annotée (nuit du 4 au 5 décembre)
 
@@ -336,3 +339,40 @@ ouvrable d'un clic ; je reste sur OneDrive ».
       citation placée dans le PDF par son texte (sur la page dite, puis ailleurs), tout de suite si
       le PDF est dans un dossier du PC, sinon à la première ouverture dans le lecteur
 
+
+## Manuscrits, refonte (5 décembre ; accord de Lucas : un seul fichier, titres en styles Titre, articles en Word aussi)
+
+Constat de Lucas : « très brouillon, très peu pratique ». Il écrit la thèse dans **un seul fichier
+Word** ; le directeur relit en renvoyant **le Word annoté par mail**. Ce qui gênait : ajouter les
+fichiers, ne pas voir ce que contenait une version, des retours mal rattachés (la partie était
+devinée d'après le nom du fichier reçu, `partieProbable`).
+
+Principe : un manuscrit = un dossier (kDrive ou OneDrive) choisi une fois par PC, avec un seul
+`.docx` ; le Carnet lit ce fichier, ne l'écrit jamais. La fusion de parties n'est plus proposée
+pour les nouveaux manuscrits (décision de SPEC à acter : « Manuscrits avec la fusion Word »).
+
+```
+These/                    ← dossier choisi une fois par PC
+  These_Lucas_David.docx  ← le fichier où il écrit
+  envois/2026-12-05_directeur.docx   ← copie figée de ce qui est parti
+  retours/2026-12-12_directeur.docx  ← le Word annoté reçu, déposé par le Carnet
+  .carnet/textes/2026-12-05.json     ← texte du manuscrit à une date (petit, pour comparer)
+```
+
+- [x] M1 Le manuscrit tel qu'il est (0.60.0) : plan lu dans les titres du Word (Titre 1/2/3), par
+      chapitre et section : mots, « à rédiger », commentaires, figures, tableaux, citations ;
+      analyse refaite seule à l'ouverture sur le PC si le fichier a changé (empreinte), sans
+      bouton ; courbe d'avancement par chapitre ; objectif de mots par chapitre ; résumé dans le
+      dépôt pour le téléphone (lecture seule). Anciens manuscrits à plusieurs parties : lisibles,
+      proposés au passage à un seul fichier
+- [ ] M2 Versions lisibles : texte du manuscrit gardé à chaque jour de travail (dans
+      `.carnet/textes/`, jamais dans le dépôt) ; « Envoyer au directeur » fige une copie dans
+      `envois/` ; « Ce qui a changé » entre deux dates ou depuis un envoi : mots ± par chapitre,
+      paragraphes ajoutés, retirés, modifiés (mots changés surlignés), un clic par chapitre
+- [ ] M3 Retours : « Ajouter un retour » prend le Word reçu où qu'il soit (Téléchargements…),
+      le range dans `retours/`, le rattache au dernier envoi ; chaque commentaire et chaque
+      modification suivie est placé dans **son chapitre et sa section d'après le document
+      lui-même** (plus de devinette par le nom), avec le passage commenté ; « traité » à cocher ;
+      « peut-être déjà traité » quand le passage commenté n'est plus dans le fichier actuel
+- [ ] M4 Plan de rédaction relié : ses sections suivent les titres du Word ; sur chaque section,
+      les notes de lecture rangées, l'avancement et les remarques à traiter

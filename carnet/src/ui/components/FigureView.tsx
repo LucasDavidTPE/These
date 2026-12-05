@@ -4,6 +4,7 @@ import { downloadText } from "../../platform/download";
 import { useApp } from "../context";
 import { Icon } from "./Icon";
 import { Dialog } from "./Dialog";
+import { arrowsTaken, typing } from "../keys";
 
 /** SVG of a figure as an image (scripts inside an SVG never run in an <img>). */
 export function svgSrc(svg: string): string {
@@ -25,7 +26,7 @@ export function FigureView({ figures, start, onClose }: { figures: CampaignFigur
   useEffect(() => {
     if (figures.length < 2) return;
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === "INPUT") return;
+      if (typing(e) || arrowsTaken(e)) return;
       if (e.key === "ArrowRight") go(1);
       else if (e.key === "ArrowLeft") go(-1);
     };
@@ -117,9 +118,7 @@ export function FigureView({ figures, start, onClose }: { figures: CampaignFigur
       ) : (
         <p className="discret">Pas de fiche à côté de cette figure (elle n'a pas été produite par carnet.figure).</p>
       )}
-      {!link && i?.script ? (
-        <p className="discret petit">Pour ouvrir le script d'un clic, indique le dossier du dépôt sur ce PC dans Réglages → Scripts Python.</p>
-      ) : null}
+      {!link && i?.script ? <p className="discret petit">Pour ouvrir le script d'un clic, indique le dossier du dépôt sur ce PC dans Réglages → Scripts Python.</p> : null}
     </Dialog>
   );
 }

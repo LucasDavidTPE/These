@@ -75,7 +75,7 @@ export function AiReadingDialog({ onClose }: { onClose(): void }) {
       try {
         const pdf = await openPdf(new Uint8Array(await file.arrayBuffer()));
         const out = await anchorPassages(pdf as never, doc);
-        await pdf.destroy();
+        await pdf.loadingTask.destroy();
         if (out.doc !== doc) await ws.write(annotationsPath(to), annotationsJson(out.doc));
         placed += out.placed;
         missed += out.missed;

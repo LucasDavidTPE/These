@@ -11,7 +11,8 @@ import { annotationsJson, annotationsPath, type Annotation, type Box } from "./a
 import { planPath, progressPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
 import { stableJson } from "./store/files";
 import { COULEURS_FORMULATIONS, essaiTsrstContent, essaiTsrstPath, formulationContent, formulationPath, reduire, reglagesContent, reglagesPath, resultats, veilleDe, type Mesures } from "./tsrst";
-import { ajouterParties, ecrireManuscrit, manuscritVide, modifierPartie } from "./word/plan";
+import { manuscriptRoot, sectionKey, type SectionStats } from "./manuscriptFile";
+import { ecrireManuscrit, manuscritVide } from "./word/plan";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
 
 export function demoFiles(today: string): { path: string; content: string }[] {
@@ -25,15 +26,28 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   });
 
   // Seven months of past working days (generic), for the activity calendar of the dashboard.
-  const chores = ["Lire un article", "Avancer la rédaction", "Dépouiller un essai", "Mettre à jour le planning", "Préparer une figure", "Répondre aux mails", "Relire une section", "Calibrer le capteur"];
+  const chores = [
+    "Lire un article",
+    "Avancer la rédaction",
+    "Dépouiller un essai",
+    "Mettre à jour le planning",
+    "Préparer une figure",
+    "Répondre aux mails",
+    "Relire une section",
+    "Calibrer le capteur",
+  ];
   const history = Array.from({ length: 210 }, (_, k) => d(-(k + 3)))
     .filter((day, k) => {
       const wd = new Date(`${day}T12:00:00Z`).getUTCDay();
       return day < shiftDay(monday, -7) && wd !== 0 && wd !== 6 && (k * 7919) % 10 > 1;
     })
     .map((day, k) => {
-      const n = 1 + ((k * 2654435761) >>> 0) % 5;
-      return note(day, Array.from({ length: n }, (_, i) => `- [x] ${chores[(k + i * 3) % chores.length]} (${day.slice(8)}/${day.slice(5, 7)})`), "");
+      const n = 1 + (((k * 2654435761) >>> 0) % 5);
+      return note(
+        day,
+        Array.from({ length: n }, (_, i) => `- [x] ${chores[(k + i * 3) % chores.length]} (${day.slice(8)}/${day.slice(5, 7)})`),
+        "",
+      );
     });
 
   const items: PlanningItem[] = [
@@ -57,10 +71,71 @@ export function demoFiles(today: string): { path: string; content: string }[] {
 
   // Fictional references (the demo is public: nothing of a real thesis).
   const refs: [string, Record<string, unknown>][] = [
-    ["BIB-001", { cle: "Bernard2017", fichierPdf: "Bernard2017.pdf", axe: 2, titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "Lu", dateLecture: d(-2), verification: "Vérifié" }],
-    ["BIB-002", { cle: "Martin2019", axe: 1, titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", priorite: "INCONTOURNABLE", mois: 1, statut: "En cours", verification: "Vérifié" }],
-    ["BIB-003", { cle: "Dubois2021", axe: 3, contribution: "Montre que l'essai de retrait empêché donne la température de rupture à quelques degrés près, et propose un protocole court pour les enrobés aéronautiques.", voirAussi: "Martin et al. (2019) ; Bernard & Moreau (2017) ; Inconnu (2001)", commentObtenir: "PDF libre sur le site de la revue.", titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", priorite: "Important", mois: 2, statut: "À lire", verification: "Partiel", accesDocument: "PDF libre" }],
-    ["BIB-004", { cle: "Garcia2018", titre: "Design methods in practice: a survey", auteurs: "Garcia, E.", annee: 2018, support: "International Journal of Engineering Practice", priorite: "A consulter", mois: 4, statut: "À lire", verification: "Vérifié" }],
+    [
+      "BIB-001",
+      {
+        cle: "Bernard2017",
+        fichierPdf: "Bernard2017.pdf",
+        axe: 2,
+        titre: "A unified model for the linear behaviour of a family of materials",
+        auteurs: "Bernard, C.; Moreau, L.",
+        annee: 2017,
+        support: "Journal of Materials Studies",
+        priorite: "INCONTOURNABLE",
+        mois: 1,
+        statut: "Lu",
+        dateLecture: d(-2),
+        verification: "Vérifié",
+      },
+    ],
+    [
+      "BIB-002",
+      {
+        cle: "Martin2019",
+        axe: 1,
+        titre: "From small samples to full-scale structures: a review",
+        auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.",
+        annee: 2019,
+        support: "Journal of Materials Studies",
+        priorite: "INCONTOURNABLE",
+        mois: 1,
+        statut: "En cours",
+        verification: "Vérifié",
+      },
+    ],
+    [
+      "BIB-003",
+      {
+        cle: "Dubois2021",
+        axe: 3,
+        contribution: "Montre que l'essai de retrait empêché donne la température de rupture à quelques degrés près, et propose un protocole court pour les enrobés aéronautiques.",
+        voirAussi: "Martin et al. (2019) ; Bernard & Moreau (2017) ; Inconnu (2001)",
+        commentObtenir: "PDF libre sur le site de la revue.",
+        titre: "Restrained specimen tests at low temperature",
+        auteurs: "Dubois, M.; Martin, A.; Leroy, P.",
+        annee: 2021,
+        support: "Experimental Mechanics Letters",
+        priorite: "Important",
+        mois: 2,
+        statut: "À lire",
+        verification: "Partiel",
+        accesDocument: "PDF libre",
+      },
+    ],
+    [
+      "BIB-004",
+      {
+        cle: "Garcia2018",
+        titre: "Design methods in practice: a survey",
+        auteurs: "Garcia, E.",
+        annee: 2018,
+        support: "International Journal of Engineering Practice",
+        priorite: "A consulter",
+        mois: 4,
+        statut: "À lire",
+        verification: "Vérifié",
+      },
+    ],
   ];
 
   // A figure as carnet.figure would leave it: σ(T) of two tests.
@@ -83,42 +158,127 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   const camp = { titre: "Série A", type: "autre", statut: "en cours", materiau: "Matériau A", donnees: "essais:serie-a", notes: "", prevu: { debut: "", fin: "" } };
   const essai = (debut: string, fin: string, etat: string) => JSON.stringify({ eprouvette: "", debut, fin, etat, validite: "valide" }, null, 2) + "\n";
 
-  // A thesis plan as in the old app, with the summary of a past analysis (visible on the phone).
-  let these = ajouterParties(manuscritVide("Thèse (démonstration)"), [
-    { fichier: "00_Document_maitre.docx", source: "espace:manuscrits/these/parties/00_Document_maitre.docx" },
-    { fichier: "01_Chapitre1_Etat_de_l_art.docx", source: "espace:manuscrits/these/parties/01_Chapitre1_Etat_de_l_art.docx" },
-    { fichier: "02_Chapitre2_Cadre_theorique.docx", source: "espace:manuscrits/these/parties/02_Chapitre2_Cadre_theorique.docx" },
-  ]);
-  these = modifierPartie(modifierPartie(these, "chapitre1-etat-de-l-art", { statut: "redaction", objectifMots: 12000 }), "chapitre2-cadre-theorique", { objectifMots: 10000 });
-  const stats = (titre: string, mots: number, aRediger: number, commentaires: number, plan: string[]) => ({
-    titre, mots, aRediger, consignes: aRediger + 1, commentaires, modifications: commentaires ? 2 : 0, figures: 3, tableaux: 1, citations: 14, empreinte: "00000000", modifie: `${d(-1)}T18:02:00Z`,
-    plan: plan.map((t, i) => ({ niveau: i ? 2 : 1, numero: i ? `1.${i}` : "Chapitre 1", texte: t })),
+  // The thesis, written in one Word file: the summary of its last reading (visible on the phone).
+  const these = { ...manuscritVide("Thèse (démonstration)"), fichier: `${manuscriptRoot("these")}:These_demonstration.docx`, objectifs: { "etat de l art": 12000, "cadre theorique": 10000 } };
+  const sec = (niveau: number, numero: string, texte: string, mots: number, more: Partial<SectionStats> = {}): SectionStats => ({
+    niveau,
+    numero,
+    texte,
+    cle: sectionKey(texte),
+    mots,
+    aRediger: 0,
+    commentaires: 0,
+    modifications: 0,
+    figures: 0,
+    tableaux: 0,
+    citations: 0,
+    ...more,
   });
+  const sections = [
+    sec(1, "", "Chapitre 1 – État de l'art", 600, { citations: 4 }),
+    sec(2, "1.1", "Contexte", 1700, { commentaires: 1, figures: 1, citations: 12 }),
+    sec(2, "1.2", "Comportement à basse température", 1800, { aRediger: 2, figures: 2, tableaux: 1, citations: 9 }),
+    sec(3, "1.2.1", "Essais de retrait empêché", 400, { modifications: 2 }),
+    sec(2, "1.3", "Modèles", 370, { aRediger: 1 }),
+    sec(1, "", "Chapitre 2 – Cadre théorique", 300),
+    sec(2, "2.1", "Hypothèses", 910, { aRediger: 5, citations: 3 }),
+    sec(1, "", "Chapitre 3 – Campagne d'essais", 0, { aRediger: 2 }),
+  ];
+  const sum = (k: keyof SectionStats) => sections.reduce((n, x) => n + (x[k] as number), 0);
   const etat = {
-    date: `${d(-1)}T18:05:00+01:00`, poste: "PC-BUREAU",
-    parties: {
-      "chapitre1-etat-de-l-art": stats("État de l'art", 4870, 3, 1, ["État de l'art", "Contexte", "Comportement à basse température", "Modèles"]),
-      "chapitre2-cadre-theorique": stats("Cadre théorique", 1210, 5, 0, ["Cadre théorique", "Hypothèses"]),
-    },
+    date: `${d(-1)}T18:05:00+01:00`,
+    poste: "PC-BUREAU",
+    parties: {},
     erreurs: {},
+    document: {
+      fichier: "These_demonstration.docx",
+      titre: "Chapitre 1 – État de l'art",
+      empreinte: "00000000",
+      taille: 482113,
+      dateFichier: 0,
+      modifie: `${d(-1)}T18:02:00Z`,
+      sections,
+      mots: sum("mots"),
+      aRediger: sum("aRediger"),
+      commentaires: sum("commentaires"),
+      modifications: sum("modifications"),
+      figures: sum("figures"),
+      tableaux: sum("tableaux"),
+      citations: sum("citations"),
+    },
   };
 
   // A published Outlook calendar, as the scheduled copy leaves it in agenda/outlook.ics.
   const ics = (day: string) => day.replace(/-/g, "");
   const outlook = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:Microsoft Exchange Server 2010",
-    "BEGIN:VEVENT", "UID:demo-labo", "SUMMARY:Réunion d'équipe", "LOCATION:Salle B12",
-    `DTSTART;TZID=Romance Standard Time:${ics(w(0))}T093000`, `DTEND;TZID=Romance Standard Time:${ics(w(0))}T103000`,
-    "RRULE:FREQ=WEEKLY;BYDAY=MO", "END:VEVENT",
-    "BEGIN:VEVENT", "UID:demo-cours", "SUMMARY:TD de mécanique",
-    `DTSTART;TZID=Romance Standard Time:${ics(today)}T140000`, `DTEND;TZID=Romance Standard Time:${ics(today)}T160000`, "END:VEVENT",
-    "END:VCALENDAR", "",
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:Microsoft Exchange Server 2010",
+    "BEGIN:VEVENT",
+    "UID:demo-labo",
+    "SUMMARY:Réunion d'équipe",
+    "LOCATION:Salle B12",
+    `DTSTART;TZID=Romance Standard Time:${ics(w(0))}T093000`,
+    `DTEND;TZID=Romance Standard Time:${ics(w(0))}T103000`,
+    "RRULE:FREQ=WEEKLY;BYDAY=MO",
+    "END:VEVENT",
+    "BEGIN:VEVENT",
+    "UID:demo-cours",
+    "SUMMARY:TD de mécanique",
+    `DTSTART;TZID=Romance Standard Time:${ics(today)}T140000`,
+    `DTEND;TZID=Romance Standard Time:${ics(today)}T160000`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
   ].join("\r\n");
 
   return [
-    { path: "bibliotheque/demandes/DEM-001.json", content: JSON.stringify({ id: "DEM-001", cles: "Garcia2018", references: "Garcia (2018)", interlocuteur: "Bibliothèque universitaire", document: "Rapport technique cité par Garcia", pourquoi: "Chapitre 1", delaiMaxSemaines: 3, moisUsage: 2, dateEnvoi: "", statut: "À envoyer", commentaire: "" }, null, 2) + "\n" },
-    { path: "bibliotheque/pistes/PIS-001.json", content: JSON.stringify({ sujet: "Vieillissement du liant sur piste aéronautique", axe: 1, constat: "Les références lues traitent des chaussées routières ; rien sur les plateformes peu circulées.", suite: "Chercher dans les rapports de l'administration de l'aviation civile.", statut: "En cours", referenceTrouvee: "" }, null, 2) + "\n" },
-    { path: "bibliotheque/pistes/PIS-002.json", content: JSON.stringify({ sujet: "Effet du carburant sur l'enrobé", axe: 2, constat: "Cité par Garcia sans source.", suite: "Demander le rapport technique.", statut: "À chercher", referenceTrouvee: "" }, null, 2) + "\n" },
+    {
+      path: "bibliotheque/demandes/DEM-001.json",
+      content:
+        JSON.stringify(
+          {
+            id: "DEM-001",
+            cles: "Garcia2018",
+            references: "Garcia (2018)",
+            interlocuteur: "Bibliothèque universitaire",
+            document: "Rapport technique cité par Garcia",
+            pourquoi: "Chapitre 1",
+            delaiMaxSemaines: 3,
+            moisUsage: 2,
+            dateEnvoi: "",
+            statut: "À envoyer",
+            commentaire: "",
+          },
+          null,
+          2,
+        ) + "\n",
+    },
+    {
+      path: "bibliotheque/pistes/PIS-001.json",
+      content:
+        JSON.stringify(
+          {
+            sujet: "Vieillissement du liant sur piste aéronautique",
+            axe: 1,
+            constat: "Les références lues traitent des chaussées routières ; rien sur les plateformes peu circulées.",
+            suite: "Chercher dans les rapports de l'administration de l'aviation civile.",
+            statut: "En cours",
+            referenceTrouvee: "",
+          },
+          null,
+          2,
+        ) + "\n",
+    },
+    {
+      path: "bibliotheque/pistes/PIS-002.json",
+      content:
+        JSON.stringify(
+          { sujet: "Effet du carburant sur l'enrobé", axe: 2, constat: "Cité par Garcia sans source.", suite: "Demander le rapport technique.", statut: "À chercher", referenceTrouvee: "" },
+          null,
+          2,
+        ) + "\n",
+    },
     {
       path: "bibliotheque/parametres.json",
       content: stableJson({
@@ -130,7 +290,11 @@ export function demoFiles(today: string): { path: string; content: string }[] {
         objectifs: Object.fromEntries(
           ["Cadrer le sujet", "Les modèles de comportement", "Les essais à basse température", "La fatigue", "Le calcul des structures", "Synthèse et plan du chapitre"].map((titre, i) => [
             String(i + 1),
-            { titre, finDeMois: `Savoir expliquer, sources à l'appui, l'essentiel du thème « ${titre.toLowerCase()} ».`, aDemander: i === 1 ? "Le rapport technique cité par Garcia (voir Demandes)." : "" },
+            {
+              titre,
+              finDeMois: `Savoir expliquer, sources à l'appui, l'essentiel du thème « ${titre.toLowerCase()} ».`,
+              aDemander: i === 1 ? "Le rapport technique cité par Garcia (voir Demandes)." : "",
+            },
           ]),
         ),
       }),
@@ -142,10 +306,18 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     {
       path: progressPath("these"),
       content: stableJson({
-        points: [0, 0, 350, 900, 900, 1400, 2100, 2300, 2300, 3000, 3650, 4100, 4400, 5200, 5600, 6080].map((mots, k) => ({ date: d(-7 * (15 - k) - 1), mots, objectif: 22000 })),
+        points: [0, 0, 350, 900, 900, 1400, 2100, 2300, 2300, 3000, 3650, 4100, 4400, 5200, 5600, 6080].map((mots, k) => ({
+          date: d(-7 * (15 - k) - 1),
+          mots,
+          objectif: 22000,
+          ...(k === 14 ? { chapitres: { "etat de l art": 4500, "cadre theorique": 1100 } } : k === 15 ? { chapitres: { "etat de l art": 4870, "cadre theorique": 1210, "campagne d essais": 0 } } : {}),
+        })),
       }),
     },
-    { path: `${versionsDir("these", "chapitre1-etat-de-l-art")}/${d(-8)}_1015_envoyee-au-directeur.json`, content: versionRecord({ date: `${d(-8)}T10:15:00+01:00`, poste: "PC-BUREAU", note: "Envoyée au directeur", taille: 48211, empreinte: "1a2b3c4d" }) },
+    {
+      path: `${versionsDir("these", "chapitre1-etat-de-l-art")}/${d(-8)}_1015_envoyee-au-directeur.json`,
+      content: versionRecord({ date: `${d(-8)}T10:15:00+01:00`, poste: "PC-BUREAU", note: "Envoyée au directeur", taille: 48211, empreinte: "1a2b3c4d" }),
+    },
     { path: campaignPath("serie-a"), content: patchCampaign(null, camp) },
     ...demoTsrst(d),
     { path: "campagnes/serie-a/essais/E3/essai.json", content: essai(`${d(-3)} 08:30:00`, `${d(-3)} 15:10:00`, "rupture à −24,1 °C") },
@@ -157,7 +329,16 @@ export function demoFiles(today: string): { path: string; content: string }[] {
       path: "campagnes/serie-a/figures/sigma-t.json",
       content:
         JSON.stringify(
-          { titre: "σ(T), essais 3 et 4", script: "campagnes/serie-a/scripts/sigma_t.py", ligne: 21, date: `${d(-2)}T17:12:40`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"], commande: "python campagnes/serie-a/scripts/sigma_t.py" },
+          {
+            titre: "σ(T), essais 3 et 4",
+            script: "campagnes/serie-a/scripts/sigma_t.py",
+            ligne: 21,
+            date: `${d(-2)}T17:12:40`,
+            poste: "PC-BUREAU",
+            python: "3.12.4",
+            donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"],
+            commande: "python campagnes/serie-a/scripts/sigma_t.py",
+          },
           null,
           2,
         ) + "\n",
@@ -177,17 +358,35 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     },
     {
       path: "campagnes/serie-a/figures/temperatures-rupture.json",
-      content: stableJson({ titre: "Températures de rupture, E3 et E4", script: "campagnes/serie-a/scripts/sigma_t.py", ligne: 34, date: `${d(-2)}T17:12:41`, poste: "PC-BUREAU", python: "3.12.4", donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"], commande: "python campagnes/serie-a/scripts/sigma_t.py" }),
+      content: stableJson({
+        titre: "Températures de rupture, E3 et E4",
+        script: "campagnes/serie-a/scripts/sigma_t.py",
+        ligne: 34,
+        date: `${d(-2)}T17:12:41`,
+        poste: "PC-BUREAU",
+        python: "3.12.4",
+        donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"],
+        commande: "python campagnes/serie-a/scripts/sigma_t.py",
+      }),
     },
     ...refs.map(([id, r]) => ({ path: referencePath(id), content: patchReference(id, null, r) })),
     ...demoNotes(d),
     {
       path: `bibliotheque/paragraphes/BIB-001-${d(-2)}-170000.md`,
-      content: paragraphContent({ reference: "BIB-001", theme: "Modélisation", date: d(-2), text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]" }),
+      content: paragraphContent({
+        reference: "BIB-001",
+        theme: "Modélisation",
+        date: d(-2),
+        text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]",
+      }),
     },
     ...history,
     note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3."),
-    note(d(-1), ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"], "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : la thèse citée par Dubois et al."),
+    note(
+      d(-1),
+      ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"],
+      "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : la thèse citée par Dubois et al.",
+    ),
     { path: `boite/${d(0)}-081200.md`, content: "Vérifier l'étalonnage du capteur de température de l'enceinte" },
     { path: `boite/${d(-1)}-183045.md`, content: "Paragraphe état de l'art : l'essai à retrait empêché mesure la contrainte induite par le froid — à relier à la norme d'essai." },
     ...items.map((i) => ({ path: itemPath(i.id), content: itemJson(i) })),
@@ -202,7 +401,7 @@ export function largeDemoFiles(today: string): { path: string; content: string }
   const out: { path: string; content: string }[] = [];
   const d = (n: number) => shiftDay(today, n);
   let seed = 1;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const words = ["essai", "module", "fatigue", "enrobé", "liant", "température", "rupture", "modèle", "piste", "avion", "chargement", "viscoélastique", "mesure", "capteur", "rédaction"];
   const phrase = (n: number) => Array.from({ length: n }, () => words[Math.floor(rnd() * words.length)]).join(" ");
   for (let k = 3; k < 1100; k++) {
@@ -215,20 +414,50 @@ export function largeDemoFiles(today: string): { path: string; content: string }
     const id = `BIB-${String(i).padStart(3, "0")}`;
     out.push({
       path: `bibliotheque/references/${id}.json`,
-      content: stableJson({ id, cle: `Auteur${i}${2000 + (i % 25)}`, titre: phrase(8), auteurs: `Auteur${i}, A.; Second, B.`, annee: 2000 + (i % 25), support: "Journal of Pavement Studies", priorite: ["INCONTOURNABLE", "Important", "A consulter"][i % 3], mois: 1 + (i % 6), statut: ["À lire", "Lu", "Lu", "En cours"][i % 4], dateLecture: i % 4 ? d(-(i % 700)) : "", fiche: { objectif: phrase(12) } }),
+      content: stableJson({
+        id,
+        cle: `Auteur${i}${2000 + (i % 25)}`,
+        titre: phrase(8),
+        auteurs: `Auteur${i}, A.; Second, B.`,
+        annee: 2000 + (i % 25),
+        support: "Journal of Pavement Studies",
+        priorite: ["INCONTOURNABLE", "Important", "A consulter"][i % 3],
+        mois: 1 + (i % 6),
+        statut: ["À lire", "Lu", "Lu", "En cours"][i % 4],
+        dateLecture: i % 4 ? d(-(i % 700)) : "",
+        fiche: { objectif: phrase(12) },
+      }),
     });
   }
   for (let i = 100; i < 500; i++) {
     const start = -800 + Math.floor(rnd() * 1000);
-    out.push({ path: itemPath(`PH-${String(i).padStart(4, "0")}`), content: itemJson(emptyItem(`PH-${String(i).padStart(4, "0")}`, d(start), { titre: phrase(3), categorie: ["biblio", "essais", "redaction", "reunion", "congres"][i % 5]!, fin: i % 4 ? d(start + Math.floor(rnd() * 40)) : "" })) });
+    out.push({
+      path: itemPath(`PH-${String(i).padStart(4, "0")}`),
+      content: itemJson(
+        emptyItem(`PH-${String(i).padStart(4, "0")}`, d(start), {
+          titre: phrase(3),
+          categorie: ["biblio", "essais", "redaction", "reunion", "congres"][i % 5]!,
+          fin: i % 4 ? d(start + Math.floor(rnd() * 40)) : "",
+        }),
+      ),
+    });
   }
   for (let i = 0; i < 300; i++) {
-    out.push({ path: `bibliotheque/paragraphes/BIB-${String(100 + (i % 600)).padStart(3, "0")}-${d(-(i * 3))}-1000${String(i % 60).padStart(2, "0")}.md`, content: paragraphContent({ reference: `BIB-${String(100 + (i % 600)).padStart(3, "0")}`, theme: ["Basse température", "Fatigue", "Modélisation", "Trafic aéronautique"][i % 4]!, date: d(-(i * 3)), text: phrase(50) }) });
+    out.push({
+      path: `bibliotheque/paragraphes/BIB-${String(100 + (i % 600)).padStart(3, "0")}-${d(-(i * 3))}-1000${String(i % 60).padStart(2, "0")}.md`,
+      content: paragraphContent({
+        reference: `BIB-${String(100 + (i % 600)).padStart(3, "0")}`,
+        theme: ["Basse température", "Fatigue", "Modélisation", "Trafic aéronautique"][i % 4]!,
+        date: d(-(i * 3)),
+        text: phrase(50),
+      }),
+    });
   }
   for (let c = 0; c < 10; c++) {
     const slug = `campagne-${c}`;
     out.push({ path: campaignPath(slug), content: patchCampaign(null, { titre: `Campagne ${c}`, type: "tsrst", statut: c < 2 ? "en cours" : "terminé", materiau: "BBSG" }) });
-    for (let t = 1; t <= 30; t++) out.push({ path: `campagnes/${slug}/essais/E${t}/essai.json`, content: stableJson({ debut: `${d(-(c * 60 + t))} 08:30:00`, etat: phrase(3), validite: t % 7 ? "valide" : "ecarte" }) });
+    for (let t = 1; t <= 30; t++)
+      out.push({ path: `campagnes/${slug}/essais/E${t}/essai.json`, content: stableJson({ debut: `${d(-(c * 60 + t))} 08:30:00`, etat: phrase(3), validite: t % 7 ? "valide" : "ecarte" }) });
     for (let n = 0; n < 20; n++) out.push({ path: `campagnes/${slug}/notes/${d(-(c * 60 + n))}_note-${n}.md`, content: noteContent(`Note ${n}`, phrase(30)) });
   }
   return out;
@@ -256,7 +485,10 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
   const bernard = [
     note(1, "jaune", "to give one model, with few constants, that holds over the whole range of the tests", [[0.2727, 0.3848, 0.5796, 0.0166]], { tags: ["modèle"] }),
     note(1, "vert", "The model combines two springs, two parabolic elements and one dashpot.", [[0.3197, 0.2269, 0.5301, 0.0166]], { tags: ["modèle", "rhéologie"] }),
-    note(1, "vert", "The strain amplitude was kept below fifty microstrains", [[0.4779, 0.4692, 0.3865, 0.0166]], { note: "Même limite que dans nos essais E3–E4 : à citer dans le protocole.", tags: ["module complexe", "protocole"] }),
+    note(1, "vert", "The strain amplitude was kept below fifty microstrains", [[0.4779, 0.4692, 0.3865, 0.0166]], {
+      note: "Même limite que dans nos essais E3–E4 : à citer dans le protocole.",
+      tags: ["module complexe", "protocole"],
+    }),
     note(2, "bleu", "is 3.8 percent", [[0.1458, 0.1342, 0.0945, 0.0166]], { note: "Écart moyen sur la norme : bon ordre de grandeur pour comparer avec nos calages.", tags: ["calage"] }),
     note(2, "bleu", "", [[0.1142, 0.1865, 0.7312, 0.2779]], { kind: "zone", note: "La courbe maîtresse type, à refaire avec nos données.", tags: ["courbe maîtresse"] }),
     note(2, "rose", "Only two specimens were tested per", [[0.5769, 0.5416, 0.2552, 0.0166]], { note: "Faible pour séparer dispersion et erreur du modèle.", tags: ["répétabilité"] }),

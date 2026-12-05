@@ -16,6 +16,7 @@ import { LibraryPage } from "./pages/LibraryPage";
 import { MorePage } from "./pages/MorePage";
 import { SearchPage } from "./pages/SearchPage";
 import { WeekPage } from "./pages/WeekPage";
+import { typing } from "./keys";
 
 // Pages of everyday use are in the main file; the others are loaded when opened (a lighter start
 // on the phone). All are downloaded at installation by the service worker, so they open offline.
@@ -91,8 +92,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         setPalette((v) => !v);
         return;
       }
-      const t = e.target as HTMLElement;
-      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
       if (e.key === "n") {
         e.preventDefault();
         setCapturing(true);
@@ -126,7 +126,17 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} toPhotos={route.query.has("photos")} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} />;
       break;
     case "lire":
-      page = route.args[0] ? <ReaderPage key={route.args[0]} id={route.args[0]} startPage={Number(route.query.get("page")) || undefined} focus={route.query.get("note") ?? undefined} initialQuery={route.query.get("q") ?? undefined} /> : <NotesPage />;
+      page = route.args[0] ? (
+        <ReaderPage
+          key={route.args[0]}
+          id={route.args[0]}
+          startPage={Number(route.query.get("page")) || undefined}
+          focus={route.query.get("note") ?? undefined}
+          initialQuery={route.query.get("q") ?? undefined}
+        />
+      ) : (
+        <NotesPage />
+      );
       break;
     case "notes":
       page = <NotesPage key={route.query.toString()} initial={route.query} />;
@@ -138,11 +148,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       page = route.args[0] ? <CampaignPage key={route.args[0]} slug={route.args[0]} /> : <CampaignsPage />;
       break;
     case "manuscrits":
-      page = route.args[0] ? (
-        <ManuscriptPage key={route.args[0]} projet={route.args[0]} />
-      ) : (
-        <ManuscriptsPage />
-      );
+      page = route.args[0] ? <ManuscriptPage key={route.args[0]} projet={route.args[0]} /> : <ManuscriptsPage />;
       break;
     case "tableau":
       page = <DashboardPage />;
@@ -219,7 +225,12 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
           <NavLink href="#/frise" icon="frise" label="Frise" active={p === "frise"} />
           <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
-          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "etat-de-l-art" || p === "lire" || p === "notes" || p === "plan"} />
+          <NavLink
+            href="#/lectures"
+            icon="livre"
+            label="Lectures"
+            active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "etat-de-l-art" || p === "lire" || p === "notes" || p === "plan"}
+          />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
           <NavLink href="#/manuscrits" icon="journal" label="Manuscrits" active={p === "manuscrits"} />
@@ -263,8 +274,19 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         <button className="capturer-rond" onClick={() => setCapturing(true)} aria-label="Capturer">
           <Icon name="plus" size={26} />
         </button>
-        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan"} />
-        <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "frise", "tableau", "rapport", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
+        <NavLink
+          href="#/lectures"
+          icon="livre"
+          label="Lectures"
+          active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan"}
+        />
+        <NavLink
+          href="#/plus"
+          icon="menu"
+          label="Plus"
+          active={["plus", "frise", "tableau", "rapport", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)}
+          count={inbox + issues}
+        />
       </nav>
 
       {capturing ? (

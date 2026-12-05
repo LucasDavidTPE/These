@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { GitHubRemote, parseRepo } from "../../core/store/github";
 import { AGENDA_PATH, AGENDA_WORKFLOW } from "../../core/agenda";
+import { manuscriptRoot } from "../../core/manuscriptFile";
 import { manuscripts, usedRoots } from "../../core/manuscripts";
 import { pdfPlaces } from "../../core/biblio/pdfImport";
 import { library } from "../../core/views";
@@ -131,6 +132,10 @@ const ROOT_HELP: Record<string, string> = {
 /** The folders of large files on this PC, by root name (espace, onedrive, …). */
 function FilesFolders() {
   const ws = useWs();
+  const manuscriptHelp = (r: string) => {
+    const d = manuscripts(ws).docs.find((x) => manuscriptRoot(x.projet) === r);
+    return d ? `le dossier du fichier Word de « ${d.m.titre} »` : `dossier « ${r} » des parties de manuscrit`;
+  };
   const pdfRoots = library(ws).refs.flatMap((r) => pdfPlaces(r.fichierPdf).map((p) => p.root));
   const roots = [...new Set(["espace", ...pdfRoots, ...usedRoots(manuscripts(ws).docs)])];
   const [names, setNames] = useState<Record<string, string>>({});
@@ -157,7 +162,7 @@ function FilesFolders() {
             <span className="liste-titre">
               <code>{r}</code> {names[r] ? <>→ {names[r]}</> : <span className="discret">(non choisi)</span>}
             </span>
-            <span className="discret petit">{ROOT_HELP[r] ?? `dossier « ${r} » des parties de manuscrit`}</span>
+            <span className="discret petit">{ROOT_HELP[r] ?? manuscriptHelp(r)}</span>
             <span className="actions gauche">
               <button className="bouton petit" onClick={() => void pickFolder(r, r === "pdf" ? "read" : "readwrite").then(() => savedRoots().then(setNames))}>
                 {names[r] ? "Changer…" : "Choisir le dossier…"}

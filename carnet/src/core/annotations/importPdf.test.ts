@@ -48,7 +48,7 @@ describe("notes already in a PDF", () => {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const doc = await pdfjs.getDocument({ data: annotatedPdf(), verbosity: 0 }).promise;
     const found = await readPdfNotes(doc as never);
-    await doc.destroy();
+    await doc.loadingTask.destroy();
     expect(found.map((f) => [f.kind, f.color, f.quote, f.note])).toEqual([
       ["surlignage", "vert", "The modulus drops at high temperature", "Key result"],
       ["note", "jaune", "", "Check the units"],

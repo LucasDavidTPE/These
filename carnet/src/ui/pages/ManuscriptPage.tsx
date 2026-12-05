@@ -21,11 +21,26 @@ import {
 } from "../../core/manuscripts";
 import { fusionner, type Rapport } from "../../core/word/fusion";
 import { inventorier } from "../../core/word/inventaire";
-import { GENRES, STATUTS, ajouterParties, deplacerPartie, ecrireManuscrit, libelleGenre, libelleType, modifierPartie, nomSortie, ordreFusion, retirerPartie, type Manuscrit, type Partie } from "../../core/word/plan";
+import {
+  GENRES,
+  STATUTS,
+  ajouterParties,
+  deplacerPartie,
+  ecrireManuscrit,
+  libelleGenre,
+  libelleType,
+  modifierPartie,
+  nomSortie,
+  ordreFusion,
+  retirerPartie,
+  type Manuscrit,
+  type Partie,
+} from "../../core/word/plan";
 import { empreinte, nomVersion, type Version } from "../../core/word/versions";
 import { ESPACE, folderSupported, openFile, pickWordFiles, readFile, writeFile } from "../../platform/folder";
 import { useApp, useWs } from "../context";
 import { Feedback, feedbackOf } from "../components/Feedback";
+import { ChooseFile, ManuscriptFileView } from "../components/ManuscriptFile";
 import { Icon } from "../components/Icon";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
@@ -138,15 +153,27 @@ function PartRow({
         </select>
       </div>
       {error ? <p className="erreur petit">{error}</p> : null}
-      {toHandle ? <p className="attention petit">{toHandle} remarque{toHandle > 1 ? "s" : ""} de relecture à traiter</p> : null}
+      {toHandle ? (
+        <p className="attention petit">
+          {toHandle} remarque{toHandle > 1 ? "s" : ""} de relecture à traiter
+        </p>
+      ) : null}
       {stats ? (
         <p className="partie-stats">
           <span>
             <strong>{fr(stats.mots)}</strong> mots{p.objectifMots ? ` sur ${fr(p.objectifMots)}` : ""} <Progress value={stats.mots} goal={p.objectifMots} />
           </span>
           {stats.aRediger ? <span className="attention">{stats.aRediger} « à rédiger »</span> : null}
-          {stats.commentaires ? <span className="attention">{stats.commentaires} commentaire{stats.commentaires > 1 ? "s" : ""}</span> : null}
-          {stats.modifications ? <span className="attention">{stats.modifications} modification{stats.modifications > 1 ? "s" : ""} suivie{stats.modifications > 1 ? "s" : ""}</span> : null}
+          {stats.commentaires ? (
+            <span className="attention">
+              {stats.commentaires} commentaire{stats.commentaires > 1 ? "s" : ""}
+            </span>
+          ) : null}
+          {stats.modifications ? (
+            <span className="attention">
+              {stats.modifications} modification{stats.modifications > 1 ? "s" : ""} suivie{stats.modifications > 1 ? "s" : ""}
+            </span>
+          ) : null}
           <span className="discret">
             {stats.figures} fig. · {stats.tableaux} tab. · {stats.citations} citation{stats.citations > 1 ? "s" : ""} Zotero
           </span>
@@ -229,14 +256,7 @@ function PartRow({
 
 export function ManuscriptPage({ projet }: { projet: string }) {
   const ws = useWs();
-  const { settings } = useApp();
-  const { docs } = manuscripts(ws);
-  const doc = docs.find((d) => d.projet === projet);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [report, setReport] = useState<{ rapport: Rapport; where: string } | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const canUseFiles = folderSupported();
-
+  const doc = manuscripts(ws).docs.find((d) => d.projet === projet);
   if (!doc) {
     return (
       <div className="page">
@@ -247,6 +267,19 @@ export function ManuscriptPage({ projet }: { projet: string }) {
     );
   }
   const { m } = doc;
+  if (m.fichier || !m.parties.length) return <ManuscriptFileView projet={projet} m={m} />;
+  return <PartsManuscript projet={projet} m={m} />;
+}
+
+/** A manuscript made of several Word files (as in the old app). */
+function PartsManuscript({ projet, m }: { projet: string; m: Manuscrit }) {
+  const ws = useWs();
+  const { settings } = useApp();
+  const { docs } = manuscripts(ws);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [report, setReport] = useState<{ rapport: Rapport; where: string } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const canUseFiles = folderSupported();
   const state = parseState(ws.read(statePath(projet)));
   const t = totals(m, state);
   const save = (next: Manuscrit) => ws.write(planPath(projet), ecrireManuscrit(next));
@@ -310,7 +343,13 @@ export function ManuscriptPage({ projet }: { projet: string }) {
     const picked = await pickWordFiles(roots);
     const ok = picked.filter((x) => x.source);
     const outside = picked.filter((x) => !x.source);
-    if (ok.length) await save(ajouterParties(m, ok.map((x) => ({ fichier: x.name, source: `${x.source!.root}:${x.source!.path}` }))));
+    if (ok.length)
+      await save(
+        ajouterParties(
+          m,
+          ok.map((x) => ({ fichier: x.name, source: `${x.source!.root}:${x.source!.path}` })),
+        ),
+      );
     if (outside.length) setMessage(`${outside.map((x) => x.name).join(", ")} : hors des dossiers choisis dans Réglages → Dossiers sur ce PC. Choisis d'abord le dossier qui les contient.`);
   };
 
@@ -344,15 +383,15 @@ export function ManuscriptPage({ projet }: { projet: string }) {
             </button>
           </div>
           <p className="discret petit">
-            Les fichiers Word ne sont jamais modifiés. Le document généré met les parties bout à bout dans l'ordre du plan (ou aux repères « ◆ Insérer ici » du document
-            maître) et va dans <code>manuscrits/{projet}/sorties/</code> du dossier « espace ».
+            Les fichiers Word ne sont jamais modifiés. Le document généré met les parties bout à bout dans l'ordre du plan (ou aux repères « ◆ Insérer ici » du document maître) et va dans{" "}
+            <code>manuscrits/{projet}/sorties/</code> du dossier « espace ».
           </p>
           {busy ? <p className="petit">{busy}</p> : null}
           {message ? <p className="erreur petit">{message}</p> : null}
           {report ? (
             <div className="encart carte petit">
-              <strong>Document généré</strong> ({report.where}) : {report.rapport.parties.length} parties, {report.rapport.sections} sections, {fr(report.rapport.paragraphes)} paragraphes,
-              assemblage {report.rapport.assemblage === "reperes" ? "aux repères du document maître" : "à la suite"}.
+              <strong>Document généré</strong> ({report.where}) : {report.rapport.parties.length} parties, {report.rapport.sections} sections, {fr(report.rapport.paragraphes)} paragraphes, assemblage{" "}
+              {report.rapport.assemblage === "reperes" ? "aux repères du document maître" : "à la suite"}.
               {report.rapport.avertissements.length ? (
                 <ul>
                   {report.rapport.avertissements.map((a, i) => (
@@ -368,6 +407,14 @@ export function ManuscriptPage({ projet }: { projet: string }) {
       ) : (
         <p className="discret petit">Sur cet appareil : le plan, l'avancement et les versions. L'analyse, les versions et la fusion se font sur le PC.</p>
       )}
+
+      <section className="carte ms-passer">
+        <h2>Tu écris maintenant dans un seul fichier Word ?</h2>
+        <p className="petit">
+          Choisis le dossier de ce fichier : le Carnet lira le plan dans ses titres (Titre 1, Titre 2…) et le relira tout seul. Les parties ci-dessous restent dans le plan, mais ne serviront plus.
+        </p>
+        <ChooseFile projet={projet} m={m} label="Passer à un seul fichier…" />
+      </section>
 
       <Feedback projet={projet} m={m} />
 
