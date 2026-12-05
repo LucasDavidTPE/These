@@ -269,3 +269,9 @@ export function readingFor(s: PlanSection, byKey: ReadonlyMap<string, LibraryNot
     .slice(0, max)
     .map((x) => x.r);
 }
+
+/** The sections where the notes of a reference are placed, with how many: « 1.1 Le modèle (3) ». */
+export function sectionsOfReference(p: Plan, refId: string): { id: string; number: string; titre: string; n: number }[] {
+  const num = numbering(p);
+  return p.sections.map((s) => ({ id: s.id, number: num.get(s.id)!, titre: s.titre, n: s.notes.filter((k) => k.startsWith(`${refId}/`)).length })).filter((x) => x.n > 0);
+}

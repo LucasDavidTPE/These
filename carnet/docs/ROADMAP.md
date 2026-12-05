@@ -311,4 +311,5 @@ trier, intuitif au possible ».
       notes et références communes, placement par forces déterministe, étiquettes sans chevauchement
 - [x] Vues enregistrées des notes (0.56.0) : filtres + regroupement + affichage sous un nom,
       `bibliotheque/vues-notes.json`, chaque vue est aussi un lien `#/notes?…`
+- [x] « Dans ton plan » sur la fiche d'une référence (0.56.1)
 

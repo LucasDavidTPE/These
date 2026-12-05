@@ -373,4 +373,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 34. Notes → choisir #calage et « Tableau » → « + Garder cette vue » → un nom → Entrée : la vue ★
     apparaît en haut. Revenir sur Notes, cliquer la vue → mêmes filtres et même affichage. Sur
     l'autre appareil (après synchronisation) : la vue y est. « × » l'oublie.
+35. Lectures → Bernard & Moreau : « Dans ton plan : 1 … · 1.1 … » avec le nombre de notes ; un lien
+    mène au plan.
 

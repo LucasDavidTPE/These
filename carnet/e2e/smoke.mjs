@@ -275,6 +275,10 @@ try {
       if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");
       const [csv] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".notes-exports >> text=Excel")]);
       if (!csv.suggestedFilename().endsWith(".csv")) fail("grille : export Excel");
+      // The reference says where its notes are in the plan.
+      await page.goto(BASE + "#/lectures/BIB-001");
+      await page.waitForSelector(".dans-le-plan");
+      if (!(await page.isVisible(".dans-le-plan >> text=1.1 Le modèle 2S2P1D"))) fail("référence : place dans le plan");
       // From the reader, a note put in the plan.
       await page.goto(BASE + "#/lire/BIB-001?note=demo0003");
       await page.waitForSelector(".choix-plan");

@@ -1,10 +1,28 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
-import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, kdriveLink, readAxisNames, seeAlso, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
+import {
+  FICHE_FIELDS,
+  PARAMETERS_PATH,
+  PRIORITIES,
+  STATUSES,
+  bibliographyLine,
+  citation,
+  kdriveLink,
+  readAxisNames,
+  seeAlso,
+  currentMonth,
+  monthLabel,
+  patchReference,
+  referencePath,
+  state,
+  type Paragraph,
+  type ReferencePatch,
+} from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { annotationsOf, colorNames, ficheFromNotes, ficheMapping, libraryNotes, relatedRefs } from "../../core/annotations/library";
 import { lastPage } from "../../platform/prefs";
+import { PLAN_PATH, parsePlan, sectionsOfReference } from "../../core/annotations/plan";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { go } from "../router";
 import { findFile, folderSupported, openFile } from "../../platform/folder";
@@ -42,7 +60,16 @@ function LinkField({ value, onSave }: { value: string; onSave: (v: string) => vo
     setShown(value);
     setV(value);
   }
-  return <input type="url" value={v} placeholder="https://kdrive.infomaniak.com/app/drive/…" aria-label="Lien kDrive du PDF" onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onSave(v.trim())} />;
+  return (
+    <input
+      type="url"
+      value={v}
+      placeholder="https://kdrive.infomaniak.com/app/drive/…"
+      aria-label="Lien kDrive du PDF"
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => v.trim() !== value && onSave(v.trim())}
+    />
+  );
 }
 
 export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?: boolean }) {
@@ -84,8 +111,11 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   // Where reading stopped on this device: the reader opens there.
   const stoppedAt = lastPage(id);
   const related = notes.length ? relatedRefs(id, libraryNotes(ws)) : [];
+  const inPlan = notes.length ? sectionsOfReference(parsePlan(ws.read(PLAN_PATH)), id) : [];
   const mc = currentMonth(today, params);
-  const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
+  const sessions = planning(ws)
+    .items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif)
+    .sort((a, b) => a.debut.localeCompare(b.debut));
   const hours = params.tempsHeures[r.priorite] ?? 1;
   const kd = kdriveLink(r.lienKdrive);
   const axisName = r.axe === null ? undefined : readAxisNames(ws.read(PARAMETERS_PATH)).get(r.axe);
@@ -127,9 +157,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
           {citation(r) || r.cle || r.id} <StateBadge state={state(r, mc)} />
         </h1>
         <p className="titre-ref">{r.titre}</p>
-        <p className="discret petit">
-          {[r.auteurs, r.support, axisLabel, r.cle, r.id].filter(Boolean).join(" · ")}
-        </p>
+        <p className="discret petit">{[r.auteurs, r.support, axisLabel, r.cle, r.id].filter(Boolean).join(" · ")}</p>
         <p className="liens-ref">
           {r.doi ? (
             <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noreferrer noopener">
@@ -262,15 +290,15 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
 
       <section className="carte notes-ref">
         <div className="carte-tete">
-          <h2>
-            Notes de lecture{notes.length ? <span className="discret petit"> {notes.length}</span> : null}
-          </h2>
+          <h2>Notes de lecture{notes.length ? <span className="discret petit"> {notes.length}</span> : null}</h2>
           <a className="bouton principal petit" href={`#/lire/${id}`} title={stoppedAt > 1 ? "Le PDF s'ouvre là où tu t'es arrêté sur cet appareil" : undefined}>
             {stoppedAt > 1 ? `Reprendre p. ${stoppedAt}${annDoc.pdf?.pages ? ` / ${annDoc.pdf.pages}` : ""}` : "Lire et annoter"}
           </a>
         </div>
         {notes.length === 0 ? (
-          <p className="discret">Ouvre le PDF ici même, surligne en cinq couleurs (à retenir, méthode, résultat, limite, à citer), écris tes remarques : tout arrive dans les notes, lisibles partout, même sans le PDF.</p>
+          <p className="discret">
+            Ouvre le PDF ici même, surligne en cinq couleurs (à retenir, méthode, résultat, limite, à citer), écris tes remarques : tout arrive dans les notes, lisibles partout, même sans le PDF.
+          </p>
         ) : (
           <>
             <div className="annotations">
@@ -298,6 +326,20 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
                 Trier, exporter
               </a>
             </p>
+            {inPlan.length ? (
+              <p className="petit dans-le-plan">
+                <strong>Dans ton plan :</strong>{" "}
+                {inPlan.map((x, i) => (
+                  <span key={x.id}>
+                    {i ? " · " : ""}
+                    <a href="#/plan">
+                      {x.number} {x.titre}
+                    </a>{" "}
+                    <span className="discret">({x.n})</span>
+                  </span>
+                ))}
+              </p>
+            ) : null}
             {related.length ? (
               <p className="petit proches">
                 <strong>Proches par tes notes :</strong>{" "}
@@ -305,7 +347,17 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
                   <span key={x.refId}>
                     {i ? " ; " : ""}
                     <a href={`#/lectures/${x.refId}`}>{x.label}</a>
-                    {x.shared.length ? <span className="discret"> ({x.shared.slice(0, 3).map((t) => `#${t}`).join(" ")})</span> : null}
+                    {x.shared.length ? (
+                      <span className="discret">
+                        {" "}
+                        (
+                        {x.shared
+                          .slice(0, 3)
+                          .map((t) => `#${t}`)
+                          .join(" ")}
+                        )
+                      </span>
+                    ) : null}
                   </span>
                 ))}
               </p>
@@ -375,7 +427,11 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
       ) : null}
       {editing ? <ParagraphEditor reference={id} paragraph={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /> : null}
       {history ? <FileHistory path={referencePath(id)} title={citation(r) || r.cle || id} onClose={() => setHistory(false)} /> : null}
-      {printing ? <Suspense fallback={null}><PrintSheets sheets={[readingSheet(r, params, today, window.location.href)]} onDone={endPrint} /></Suspense> : null}
+      {printing ? (
+        <Suspense fallback={null}>
+          <PrintSheets sheets={[readingSheet(r, params, today, window.location.href)]} onDone={endPrint} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

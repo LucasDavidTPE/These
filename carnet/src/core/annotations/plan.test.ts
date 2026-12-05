@@ -4,6 +4,7 @@ import type { LibraryNote } from "./library";
 import {
   addSection,
   readingFor,
+  sectionsOfReference,
   planFromTags,
   planFromText,
   keyOfNote,
@@ -156,5 +157,13 @@ describe("writing plan", () => {
     // Read, already quoted (BIB-001) or with one word in common: left out.
     expect(readingFor(s, byKey, refs).map((x) => x.id)).toEqual(["BIB-005", "BIB-003"]);
     expect(readingFor({ ...s, notes: [], titre: "Rien" }, byKey, refs)).toEqual([]);
+  });
+
+  it("where the notes of a reference are in the plan", () => {
+    const p = placeNote(placeNote(placeNote(sample(), "s2", "BIB-001/a"), "s2", "BIB-001/b"), "s4", "BIB-001/a");
+    expect(sectionsOfReference(placeNote(p, "s3", "BIB-0011/x"), "BIB-001")).toEqual([
+      { id: "s2", number: "1.1", titre: "Essais", n: 2 },
+      { id: "s4", number: "2", titre: "Structure", n: 1 },
+    ]);
   });
 });

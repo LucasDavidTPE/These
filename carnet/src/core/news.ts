@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.56.1", title: "La référence dans ton plan", detail: "Sur la fiche d'une référence annotée, « Dans ton plan » dit sous quelles parties du plan de rédaction ses notes sont rangées.", href: "#/lectures" },
   { version: "0.56.0", title: "Garder une vue de tes notes", detail: "Dans Notes, après avoir choisi des filtres, un regroupement ou le tableau : « + Garder cette vue » et un nom. La vue (★) se retrouve d'un clic en haut de la page, sur tous tes appareils.", href: "#/notes" },
   { version: "0.55.0", title: "La carte de tes étiquettes", detail: "Notes → « Carte » : tes étiquettes en bulles, reliées quand elles vont sur les mêmes notes. Les thèmes qui vont ensemble se rapprochent, ceux lus à part restent au bord. Un clic montre les notes.", href: "#/notes?vue=carte" },
   { version: "0.54.0", title: "Que lire pour cette partie ?", detail: "Dans le plan de rédaction, la partie choisie propose les références pas encore lues qui parlent de la même chose (titre, apport, mots de tes notes).", href: "#/plan" },
