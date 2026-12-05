@@ -117,9 +117,14 @@ describe("PDF annoté", () => {
 
   it("annotations lues par pdf.js : commentaire, surlignage avec le mot marqué, barré ; le lien est ignoré", async () => {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    const doc = await pdfjs.getDocument({ data: pdfAnnote(), verbosity: 0 }).promise;
-    const brutes = await lireAnnotations(doc as never);
-    await doc.destroy();
+    // pdf.js 6 : le document se libère par sa tâche de chargement (comme ui/extrairePdf.ts).
+    const tache = pdfjs.getDocument({ data: pdfAnnote(), verbosity: 0 });
+    let brutes;
+    try {
+      brutes = await lireAnnotations((await tache.promise) as never);
+    } finally {
+      await tache.destroy();
+    }
     expect(brutes.map((a) => [a.sousType, a.contenu, a.auteur, a.couvert])).toEqual([
       ["Text", "A reformuler", "Sergio", ""],
       ["Highlight", "Verifier", "Anne", "tout"],
