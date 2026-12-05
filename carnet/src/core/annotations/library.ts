@@ -152,10 +152,14 @@ export function notesMarkdown(title: string, list: readonly LibraryNote[], names
  * A passage as quoted in a text: « … » (Bernard & Moreau, 2017, p. 4), as plain text and as HTML
  * (passage in italics) for Word. `label` names the reference when it has no authors.
  */
-export function quoteCitation(quote: string, page: number, ref: Pick<Reference, "auteurs" | "annee" | "cle"> | null, label: string, remark = ""): { text: string; html: string } {
+export function quoteSource(page: number, ref: Pick<Reference, "auteurs" | "annee" | "cle"> | null, label: string): string {
   const c = ref ? citation(ref) : "";
   const who = /^(.*) \(([^)]*)\)$/.exec(c);
-  const source = `${who ? `${who[1]}, ${who[2]}` : c || label}, p. ${page}`;
+  return `${who ? `${who[1]}, ${who[2]}` : c || label}, p. ${page}`;
+}
+
+export function quoteCitation(quote: string, page: number, ref: Pick<Reference, "auteurs" | "annee" | "cle"> | null, label: string, remark = ""): { text: string; html: string } {
+  const source = quoteSource(page, ref, label);
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const tail = remark.trim() ? ` — ${remark.trim()}` : "";
   return { text: `« ${quote} » (${source})${tail}`, html: `« <i>${esc(quote)}</i> » (${esc(source)})${esc(tail)}` };

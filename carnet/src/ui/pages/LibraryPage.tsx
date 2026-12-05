@@ -68,6 +68,9 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         <a className="bouton petit" href="#/notes" title="Tous les passages surlignés dans les PDF, à trier par couleur, étiquette, axe">
           Notes{nNotes ? ` (${nNotes})` : ""}
         </a>
+        <a className="bouton petit" href="#/plan" title="Le plan d'un chapitre, avec tes notes rangées sous chaque partie, vers Word">
+          Plan
+        </a>
         <a className="bouton petit" href="#/pistes">
           Pistes{openLeads ? ` (${openLeads})` : ""}
         </a>

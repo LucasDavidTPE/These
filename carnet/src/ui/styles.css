@@ -3837,3 +3837,189 @@ kbd {
     display: none;
   }
 }
+
+/* Writing plan (#/plan). */
+.plan-colonnes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .plan-colonnes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.plan-arbre {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.plan-titre {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.plan-section {
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.plan-section.niveau-2 {
+  margin-left: 1.25rem;
+}
+.plan-section.niveau-3 {
+  margin-left: 2.5rem;
+}
+.plan-section.courante {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.plan-section.survol {
+  background: var(--accent-doux);
+}
+.plan-section-tete {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.plan-numero {
+  font-weight: 600;
+  color: var(--discret);
+  min-width: 2rem;
+}
+.plan-section-titre {
+  flex: 1;
+  min-width: 8rem;
+  font-weight: 600;
+  border-color: transparent;
+  background: transparent;
+}
+.plan-section-titre:hover,
+.plan-section-titre:focus {
+  border-color: var(--bord);
+  background: var(--surface);
+}
+.niveau-1 > .plan-section-tete .plan-section-titre {
+  font-size: 1.05rem;
+}
+.plan-section-outils {
+  display: inline-flex;
+  gap: 0.1rem;
+}
+.plan-section-texte {
+  width: 100%;
+  font-style: italic;
+}
+.plan-idee {
+  align-self: flex-start;
+}
+.plan-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.plan-note {
+  border-left: 0.3rem solid var(--c);
+  background: var(--surface-2);
+  border-radius: 0.3rem;
+  padding: 0.4rem 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.plan-note[draggable="true"] {
+  cursor: grab;
+}
+.plan-note-texte {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.plan-citation {
+  font-style: italic;
+}
+.plan-remarque {
+  color: var(--discret);
+}
+.plan-note-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-wrap: wrap;
+}
+.plan-note-actions select {
+  max-width: 9rem;
+}
+.plan-vide {
+  margin: 0;
+}
+.plan-ajout {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.plan-ajout input {
+  flex: 1;
+  min-width: 10rem;
+}
+.plan-reserve {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+@media (max-width: 900px) {
+  .plan-reserve {
+    position: static;
+    max-height: none;
+  }
+}
+.plan-cible {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.plan-reserve-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plan-ajouter-notes {
+  align-self: flex-start;
+}
+@media (min-width: 901px) {
+  .plan-ajouter-notes {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .plan-reserve.cote {
+    display: none;
+  }
+}
+.plan-ajout input:not([type="checkbox"]),
+.plan-ajout select {
+  width: auto;
+}
+.plan-section .plan-section-titre:not(:hover):not(:focus) {
+  border-color: transparent;
+  background: transparent;
+}
+.plan-note-actions select {
+  min-height: 32px;
+  padding: 3px 6px;
+  font-size: 0.85rem;
+}

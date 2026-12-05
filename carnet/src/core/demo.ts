@@ -3,6 +3,7 @@
  * Lives in a separate local database, never sent anywhere.
  */
 import { dayTitle, mondayOf, shiftDay } from "./dates";
+import { PLAN_PATH, planJson } from "./annotations/plan";
 import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
 import { paragraphContent, patchReference, referencePath } from "./library";
 import { annotationsJson, annotationsPath, type Annotation, type Box } from "./annotations/model";
@@ -268,5 +269,17 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
   return [
     { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },
     { path: annotationsPath("BIB-002"), content: annotationsJson({ reference: "BIB-002", pdf: null, annotations: martin }) },
+    {
+      path: PLAN_PATH,
+      content: planJson({
+        titre: "Chapitre 1 — État de l'art",
+        sections: [
+          { id: "s1", titre: "Le comportement des enrobés", niveau: 1, texte: "Un matériau viscoélastique : ce que mesurent les essais de module.", notes: ["BIB-001/demo0001"] },
+          { id: "s2", titre: "Le modèle 2S2P1D", niveau: 2, texte: "", notes: ["BIB-001/demo0002", "BIB-001/demo0004", "BIB-001/demo0007"] },
+          { id: "s3", titre: "Les limites des essais", niveau: 2, texte: "", notes: ["BIB-001/demo0006", "BIB-002/demo0009"] },
+          { id: "s4", titre: "Du laboratoire à la structure", niveau: 1, texte: "", notes: ["BIB-002/demo0008"] },
+        ],
+      }),
+    },
   ];
 }

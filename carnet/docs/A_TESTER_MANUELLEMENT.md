@@ -357,4 +357,11 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     proposée s'allume, « 1 étiquetée » ; Entrée → la suivante ; taper une étiquette, Entrée ; à la
     fin « Tout est passé ✓ » → « Voir le tableau ». Au téléphone : mêmes gestes au doigt. Le
     filtre « Sans étiquette » montre ce qui reste à trier.
+29. Lectures → **Plan** (démo : un chapitre déjà commencé) : choisir une partie, « → 1.1 » sur une
+    note du panneau → elle s'y range ; sur PC, glisser une note du panneau sur une partie, puis
+    sur une autre note (elle se place avant). ↑ ↓ ← → sur une partie (elle bouge avec ses
+    sous-parties) ; « Déplacer… » sur une note. « Word » → titres numérotés, passages en italique
+    avec (Auteur, année, p. N), remarques, références à la fin.
+30. Plan vide (vraies données) : coller un plan copié de Word (« 1 », « 1.1 »…) → les parties ;
+    ou « Plan à partir des étiquettes ». Au téléphone : « + Ranger des notes ici » ouvre la feuille.
 

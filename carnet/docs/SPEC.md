@@ -145,6 +145,14 @@ carnet/
   proposées, Entrée pour la suivante) ; étiquettes en lot ; vers la fiche de lecture (couleur → rubrique), un paragraphe d'état
   de l'art, Markdown, Word.
 
+- **Plan de rédaction** (`#/plan`) : le plan d'un chapitre (parties sur 3 niveaux, numérotées),
+  les notes rangées sous chaque partie dans l'ordre du texte (clic depuis le panneau, glisser sur
+  PC, feuille au téléphone), une note pouvant aller dans plusieurs parties. Créé en collant un plan
+  (« 1.2 », « ## » ou retraits) ou à partir des étiquettes. Fichier `bibliotheque/plan-de-redaction.json`
+  (`{ titre, sections: [{ id, titre, niveau, texte, notes: ["BIB-003/<id de la note>"] }] }`) ;
+  une note effacée est sautée. Export Word (titres numérotés, passages en italique avec leur
+  citation, remarques, références) et Markdown.
+
 ## 4 ter. Campagnes et scripts Python (phase C4)
 
 Les scripts tournent sur le PC, dans le dépôt de données cloné (VS Code ou autre) ; le Carnet ne

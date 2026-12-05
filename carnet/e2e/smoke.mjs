@@ -13,7 +13,7 @@ import { FakeGitHub } from "./fake-github.mjs";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
-const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/notes?vue=trier", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/notes?vue=trier", "#/plan", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -103,6 +103,15 @@ try {
       await page.click('.selection-barre [aria-label^="Surligner : Résultat"]');
       await page.waitForTimeout(300);
       if (!(await page.isVisible('.lecteur-barre button:has-text("Notes 8")'))) fail("téléphone : surligneur, note non créée");
+      // The writing plan on a phone: the notes in a sheet opened from the section.
+      await page.goto(BASE + "#/plan");
+      await page.click(".plan-section.courante .plan-ajouter-notes");
+      await page.waitForSelector('[role="dialog"] .plan-note');
+      const before = await page.locator('[role="dialog"] .plan-note').count();
+      await page.locator('[role="dialog"] .plan-note button').first().click();
+      await page.waitForTimeout(200);
+      if ((await page.locator('[role="dialog"] .plan-note').count()) !== before - 1) fail("téléphone : plan, note rangée depuis la feuille");
+      await page.keyboard.press("Escape");
     }
 
     // Everyday actions (once, on the PC).
@@ -261,6 +270,18 @@ try {
       if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");
       const [csv] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".notes-exports >> text=Excel")]);
       if (!csv.suggestedFilename().endsWith(".csv")) fail("grille : export Excel");
+      // The writing plan: a note put in a section, a section moved, the skeleton in Word.
+      await page.goto(BASE + "#/plan");
+      await page.waitForSelector(".plan-section");
+      const inFirst = await page.locator(".plan-section").first().locator(".plan-note").count();
+      await page.locator(".plan-reserve.cote .plan-note button").first().click();
+      await page.waitForTimeout(200);
+      if ((await page.locator(".plan-section").first().locator(".plan-note").count()) !== inFirst + 1) fail("plan : note rangée");
+      await page.click('[aria-label="1.2 Les limites des essais"] >> [aria-label="Monter la partie"]');
+      await page.waitForTimeout(200);
+      if (!(await page.isVisible('[aria-label="1.1 Les limites des essais"]'))) fail("plan : partie déplacée");
+      const [planDocx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".plan-page .page-tete >> text=Word")]);
+      if (!planDocx.suggestedFilename().endsWith(".docx")) fail("plan : Word");
       // Sorting the notes one by one: key 1 puts the first tag offered, Enter goes to the next.
       await page.goto(BASE + "#/notes?vue=trier");
       await page.waitForSelector(".triage");

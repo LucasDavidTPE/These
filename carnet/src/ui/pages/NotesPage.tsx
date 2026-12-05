@@ -329,6 +329,9 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                 ) : null}
               </span>
               <span className="notes-exports">
+                <a className="bouton petit" href="#/plan" title="Ranger les notes sous les parties d'un chapitre, puis vers Word">
+                  Plan
+                </a>
                 <button className="bouton petit" onClick={() => void copyMarkdown()} disabled={!list.length} title="Les notes affichées, en Markdown, pour un mail ou un brouillon">
                   {done === "md" ? "Copié ✓" : "Copier"}
                 </button>
