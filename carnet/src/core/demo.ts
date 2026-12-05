@@ -4,6 +4,7 @@
  */
 import { dayTitle, mondayOf, shiftDay } from "./dates";
 import { PLAN_PATH, planJson } from "./annotations/plan";
+import { SAVED_VIEWS_PATH, savedViewsJson } from "./annotations/savedViews";
 import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
 import { paragraphContent, patchReference, referencePath } from "./library";
 import { annotationsJson, annotationsPath, type Annotation, type Box } from "./annotations/model";
@@ -269,6 +270,7 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
   return [
     { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },
     { path: annotationsPath("BIB-002"), content: annotationsJson({ reference: "BIB-002", pdf: null, annotations: martin }) },
+    { path: SAVED_VIEWS_PATH, content: savedViewsJson([{ nom: "Limites des essais", requete: "couleur=rose&par=etiquette" }]) },
     {
       path: PLAN_PATH,
       content: planJson({

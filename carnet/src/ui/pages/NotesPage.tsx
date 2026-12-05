@@ -29,6 +29,7 @@ import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { NotesTriage } from "../components/NotesTriage";
 import { PlanPicker } from "../components/PlanPicker";
+import { SAVED_VIEWS_PATH, dropView, keepView, notesQuery, parseSavedViews, savedViewsJson, type SavedView } from "../../core/annotations/savedViews";
 import { TagMap } from "../components/TagMap";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { suggestTags } from "../../core/annotations/suggest";
@@ -58,7 +59,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [chosenTags, setChosenTags] = useState<string[]>(() => (initial?.getAll("etiquette") ?? []).filter((t) => t !== "aucune"));
   const [axis, setAxis] = useState<number | null>(() => Number(initial?.get("axe")) || null);
   const [refs, setRefs] = useState<string[]>(() => initial?.getAll("ref") ?? []);
-  const [withNote, setWithNote] = useState(false);
+  const [withNote, setWithNote] = useState(() => initial?.get("commentaire") === "1");
   const [untagged, setUntagged] = useState(() => initial?.get("etiquette") === "aucune");
   const [by, setBy] = useState<GroupBy>(() => GROUPS.find(([g]) => g === initial?.get("par"))?.[0] ?? "reference");
   const [selected, setSelected] = useState<string | null>(null);
@@ -67,10 +68,14 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [done, setDone] = useState<string | null>(null);
   const [tagText, setTagText] = useState("");
   const [view, setView] = useState<"liste" | "tableau" | "carte" | "trier">(() => (["tableau", "carte", "trier"] as const).find((v) => v === initial?.get("vue")) ?? "liste");
-  const [matrixBy, setMatrixBy] = useState<"etiquette" | "couleur">("etiquette");
+  const [matrixBy, setMatrixBy] = useState<"etiquette" | "couleur">(() => (initial?.get("colonnes") === "couleur" ? "couleur" : "etiquette"));
+  const [naming, setNaming] = useState<string | null>(null);
   const [excerpts, setExcerpts] = useState(() => initial?.get("cases") === "extraits");
 
   const filter = { colors, tags: chosenTags, axis, refs, text, withNote, untagged };
+  const views = parseSavedViews(ws.read(SAVED_VIEWS_PATH));
+  const query = notesQuery({ text, colors, tags: chosenTags, untagged, axis, refs, withNote, by, view, matrixBy, excerpts });
+  const saveViews = (v: SavedView[]) => void ws.write(SAVED_VIEWS_PATH, savedViewsJson(v));
   const list = filterNotes(all, filter);
   // Sorting one by one: the notes without a tag among those shown, or all of them when every one has a tag.
   const toSort = () => {
@@ -180,6 +185,52 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
       ) : (
         <>
           <section className="carte notes-filtres">
+            {views.length || query ? (
+              <div className="puces-filtre vues-notes" role="group" aria-label="Vues enregistrées">
+                {views.map((v) => (
+                  <span key={v.nom} className={`puce-filtre vue-notes${v.requete === query ? " actif" : ""}`}>
+                    <a href={`#/notes${v.requete ? `?${v.requete}` : ""}`} aria-current={v.requete === query ? "page" : undefined}>
+                      {v.nom}
+                    </a>
+                    <button className="lien-texte" aria-label={`Oublier la vue ${v.nom}`} title="Oublier cette vue (les notes ne bougent pas)" onClick={() => saveViews(dropView(views, v.nom))}>
+                      ×
+                    </button>
+                  </span>
+                ))}
+                {query && !views.some((v) => v.requete === query) ? (
+                  naming === null ? (
+                    <button
+                      className="puce-filtre discret"
+                      onClick={() => setNaming(chosenTags[0] ?? "")}
+                      title="Retrouver d'un clic ces filtres, ce regroupement et cet affichage, sur tous tes appareils"
+                    >
+                      + Garder cette vue
+                    </button>
+                  ) : (
+                    <form
+                      className="vue-nom"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (naming.trim()) saveViews(keepView(views, naming, query));
+                        setNaming(null);
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        value={naming}
+                        onChange={(e) => setNaming(e.target.value)}
+                        placeholder="Nom de la vue"
+                        aria-label="Nom de la vue"
+                        onKeyDown={(e) => e.key === "Escape" && setNaming(null)}
+                      />
+                      <button className="bouton petit" type="submit" disabled={!naming.trim()}>
+                        Garder
+                      </button>
+                    </form>
+                  )
+                ) : null}
+              </div>
+            ) : null}
             <input
               type="search"
               value={text}

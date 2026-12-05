@@ -293,6 +293,19 @@ try {
       if (!(await page.isVisible('[aria-label="1.1 Les limites des essais"]'))) fail("plan : partie déplacée");
       const [planDocx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".plan-page .page-tete >> text=Word")]);
       if (!planDocx.suggestedFilename().endsWith(".docx")) fail("plan : Word");
+      // A view kept under a name, found again in one click.
+      await page.goto(BASE + "#/notes");
+      await page.waitForSelector(".notes-filtres");
+      await page.click('.notes-filtres .puce-filtre:has-text("#calage")');
+      await page.click("text=+ Garder cette vue");
+      await page.fill('[aria-label="Nom de la vue"]', "Calage");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(200);
+      await page.goto(BASE + "#/notes");
+      await page.waitForSelector(".vue-notes");
+      await page.click('.vue-notes a:has-text("Calage")');
+      await page.waitForTimeout(300);
+      if (!(await page.isVisible('.puce-filtre.actif:has-text("#calage")')) || !(await page.isVisible('.vue-notes.actif:has-text("Calage")'))) fail("notes : vue gardée");
       // The map of the tags: a tag clicked shows its notes.
       await page.goto(BASE + "#/notes?vue=carte");
       await page.waitForSelector(".noeud-etiquette");

@@ -143,6 +143,8 @@ carnet/
   texte ; regroupées ou en tableau références × étiquettes (nombres ou extraits, export CSV pour
   Excel) ; « Trier » : les notes sans étiquette une à une (touches 1–9 pour les étiquettes
   proposées, Entrée pour la suivante) ; « Carte » des étiquettes (reliées par les notes communes) ;
+  vues enregistrées (`bibliotheque/vues-notes.json` : `{ vues: [{ nom, requete }] }`, la requête de
+  `#/notes`) ;
   étiquettes en lot ; vers la fiche de lecture (couleur → rubrique), un paragraphe d'état
   de l'art, Markdown, Word.
 

@@ -309,4 +309,6 @@ trier, intuitif au possible ».
       (titre, apport) avec la partie et ses notes, les mots rares d'abord
 - [x] Carte des étiquettes (0.55.0) : Notes → « Carte », bulles (nombre de notes) reliées par les
       notes et références communes, placement par forces déterministe, étiquettes sans chevauchement
+- [x] Vues enregistrées des notes (0.56.0) : filtres + regroupement + affichage sous un nom,
+      `bibliotheque/vues-notes.json`, chaque vue est aussi un lien `#/notes?…`
 

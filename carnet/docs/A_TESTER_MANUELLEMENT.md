@@ -370,4 +370,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     Avec tes vraies références : les propositions ont-elles du sens ? (sinon, noter des exemples)
 33. Notes → « Carte » : survoler une étiquette allume ses voisines ; un clic → la liste filtrée sur
     elle. Au téléphone, la carte défile de côté. Avec tes vraies étiquettes : les groupes ont-ils du sens ?
+34. Notes → choisir #calage et « Tableau » → « + Garder cette vue » → un nom → Entrée : la vue ★
+    apparaît en haut. Revenir sur Notes, cliquer la vue → mêmes filtres et même affichage. Sur
+    l'autre appareil (après synchronisation) : la vue y est. « × » l'oublie.
 

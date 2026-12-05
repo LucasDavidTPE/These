@@ -4110,3 +4110,33 @@ kbd {
 .carte-etiquettes.survol .noeud-etiquette:not(.choisi):not(.voisin) {
   opacity: 0.45;
 }
+
+/* Saved views of the notes. */
+.vue-notes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  flex: none;
+}
+.vues-notes > .puce-filtre {
+  white-space: nowrap;
+}
+.vue-notes a {
+  color: inherit;
+  text-decoration: none;
+}
+.vue-notes a::before {
+  content: "★ ";
+  color: var(--attente);
+}
+.vue-nom {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.vue-nom input:not([type="checkbox"]) {
+  width: 14rem;
+  min-height: 34px;
+  padding: 4px 8px;
+}
