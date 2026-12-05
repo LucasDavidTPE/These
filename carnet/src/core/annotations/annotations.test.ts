@@ -3,7 +3,7 @@ import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
 import { stableJson } from "../store/files";
-import { annotationsOf, ficheMapping, relatedRefs, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { annotationsOf, ficheMapping, tagsByRef, relatedRefs, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -339,6 +339,11 @@ describe("notes of the library", () => {
       ["BIB-004", []],
     ]);
     expect(relatedRefs("BIB-009", list)).toEqual([]);
+  });
+
+  it("tags of the notes of each reference, to find references by them", () => {
+    expect(tagsByRef(ws).get("BIB-001")).toBe("module méthode");
+    expect(tagsByRef(ws).has("BIB-002")).toBe(false);
   });
 
   it("synthesis grid for Excel", () => {

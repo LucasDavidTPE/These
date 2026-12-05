@@ -47,6 +47,15 @@ export function colorNames(ws: Pick<Reader, "read"> & object): ColorNames {
   return memo(ws, "colorNames", () => parseColorNames(ws.read(COLOR_NAMES_PATH)));
 }
 
+/** The tags of the notes of each reference, in one string (to find references by them). */
+export function tagsByRef(ws: Reader): Map<string, string> {
+  return memo(ws, "tagsByRef", () => {
+    const m = new Map<string, Set<string>>();
+    for (const n of libraryNotes(ws)) for (const t of n.a.tags) m.set(n.refId, (m.get(n.refId) ?? new Set()).add(t));
+    return new Map([...m].map(([r, ts]) => [r, [...ts].join(" ")]));
+  });
+}
+
 /** Number of notes per reference (for the lists). */
 export function notesCount(ws: Reader): Map<string, number> {
   return memo(ws, "notesCount", () => {

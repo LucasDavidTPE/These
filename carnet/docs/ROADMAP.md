@@ -294,4 +294,5 @@ trier, intuitif au possible ».
 - [x] Recherche dans le texte des PDF (0.50.0) : sur demande, dans les PDF gardés sur l'appareil
       (texte lu une fois puis gardé, effacé avec le PDF), accents et majuscules ignorés, coupures de
       ligne après un trait d'union recollées ; le lecteur s'ouvre à la page avec `?q=`
+- [x] Filtre des Lectures (0.50.1) : aussi par les étiquettes des notes et l'apport de la référence
 

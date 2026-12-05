@@ -4,7 +4,7 @@ import { normalize } from "../../core/text";
 import { isOpenLead } from "../../core/leads";
 import { isUrgent, requestAlert } from "../../core/requests";
 import { leads, library, requests } from "../../core/views";
-import { notesCount } from "../../core/annotations/library";
+import { notesCount, tagsByRef } from "../../core/annotations/library";
 import { useToday, useWs } from "../context";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
 import { readingSheet } from "../../core/sheets";
@@ -46,7 +46,9 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const words = normalize(q).split(" ").filter(Boolean);
   const ranked = rank(refs, params, today).filter((r) => onShelf(r.ref, shelf));
   const inAxis = axis === null ? ranked : ranked.filter((r) => r.ref.axe === axis);
-  const shown = words.length ? inAxis.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle}`).includes(w))) : inAxis;
+  // Found by its citation, title, authors, key, contribution, or the tags of its reading notes.
+  const noteTags = tagsByRef(ws);
+  const shown = words.length ? inAxis.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle} ${r.ref.contribution} ${noteTags.get(r.ref.id) ?? ""}`).includes(w))) : inAxis;
   const sorted: RankedReference[] = shelf === "lu" ? [...shown].sort((a, b) => b.ref.dateLecture.localeCompare(a.ref.dateLecture)) : shown;
 
   return (
@@ -106,7 +108,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         ))}
       </nav>
 
-      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer : auteur, titre, clé…" aria-label="Filtrer les références" />
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer : auteur, titre, clé, étiquette…" aria-label="Filtrer les références" />
       {axisNames.size ? (
         <div className="axes" role="group" aria-label="Axe de la thèse">
           <button className={axis === null ? "puce-filtre actif" : "puce-filtre"} aria-pressed={axis === null} onClick={() => setAxis(null)}>
