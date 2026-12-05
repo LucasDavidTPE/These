@@ -1037,6 +1037,7 @@ button.liste-ligne:hover {
 .segments button {
   flex: 1;
   min-height: 38px;
+  white-space: nowrap;
   border: 0;
   background: var(--surface);
   cursor: pointer;
@@ -4032,4 +4033,80 @@ kbd {
 }
 .plan-a-lire {
   margin: 0;
+}
+
+/* Map of the tags (Notes → Carte). */
+.carte-etiquettes-cadre {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.carte-etiquettes {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  overflow: hidden;
+}
+.carte-etiquettes-defile {
+  overflow-x: auto;
+}
+@media (max-width: 700px) {
+  .carte-etiquettes {
+    min-width: 640px;
+  }
+}
+.carte-etiquettes svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.carte-etiquettes line {
+  stroke: var(--discret);
+  stroke-width: calc(1px + 4px * var(--w));
+  opacity: calc(0.15 + 0.45 * var(--w));
+}
+.carte-etiquettes.survol line {
+  opacity: 0.08;
+}
+.carte-etiquettes.survol line.allume {
+  stroke: var(--accent);
+  opacity: 0.9;
+}
+.noeud-etiquette {
+  position: absolute;
+  /* Anchored by its left end on the left of the map, by its right end on the right: never cut. */
+  transform: translate(calc(-100% * var(--x)), -50%);
+  font: inherit;
+  font-size: calc(0.8rem * var(--t));
+  white-space: nowrap;
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  border: 1px solid var(--bord);
+  background: var(--surface-2);
+  color: var(--texte);
+  cursor: pointer;
+}
+.noeud-etiquette:hover,
+.noeud-etiquette.choisi {
+  background: var(--accent);
+  color: var(--accent-texte);
+  border-color: var(--accent);
+  z-index: 2;
+}
+.noeud-etiquette:hover .discret,
+.noeud-etiquette.choisi .discret {
+  color: inherit;
+}
+.noeud-etiquette.voisin {
+  border-color: var(--accent);
+  background: var(--accent-doux);
+  z-index: 1;
+}
+.carte-etiquettes.survol .noeud-etiquette:not(.choisi):not(.voisin) {
+  opacity: 0.45;
 }

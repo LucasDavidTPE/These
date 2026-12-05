@@ -29,6 +29,7 @@ import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { NotesTriage } from "../components/NotesTriage";
 import { PlanPicker } from "../components/PlanPicker";
+import { TagMap } from "../components/TagMap";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { suggestTags } from "../../core/annotations/suggest";
 import { AnnotationCard, parseTags } from "../components/reader/AnnotationCard";
@@ -65,7 +66,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [paragraph, setParagraph] = useState<{ ref: string; text: string; theme: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [tagText, setTagText] = useState("");
-  const [view, setView] = useState<"liste" | "tableau" | "trier">(() => (["tableau", "trier"] as const).find((v) => v === initial?.get("vue")) ?? "liste");
+  const [view, setView] = useState<"liste" | "tableau" | "carte" | "trier">(() => (["tableau", "carte", "trier"] as const).find((v) => v === initial?.get("vue")) ?? "liste");
   const [matrixBy, setMatrixBy] = useState<"etiquette" | "couleur">("etiquette");
   const [excerpts, setExcerpts] = useState(() => initial?.get("cases") === "extraits");
 
@@ -243,6 +244,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                   [
                     ["liste", "Liste"],
                     ["tableau", "Tableau"],
+                    ["carte", "Carte"],
                     ["trier", "Trier"],
                   ] as const
                 ).map(([v, label]) => (
@@ -255,14 +257,22 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                       if (v === "trier" && view !== "trier") setQueue(toSort());
                       setView(v);
                     }}
-                    title={v === "tableau" ? "Références × étiquettes : qui parle de quoi, et les trous" : v === "trier" ? "Les notes sans étiquette une à une, à étiqueter d'une touche" : undefined}
+                    title={
+                      v === "tableau"
+                        ? "Références × étiquettes : qui parle de quoi, et les trous"
+                        : v === "trier"
+                          ? "Les notes sans étiquette une à une, à étiqueter d'une touche"
+                          : v === "carte"
+                            ? "Les étiquettes et leurs liens : les thèmes qui vont ensemble, ceux lus à part"
+                            : undefined
+                    }
                   >
                     {label}
                     {v === "trier" && untaggedCount ? <span className="discret"> {untaggedCount}</span> : null}
                   </button>
                 ))}
               </div>
-              {view === "trier" ? null : view === "liste" ? (
+              {view === "trier" || view === "carte" ? null : view === "liste" ? (
                 <span className="avec-libelle">
                   <span className="discret petit">par</span>
                   <div className="segments" role="radiogroup" aria-label="Regrouper par">
@@ -391,6 +401,16 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
           </section>
 
           {list.length === 0 && view !== "trier" ? <p className="discret">Aucune note ne correspond.</p> : null}
+
+          {view === "carte" && list.length ? (
+            <TagMap
+              notes={filterNotes(all, { ...filter, tags: [] })}
+              onPick={(t) => {
+                setChosenTags([t]);
+                setView("liste");
+              }}
+            />
+          ) : null}
 
           {view === "trier" && queue ? (
             <NotesTriage queue={queue} all={all} names={names} tagSuggestions={tags} onChange={change} onClose={() => setView("liste")} onTable={() => setView("tableau")} />

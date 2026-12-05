@@ -368,4 +368,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     et la note est dans le plan. « Retirer de 1.2 » l'enlève.
 32. Plan → choisir une partie : « À lire pour cette partie : … » (démo : partie 1 → Dubois et al.).
     Avec tes vraies références : les propositions ont-elles du sens ? (sinon, noter des exemples)
+33. Notes → « Carte » : survoler une étiquette allume ses voisines ; un clic → la liste filtrée sur
+    elle. Au téléphone, la carte défile de côté. Avec tes vraies étiquettes : les groupes ont-ils du sens ?
 

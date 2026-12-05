@@ -307,4 +307,6 @@ trier, intuitif au possible ».
 - [x] « → Plan… » sur une note ouverte (lecteur, Notes, Trier) (0.53.1)
 - [x] « À lire pour cette partie » dans le plan (0.54.0) : références non lues, mots communs
       (titre, apport) avec la partie et ses notes, les mots rares d'abord
+- [x] Carte des étiquettes (0.55.0) : Notes → « Carte », bulles (nombre de notes) reliées par les
+      notes et références communes, placement par forces déterministe, étiquettes sans chevauchement
 

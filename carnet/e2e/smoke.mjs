@@ -13,7 +13,7 @@ import { FakeGitHub } from "./fake-github.mjs";
 
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
-const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/notes?vue=trier", "#/plan", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
+const PAGES = ["#/", "#/semaine", "#/frise", "#/tableau", "#/rapport", "#/lectures", "#/lectures/BIB-003", "#/lire/BIB-001", "#/lire/BIB-002", "#/notes", "#/notes?vue=tableau", "#/notes?vue=trier", "#/notes?vue=carte", "#/plan", "#/etat-de-l-art", "#/demandes", "#/pistes", "#/zotero", "#/campagnes", "#/campagnes/serie-a", "#/manuscrits", "#/manuscrits/these", "#/echeances", "#/bilan", "#/journal", "#/boite", "#/recherche?q=essai", "#/reglages", "#/a-regler", "#/plus"];
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -293,6 +293,12 @@ try {
       if (!(await page.isVisible('[aria-label="1.1 Les limites des essais"]'))) fail("plan : partie déplacée");
       const [planDocx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".plan-page .page-tete >> text=Word")]);
       if (!planDocx.suggestedFilename().endsWith(".docx")) fail("plan : Word");
+      // The map of the tags: a tag clicked shows its notes.
+      await page.goto(BASE + "#/notes?vue=carte");
+      await page.waitForSelector(".noeud-etiquette");
+      await page.click('.noeud-etiquette[aria-label^="#calage"]');
+      await page.waitForSelector(".notes-groupe");
+      if (!(await page.isVisible('.puce-filtre.actif:has-text("#calage")'))) fail("carte : étiquette choisie");
       // Sorting the notes one by one: key 1 puts the first tag offered, Enter goes to the next.
       await page.goto(BASE + "#/notes?vue=trier");
       await page.waitForSelector(".triage");
