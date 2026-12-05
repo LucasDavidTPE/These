@@ -3,7 +3,7 @@ import { PDF_ROOT, checkedAtFirst, importWrites, matchPdfs, metaFromPdf, pdfFiel
 import { PRIORITIES, STATUSES, citation } from "../../core/library";
 import { library } from "../../core/views";
 import { crossrefLookup } from "../../platform/crossref";
-import { folderSupported, openFile, pickFolder, placeInEspace } from "../../platform/folder";
+import { folderBlocker, folderSupported, openFile, pickFolder, placeInEspace } from "../../platform/folder";
 import { listPdfs, readFacts, type FoundFile } from "../../platform/pdfScan";
 import { useWs } from "../context";
 import { Icon } from "../components/Icon";
@@ -23,6 +23,7 @@ const ORIGIN: Record<Origin, string> = { pdf: "propriétés du PDF", texte: "lu 
 /** Lectures → Importer des PDF: a folder of the PC walked, each PDF linked to its reference or offered as a new one. */
 export function ImportPdfPage() {
   const ws = useWs();
+  const blocker = folderSupported() ? null : folderBlocker();
   const { refs } = library(ws);
   const [folder, setFolder] = useState<{ name: string; place: string | null } | null>(null);
   const [files, setFiles] = useState<Map<string, FoundFile>>(new Map());
@@ -161,12 +162,12 @@ export function ImportPdfPage() {
         </div>
       </header>
 
-      {!folderSupported() ? (
+      {!folderSupported() && blocker ? (
         <section className="carte">
           <p>
-            <strong>Sur un PC, avec Edge ou Chrome.</strong> Un iPad ou un téléphone ne laisse pas un site parcourir un dossier. Ici, ouvre une référence puis « Lire et annoter » → « Choisir le PDF… »
-            (OneDrive est dans l'app Fichiers) : l'appareil garde ensuite sa copie.
+            <strong>{blocker.title}</strong> {blocker.text}
           </p>
+          <p className="petit discret">Ici, un PDF s'ouvre quand même un par un : ouvre une référence puis « Lire et annoter » → « Choisir le PDF… ». L'appareil garde ensuite sa copie.</p>
         </section>
       ) : null}
 

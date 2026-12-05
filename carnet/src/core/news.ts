@@ -13,6 +13,12 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.59.1",
+    title: "Un message clair quand le navigateur ne peut pas ouvrir de dossier",
+    detail: "Importer des PDF dit maintenant quel navigateur bloque (Firefox, Brave, Safari…) et quoi faire : ouvrir le Carnet dans Edge ou Chrome sur ce PC.",
+    href: "#/import-pdf",
+  },
+  {
     version: "0.59.0",
     title: "Des passages lus par une IA",
     detail:

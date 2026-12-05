@@ -5,7 +5,7 @@ import { manuscripts, usedRoots } from "../../core/manuscripts";
 import { pdfPlaces } from "../../core/biblio/pdfImport";
 import { library } from "../../core/views";
 import { backupZip } from "../../platform/backup";
-import { folderSupported, forgetFolder, pickFolder, savedRoots } from "../../platform/folder";
+import { folderBlocker, folderSupported, forgetFolder, pickFolder, savedRoots } from "../../platform/folder";
 import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
 import { isConfigured, type Theme } from "../../platform/settings";
 import { useApp, useWs } from "../context";
@@ -137,7 +137,14 @@ function FilesFolders() {
   useEffect(() => {
     void savedRoots().then(setNames);
   }, []);
-  if (!folderSupported()) return <p className="discret">Sur cet appareil, le Carnet ne peut pas ouvrir de dossier : les PDF et les fichiers Word s'ouvrent depuis le PC (Edge ou Chrome).</p>;
+  if (!folderSupported()) {
+    const b = folderBlocker();
+    return (
+      <p className="discret">
+        <strong>{b.title}</strong> {b.text.replace("Pour importer tes PDF, o", "O")}
+      </p>
+    );
+  }
   return (
     <>
       <p>
