@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.53.1", title: "Ranger une note pendant la lecture", detail: "Sur une note ouverte (lecteur, Notes, Trier), « → Plan… » la range dans une partie du plan de rédaction, sans quitter le PDF.", href: "#/plan" },
   { version: "0.53.0", title: "Le plan de rédaction", detail: "Lectures → Plan : le plan de ton chapitre, et tes notes rangées sous chaque partie dans l'ordre du texte (un clic, ou glisser sur PC). Colle un plan existant ou pars de tes étiquettes. « Word » en fait le squelette du brouillon, citations comprises.", href: "#/plan" },
   { version: "0.52.0", title: "Trier ses notes une à une", detail: "Notes → « Trier » : chaque note sans étiquette s'affiche en grand, avec les étiquettes qui lui vont sous les touches 1 à 9 ; Entrée passe à la suivante. Une pile de notes se range en quelques minutes, au clavier ou au doigt.", href: "#/notes?vue=trier" },
   { version: "0.51.1", title: "Citer un passage dans Word", detail: "« Copier » (sélection dans le lecteur, ou une note) donne « passage » (Bernard & Moreau, 2017, p. 4) : collé dans Word, le passage est en italique.", href: "#/notes" },

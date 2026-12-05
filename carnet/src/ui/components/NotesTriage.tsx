@@ -3,6 +3,7 @@ import type { LibraryNote } from "../../core/annotations/library";
 import { colorLabel, colorOf, palette, type Annotation, type ColorNames } from "../../core/annotations/model";
 import { triageChoices } from "../../core/annotations/suggest";
 import { citation } from "../../core/library";
+import { PlanPicker } from "./PlanPicker";
 import { parseTags } from "./reader/AnnotationCard";
 
 const keyOf = (n: LibraryNote) => `${n.refId}:${n.a.id}`;
@@ -182,6 +183,7 @@ export function NotesTriage({
         <a className="bouton discret" href={`#/lire/${n.refId}?note=${n.a.id}`}>
           Voir dans le PDF
         </a>
+        <PlanPicker refId={n.refId} id={n.a.id} />
         <button className="bouton principal" onClick={() => go(i + 1)}>
           {n.a.tags.length ? "Suivante →" : "Passer →"}
         </button>

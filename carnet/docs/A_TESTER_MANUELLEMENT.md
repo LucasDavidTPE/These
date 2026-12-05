@@ -364,4 +364,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     avec (Auteur, année, p. N), remarques, références à la fin.
 30. Plan vide (vraies données) : coller un plan copié de Word (« 1 », « 1.1 »…) → les parties ;
     ou « Plan à partir des étiquettes ». Au téléphone : « + Ranger des notes ici » ouvre la feuille.
+31. Dans le lecteur, ouvrir une note → « → Plan… » → une partie : la liste affiche « Plan : 1.2 ✓ »,
+    et la note est dans le plan. « Retirer de 1.2 » l'enlève.
 

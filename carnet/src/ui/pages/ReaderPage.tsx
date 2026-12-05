@@ -32,6 +32,7 @@ import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { PageThumbs } from "../components/reader/PageThumbs";
+import { PlanPicker } from "../components/PlanPicker";
 import { PdfPageView, readSelection, type PageSelection, type Tool } from "../components/reader/PdfPageView";
 
 interface Loaded {
@@ -551,11 +552,14 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
             onChange={(p) => change(a.id, p)}
             onRemove={() => remove(a.id)}
             extra={
-              pdf && a.kind === "zone" ? (
-                <button className="bouton petit" onClick={() => void copyZone(a)} title="L'image de la zone (figure, tableau, équation), pour une présentation ou un brouillon">
-                  {copiedZone === a.id ? "Image copiée ✓" : "Copier l'image"}
-                </button>
-              ) : undefined
+              <>
+                {pdf && a.kind === "zone" ? (
+                  <button className="bouton petit" onClick={() => void copyZone(a)} title="L'image de la zone (figure, tableau, équation), pour une présentation ou un brouillon">
+                    {copiedZone === a.id ? "Image copiée ✓" : "Copier l'image"}
+                  </button>
+                ) : null}
+                <PlanPicker refId={id} id={a.id} />
+              </>
             }
           />
         </div>

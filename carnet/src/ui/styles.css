@@ -4023,3 +4023,10 @@ kbd {
   padding: 3px 6px;
   font-size: 0.85rem;
 }
+.choix-plan {
+  width: auto;
+  max-width: 14rem;
+  min-height: 32px;
+  padding: 3px 6px;
+  font-size: 0.85rem;
+}

@@ -270,6 +270,12 @@ try {
       if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");
       const [csv] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".notes-exports >> text=Excel")]);
       if (!csv.suggestedFilename().endsWith(".csv")) fail("grille : export Excel");
+      // From the reader, a note put in the plan.
+      await page.goto(BASE + "#/lire/BIB-001?note=demo0003");
+      await page.waitForSelector(".choix-plan");
+      await page.selectOption(".annotation.choisi .choix-plan", "s4");
+      await page.waitForTimeout(200);
+      if (!(await page.locator(".annotation.choisi .choix-plan option").first().textContent())?.includes("Plan : 2")) fail("lecteur : note rangée dans le plan");
       // The writing plan: a note put in a section, a section moved, the skeleton in Word.
       await page.goto(BASE + "#/plan");
       await page.waitForSelector(".plan-section");

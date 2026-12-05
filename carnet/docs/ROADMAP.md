@@ -304,4 +304,5 @@ trier, intuitif au possible ».
       proposées sous 1–9, remarque, couleur, Entrée / ← →), filtre « Sans étiquette »
 - [x] Plan de rédaction (0.53.0) : `#/plan`, parties sur 3 niveaux, notes rangées et ordonnées
       (clic, glisser, feuille au téléphone), plan collé ou tiré des étiquettes, Word et Markdown
+- [x] « → Plan… » sur une note ouverte (lecteur, Notes, Trier) (0.53.1)
 

@@ -28,6 +28,7 @@ import { copyRich } from "../../platform/clipboard";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { NotesTriage } from "../components/NotesTriage";
+import { PlanPicker } from "../components/PlanPicker";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { suggestTags } from "../../core/annotations/suggest";
 import { AnnotationCard, parseTags } from "../components/reader/AnnotationCard";
@@ -474,6 +475,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                               >
                                 {done === key ? "Copié ✓" : "Copier"}
                               </button>
+                              <PlanPicker refId={n.refId} id={n.a.id} />
                             </p>
                           ) : null}
                         </div>
