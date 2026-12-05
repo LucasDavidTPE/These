@@ -259,7 +259,7 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
     note(2, "violet", "Its constants are found from a standard series in a few minutes.", [[0.1703, 0.6664, 0.4448, 0.0166]], { tags: ["calage"] }, -1),
   ];
   const martin = [
-    note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.12, 0.3, 0.6, 0.017]], { tags: ["échelle"] }, -24),
+    note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.12, 0.3, 0.6, 0.017]], { tags: ["échelle", "protocole"] }, -24),
     note(7, "rose", "Few studies compare both scales on the same material.", [[0.12, 0.52, 0.55, 0.017]], { note: "C'est exactement le trou que ma thèse vise.", tags: ["échelle", "piste"] }, -24),
   ];
   return [

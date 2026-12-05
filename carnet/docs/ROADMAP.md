@@ -286,4 +286,6 @@ trier, intuitif au possible ».
 - [x] Noms des couleurs (0.47.0) : `bibliotheque/couleurs-notes.json` (seuls les noms changés),
       Réglages → Couleurs des notes de lecture ; lecteur, notes, tableau, recherche, Markdown, Word,
       fiche (la rubrique reste liée à la couleur)
+- [x] Références proches (0.48.0) : sur la fiche, les références qui partagent des étiquettes
+      (pondérées par leur rareté) et des mots rares des passages ; quatre au plus, étiquettes communes affichées
 

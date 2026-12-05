@@ -3,7 +3,7 @@ import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
 import { stableJson } from "../store/files";
-import { annotationsOf, ficheMapping, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { annotationsOf, ficheMapping, relatedRefs, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -322,6 +322,23 @@ describe("notes of the library", () => {
     expect(groupNotes(all, "couleur", { vert: "Protocole" }).map((g) => g.label)).toContain("Protocole");
     expect(notesMarkdown("T", all, { vert: "Protocole" })).toContain("**Protocole**");
     expect(ficheMapping({ jaune: "Définition" })).toBe("Définition → objectif, Méthode → méthode, Résultat → résultats, Limite, critique → limites, À citer → pour la thèse");
+  });
+
+  it("references close by their notes: shared tags first, rare words too", () => {
+    const n = (refId: string, quote: string, tags: string[]) => ({ refId, ref: null, a: { id: quote, kind: "surlignage" as const, page: 1, color: "jaune" as const, quote, note: "", tags, boxes: [], created: "", modified: "" } });
+    const list = [
+      n("BIB-001", "complex modulus master curve", ["calage", "module"]),
+      n("BIB-002", "fitting the master curve", ["calage"]),
+      n("BIB-003", "fatigue of beams", ["fatigue"]),
+      n("BIB-004", "complex modulus with master", []),
+      n("BIB-005", "another modulus", ["module", "calage", "fatigue"]),
+    ];
+    expect(relatedRefs("BIB-001", list).map((r) => [r.refId, r.shared])).toEqual([
+      ["BIB-005", ["module", "calage"]],
+      ["BIB-002", ["calage"]],
+      ["BIB-004", []],
+    ]);
+    expect(relatedRefs("BIB-009", list)).toEqual([]);
   });
 
   it("synthesis grid for Excel", () => {

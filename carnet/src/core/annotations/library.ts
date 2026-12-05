@@ -7,6 +7,7 @@ import { citation, FICHE_FIELDS, type FicheField, type Paragraph, type Reference
 import { shiftDay } from "../dates";
 import { memo } from "../memo";
 import { normalize } from "../text";
+import { keywords } from "./suggest";
 import type { Reader } from "../views";
 import { library } from "../views";
 import { ANNOTATIONS_DIR, COLORS, COLOR_NAMES_PATH, annotationsJson, annotationsPath, colorLabel, parseAnnotations, parseColorNames, type Annotation, type AnnotationDoc, type Color, type ColorNames } from "./model";
@@ -257,6 +258,39 @@ const csvCell = (s: string) => (/[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"
 export function matrixCsv(m: NoteMatrix): string {
   const lines = [["Référence", "Titre", ...m.cols.map((c) => c.label)], ...m.rows.map((r) => [r.label, r.title, ...r.notes.map((ns) => ns.map((n) => noteExcerpt(n.a)).join("\n"))])];
   return `\uFEFF${lines.map((l) => l.map(csvCell).join(";")).join("\r\n")}\r\n`;
+}
+
+/**
+ * The references closest to one, by what was noted in them: shared tags (a rare tag counts more),
+ * then shared rare words in the passages and remarks. Finds the papers that speak of the same thing.
+ */
+export function relatedRefs(refId: string, list: readonly LibraryNote[], max = 4): { refId: string; label: string; shared: string[]; score: number }[] {
+  const tags = new Map<string, Set<string>>();
+  const words = new Map<string, Set<string>>();
+  const labels = new Map<string, string>();
+  for (const n of list) {
+    if (!tags.has(n.refId)) {
+      tags.set(n.refId, new Set());
+      words.set(n.refId, new Set());
+      labels.set(n.refId, n.ref ? citation(n.ref) || n.ref.cle || n.refId : n.refId);
+    }
+    for (const t of n.a.tags) tags.get(n.refId)!.add(t);
+    for (const w of keywords(`${n.a.quote} ${n.a.note}`)) words.get(n.refId)!.add(w);
+  }
+  const mine = tags.get(refId);
+  if (!mine) return [];
+  const df = (m: Map<string, Set<string>>, x: string) => [...m.values()].filter((s) => s.has(x)).length;
+  const out = [];
+  for (const [other, ts] of tags) {
+    if (other === refId) continue;
+    const shared = [...ts].filter((t) => mine.has(t)).sort((a, b) => df(tags, a) - df(tags, b) || a.localeCompare(b, "fr"));
+    let score = shared.reduce((s, t) => s + 2 / df(tags, t), 0);
+    let fromWords = 0;
+    for (const w of words.get(other)!) if (words.get(refId)!.has(w)) fromWords += 1 / df(words, w);
+    score += Math.min(2, fromWords);
+    if (score >= 1) out.push({ refId: other, label: labels.get(other)!, shared, score: Math.round(score * 100) / 100 });
+  }
+  return out.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label, "fr")).slice(0, max);
 }
 
 /**

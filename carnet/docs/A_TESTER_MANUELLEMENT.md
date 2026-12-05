@@ -340,4 +340,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     une lecture en cours ouverte sur ce PC indique « reprendre p. N ».
 22. Réglages → Couleurs des notes de lecture : renommer le jaune (« Définition ») → le lecteur, la
     page Notes, le Tableau (Couleurs) et l'export Word l'utilisent ; sur le téléphone aussi après synchro.
+23. Une référence annotée → « Proches par tes notes » : les références proposées ont-elles un
+    vrai lien avec elle ? (étiquettes communes entre parenthèses)
 

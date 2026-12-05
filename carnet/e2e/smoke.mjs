@@ -210,6 +210,7 @@ try {
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       if (!(await page.isVisible(".notes-ref >> text=Reprendre p. 2 / 2"))) fail("référence : reprendre la lecture");
+      if (!(await page.isVisible(".proches >> text=Martin et al. (2019)"))) fail("référence : proches par les notes");
       // The colours renamed in the settings: the new name everywhere.
       await page.goto(BASE + "#/reglages");
       await page.fill('[aria-label^="Nom de la couleur jaune"]', "Définition");

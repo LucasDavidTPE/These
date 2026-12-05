@@ -3,7 +3,7 @@ import { dayOf } from "../../core/dates";
 import { FICHE_FIELDS, PARAMETERS_PATH, PRIORITIES, STATUSES, bibliographyLine, citation, kdriveLink, readAxisNames, seeAlso, currentMonth, monthLabel, patchReference, referencePath, state, type Paragraph, type ReferencePatch } from "../../core/library";
 import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
-import { annotationsOf, colorNames, ficheFromNotes, ficheMapping } from "../../core/annotations/library";
+import { annotationsOf, colorNames, ficheFromNotes, ficheMapping, libraryNotes, relatedRefs } from "../../core/annotations/library";
 import { lastPage } from "../../platform/prefs";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { go } from "../router";
@@ -83,6 +83,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const notes = annDoc.annotations;
   // Where reading stopped on this device: the reader opens there.
   const stoppedAt = lastPage(id);
+  const related = notes.length ? relatedRefs(id, libraryNotes(ws)) : [];
   const mc = currentMonth(today, params);
   const sessions = planning(ws).items.filter((i) => i.lien?.module === "bibliotheque" && i.lien.id === id && i.actif).sort((a, b) => a.debut.localeCompare(b.debut));
   const hours = params.tempsHeures[r.priorite] ?? 1;
@@ -297,6 +298,18 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
                 Trier, exporter
               </a>
             </p>
+            {related.length ? (
+              <p className="petit proches">
+                <strong>Proches par tes notes :</strong>{" "}
+                {related.map((x, i) => (
+                  <span key={x.refId}>
+                    {i ? " ; " : ""}
+                    <a href={`#/lectures/${x.refId}`}>{x.label}</a>
+                    {x.shared.length ? <span className="discret"> ({x.shared.slice(0, 3).map((t) => `#${t}`).join(" ")})</span> : null}
+                  </span>
+                ))}
+              </p>
+            ) : null}
           </>
         )}
       </section>
