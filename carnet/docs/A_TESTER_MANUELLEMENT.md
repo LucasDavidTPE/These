@@ -345,4 +345,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 24. **Téléphone ou tablette**, lecteur → « Surligneur » : glisser le doigt sur une ligne, puis sur
     deux lignes → la sélection suit, mots entiers ; choisir une couleur. Toucher un surlignage
     existant le choisit. Revenir à « Texte » pour faire défiler normalement.
+25. Ouvrir trois ou quatre vrais PDF dans le lecteur (ils restent sur l'appareil), puis Recherche →
+    un mot technique → « Chercher … dans le texte des N PDF » : les PDF qui le contiennent, les
+    passages ; un passage ouvre le PDF à la bonne page. Deuxième recherche : immédiate.
 

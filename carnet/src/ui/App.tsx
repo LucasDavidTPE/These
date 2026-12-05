@@ -122,7 +122,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} toPhotos={route.query.has("photos")} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} />;
       break;
     case "lire":
-      page = route.args[0] ? <ReaderPage key={route.args[0]} id={route.args[0]} startPage={Number(route.query.get("page")) || undefined} focus={route.query.get("note") ?? undefined} /> : <NotesPage />;
+      page = route.args[0] ? <ReaderPage key={route.args[0]} id={route.args[0]} startPage={Number(route.query.get("page")) || undefined} focus={route.query.get("note") ?? undefined} initialQuery={route.query.get("q") ?? undefined} /> : <NotesPage />;
       break;
     case "notes":
       page = <NotesPage key={route.query.toString()} initial={route.query} />;

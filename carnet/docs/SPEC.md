@@ -136,6 +136,7 @@ carnet/
   sur deux appareils : fusionné à la synchronisation (union par id, la plus récente gagne).
   Les notes déjà dans un PDF (Acrobat, Zotero…) peuvent être reprises, une fois. Sommaire tiré des
   signets du PDF ; page atteinte, zoom et mode nuit retenus sur l'appareil seulement (localStorage).
+  Recherche dans le texte de tous les PDF gardés sur l'appareil (texte extrait gardé à côté).
   Noms des couleurs : `bibliotheque/couleurs-notes.json` (`{ "jaune": "Définition" }`, seuls les noms
   changés) ; la rubrique de la fiche reste liée à la couleur.
 - **Notes de lecture** (`#/notes`) : toutes les notes ; filtres couleur, étiquette, axe, référence,

@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.50.0", title: "Chercher dans tous tes PDF", detail: "Dans la Recherche, « Chercher … dans le texte des PDF de cet appareil » : chaque PDF qui contient les mots, avec les passages ; un passage ouvre le PDF à la page, la recherche déjà faite. Le texte de chaque PDF est lu une fois puis gardé sur l'appareil.", href: "#/recherche" },
   { version: "0.49.0", title: "Le surligneur au doigt", detail: "Sur le téléphone ou la tablette, l'outil « Surligneur » du lecteur : glisse le doigt sur le texte, la sélection suit (mots entiers), puis choisis la couleur. Sans la sélection du téléphone, souvent capricieuse sur un PDF.", href: "#/lectures" },
   { version: "0.48.0", title: "Les références proches", detail: "Sur une référence annotée, « Proches par tes notes » : les articles qui partagent tes étiquettes (les plus rares comptent plus) ou les mêmes mots peu courants. De quoi retrouver qui parle de la même chose.", href: "#/lectures" },
   { version: "0.47.0", title: "Tes couleurs, tes mots", detail: "Réglages → Couleurs des notes de lecture : donne à chaque couleur le sens que tu utilises déjà (« Définition », « Protocole »…). Le lecteur, les notes, le tableau et les exports suivent.", href: "#/reglages" },

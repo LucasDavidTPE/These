@@ -291,4 +291,7 @@ trier, intuitif au possible ».
 - [x] Surligneur au doigt (0.49.0, écrans tactiles) : la sélection suit le doigt (position du texte
       sous le doigt, sélection du navigateur bloquée), arrondie aux mots ; un toucher sans glisser
       choisit la note sous le doigt
+- [x] Recherche dans le texte des PDF (0.50.0) : sur demande, dans les PDF gardés sur l'appareil
+      (texte lu une fois puis gardé, effacé avec le PDF), accents et majuscules ignorés, coupures de
+      ligne après un trait d'union recollées ; le lecteur s'ouvre à la page avec `?q=`
 

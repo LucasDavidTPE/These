@@ -61,6 +61,7 @@ const key = (ref: string) => new Request(`/__pdf__/${encodeURIComponent(ref)}`);
 export async function keepPdf(ref: string, bytes: Uint8Array, name: string): Promise<void> {
   if (!("caches" in globalThis)) return;
   try {
+    await (await caches.open(TEXTS)).delete(key(ref));
     const c = await caches.open(CACHE);
     await c.put(
       key(ref),
@@ -94,6 +95,7 @@ export async function forgetPdf(ref: string): Promise<void> {
   if (!("caches" in globalThis)) return;
   try {
     await (await caches.open(CACHE)).delete(key(ref));
+    await (await caches.open(TEXTS)).delete(key(ref));
   } catch {
     // nothing kept
   }
@@ -107,5 +109,30 @@ export async function keptPdfs(): Promise<Set<string>> {
     return new Set(keys.map((r) => decodeURIComponent(new URL(r.url).pathname.replace("/__pdf__/", ""))));
   } catch {
     return new Set();
+  }
+}
+
+// ---- Their text, for searching all of them -----------------------------------------------------
+
+/** The text of each kept PDF, page by page, extracted once and kept beside it. */
+const TEXTS = "pdf-texte-sur-cet-appareil";
+
+/**
+ * The pages' text of the PDF kept for a reference (null when none is kept). `fallback` gives the
+ * bytes when the PDF is not kept (the demonstration's PDF, on the site).
+ */
+export async function pdfTexts(ref: string, fallback?: () => Promise<Uint8Array | null>): Promise<string[] | null> {
+  const store = "caches" in globalThis ? await caches.open(TEXTS).catch(() => null) : null;
+  const hit = await store?.match(key(ref)).catch(() => undefined);
+  if (hit) return (await hit.json()) as string[];
+  const bytes = (await keptPdf(ref))?.bytes ?? (await fallback?.()) ?? null;
+  if (!bytes) return null;
+  const doc = await openPdf(bytes);
+  try {
+    const texts = await pagesText(doc);
+    await store?.put(key(ref), new Response(JSON.stringify(texts), { headers: { "content-type": "application/json" } })).catch(() => undefined);
+    return texts;
+  } finally {
+    void doc.destroy();
   }
 }

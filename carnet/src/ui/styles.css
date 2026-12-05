@@ -3144,7 +3144,8 @@ kbd {
   gap: 6px;
 }
 
-.resultats-pdf mark {
+.resultats-pdf mark,
+.pdf-extrait mark {
   background: #f5d547;
   color: #23252a;
 }
@@ -3321,6 +3322,36 @@ kbd {
 
 .lecteur-import span {
   flex: 1 1 260px;
+}
+
+.pdf-plein-texte {
+  margin: 12px 0 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.pdf-plein-texte h2 {
+  margin: 0;
+}
+
+.pdf-resultat {
+  gap: 4px;
+}
+
+.pdf-resultat .liste-titre {
+  color: var(--texte);
+  text-decoration: none;
+}
+
+.pdf-extrait {
+  color: var(--texte);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+
+.pdf-extrait:hover,
+.pdf-resultat .liste-titre:hover {
+  text-decoration: underline;
 }
 
 .noms-couleurs {

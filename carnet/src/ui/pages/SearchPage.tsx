@@ -3,6 +3,7 @@ import { search } from "../../core/search";
 import { excerpt } from "../../core/text";
 import { searchEntries } from "../../core/views";
 import { useWs } from "../context";
+import { PdfTextSearch } from "../components/PdfTextSearch";
 
 export function SearchPage({ initial = "" }: { initial?: string }) {
   const ws = useWs();
@@ -42,7 +43,8 @@ export function SearchPage({ initial = "" }: { initial?: string }) {
           ))}
         </div>
       ) : null}
-      {q.trim() && results.length === 0 ? <p className="discret">Rien trouvé.</p> : null}
+      {q.trim() && results.length === 0 ? <p className="discret">Rien trouvé dans le carnet.</p> : null}
+      <PdfTextSearch q={q} />
       <ul className="liste">
         {results.map((r) => (
           <li key={r.id}>

@@ -3,6 +3,7 @@ import { annotationsOf, colorNames, libraryNotes, libraryTags } from "../../core
 import { suggestTags } from "../../core/annotations/suggest";
 import { addFoundNotes, readPdfNotes, type FoundNote } from "../../core/annotations/importPdf";
 import { readOutline, type OutlineEntry } from "../../core/annotations/outline";
+import { findInPages, type PageHit } from "../../core/annotations/fulltext";
 import {
   COLORS,
   palette,
@@ -54,7 +55,6 @@ const SHORTCUTS: [string[], string][] = [
   [["Échap"], "Désélectionner, revenir à l'outil Texte"],
   [["?"], "Cette aide"],
 ];
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const editing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 function scrollToPage(root: HTMLElement | null, page: number, y = 0): void {
@@ -67,7 +67,7 @@ function scrollToPage(root: HTMLElement | null, page: number, y = 0): void {
 }
 
 /** Reading a PDF and annotating it: highlights in five colours, notes, boxed figures. */
-export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: number; focus?: string }) {
+export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string; startPage?: number; focus?: string; initialQuery?: string }) {
   const ws = useWs();
   const { demo } = useApp();
   const { byId } = library(ws);
@@ -90,10 +90,10 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
   const [current, setCurrent] = useState(1);
   // How far down the current page the reading line is (fraction, by steps of 2 %): the outline follows it.
   const [readY, setReadY] = useState(0);
-  const [panel, setPanel] = useState<"notes" | "recherche" | "sommaire" | null>(() => (window.matchMedia?.("(min-width: 900px)").matches ? "notes" : null));
+  const [panel, setPanel] = useState<"notes" | "recherche" | "sommaire" | null>(() => (initialQuery ? "recherche" : window.matchMedia?.("(min-width: 900px)").matches ? "notes" : null));
   const [colorFilter, setColorFilter] = useState<Color | null>(null);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{ page: number; before: string; hit: string; after: string }[] | null>(null);
+  const [query, setQuery] = useState(initialQuery ?? "");
+  const [results, setResults] = useState<PageHit[] | null>(null);
   const [lastRemoved, setLastRemoved] = useState<AnnotationDoc | null>(null);
   const [width, setWidth] = useState(800);
   const [pageInput, setPageInput] = useState<string | null>(null);
@@ -432,27 +432,20 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
 
   // ---- Search in the document -----------------------------------------------------------------
 
-  const search = async () => {
-    if (!pdf || !query.trim()) return setResults(null);
+  const search = async (q = query) => {
+    if (!pdf || !q.trim()) return setResults(null);
     texts.current ??= await pagesText(pdf.doc);
-    const q = fold(query.trim());
-    const out: { page: number; before: string; hit: string; after: string }[] = [];
-    texts.current.forEach((t, i) => {
-      const flat = t.replace(/\s+/g, " ");
-      const f = fold(flat);
-      let at = f.indexOf(q);
-      while (at >= 0 && out.length < 300) {
-        out.push({
-          page: i + 1,
-          before: flat.slice(Math.max(0, at - 50), at),
-          hit: flat.slice(at, at + q.length),
-          after: flat.slice(at + q.length, at + q.length + 70),
-        });
-        at = f.indexOf(q, at + q.length);
-      }
-    });
-    setResults(out);
+    setResults(findInPages(texts.current, q));
   };
+
+  // Opened from a search across the PDFs (`?q=`): the search panel, already filled in.
+  const searched = useRef(false);
+  const searchFirst = useEffectEvent((q: string) => void search(q));
+  useEffect(() => {
+    if (!pdf || !initialQuery || searched.current) return;
+    searched.current = true;
+    searchFirst(initialQuery);
+  }, [pdf, initialQuery]);
 
   // ---- Display --------------------------------------------------------------------------------
 

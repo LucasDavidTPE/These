@@ -232,6 +232,13 @@ try {
       await page.waitForTimeout(200);
       if (!(await page.isVisible(".notes-ref >> text=Reprendre p. 2 / 2"))) fail("référence : reprendre la lecture");
       if (!(await page.isVisible(".proches >> text=Martin et al. (2019)"))) fail("référence : proches par les notes");
+      // Words searched in the full text of the PDFs of the device, then opened in the reader.
+      await page.goto(BASE + "#/recherche?q=phase%20angle");
+      await page.click("text=/dans le texte des \\d+ PDF de cet appareil/").catch(() => fail("recherche : texte des PDF non proposé"));
+      await page.waitForSelector(".pdf-resultat", { timeout: 15000 }).catch(() => fail("recherche : texte des PDF"));
+      await page.click(".pdf-extrait >> nth=0");
+      await page.waitForSelector(".lecteur-recherche input", { timeout: 15000 }).catch(() => null);
+      if ((await page.inputValue(".lecteur-recherche input").catch(() => "")) !== "phase angle" || !(await page.isVisible("text=4 passages"))) fail("recherche : le PDF s'ouvre avec la recherche");
       // The colours renamed in the settings: the new name everywhere.
       await page.goto(BASE + "#/reglages");
       await page.fill('[aria-label^="Nom de la couleur jaune"]', "Définition");
