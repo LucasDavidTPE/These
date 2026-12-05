@@ -275,8 +275,8 @@ try {
       const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click("text=Tout en Word")]);
       if (!docx.suggestedFilename().endsWith(".docx")) fail("état de l'art en Word");
       await page.goto(BASE + "#/bilan");
-      await page.waitForTimeout(300);
-      if (!(await page.isVisible("text=Dubois et al. (2021)"))) fail("lecture dans le bilan");
+      // The page can take a moment on a slow machine (CI).
+      if (!(await page.waitForSelector("text=Dubois et al. (2021)", { timeout: 5000 }).catch(() => null))) fail("lecture dans le bilan");
       await page.click("text=Garder dans le carnet");
       await page.waitForTimeout(200);
       if (!(await page.isVisible("text=Gardé ✓"))) fail("bilan gardé");
