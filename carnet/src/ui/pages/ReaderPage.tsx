@@ -24,7 +24,8 @@ import { citation, patchReference, referencePath, type ReferencePatch } from "..
 import { library } from "../../core/views";
 import { copyRich } from "../../platform/clipboard";
 import { downloadBytes } from "../../platform/download";
-import { findFile, folderSupported } from "../../platform/folder";
+import { findPdf, folderSupported } from "../../platform/folder";
+import { pdfMissing, pdfName } from "../../core/biblio/pdfImport";
 import { lastPage, prefs, setLastPage } from "../../platform/prefs";
 import { forgetPdf, keepPdf, keptPdf, openPdf, pagesText, zoneImage, type PdfDocument } from "../../platform/pdf";
 import { useApp, useWs } from "../context";
@@ -34,6 +35,7 @@ import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { PageThumbs } from "../components/reader/PageThumbs";
 import { PlanPicker } from "../components/PlanPicker";
 import { ColorPicker } from "../components/ColorPicker";
+import { anchorPassages } from "../../core/annotations/aiReading";
 import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
 import { PdfPageView, readSelection, type PageSelection, type Tool } from "../components/reader/PdfPageView";
 
@@ -181,19 +183,9 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
 
   const fromFolder = async () => {
     if (!r?.fichierPdf) return;
-    const f = await findFile([`bibliotheque/pdf/${r.fichierPdf}`, `pdf/${r.fichierPdf}`, r.fichierPdf]);
-    if (f === "pas-de-dossier")
-      setStatus({
-        s: "absent",
-        message: "Choisis d'abord le dossier « espace » sur ce PC (Réglages → Dossiers sur ce PC), ou choisis le fichier.",
-      });
-    else if (f === "refuse") setStatus({ s: "absent", message: "Accès au dossier refusé." });
-    else if (!f)
-      setStatus({
-        s: "absent",
-        message: `« ${r.fichierPdf} » n'est pas dans le dossier « espace » (ni dans bibliotheque/pdf).`,
-      });
-    else await load(new Uint8Array(await f.arrayBuffer()), f.name, true);
+    const f = await findPdf(r.fichierPdf);
+    if (!(f instanceof File)) return setStatus({ s: "absent", message: pdfMissing(r.fichierPdf, f) + (f === "pas-de-dossier" ? " Ou choisis le fichier." : "") });
+    await load(new Uint8Array(await f.arrayBuffer()), f.name, true);
   };
 
   const fromPicker = async (f: File | undefined) => {
@@ -286,6 +278,16 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
       await ws.write(referencePath(id), patchReference(id, ws.read(referencePath(id)), { statut: "En cours" }));
     }
   };
+
+  // Passages imported without a place (read by an AI): looked for in the PDF once it is open.
+  const placePassages = useEffectEvent(async (doc: PdfDocument) => {
+    if (!ann.annotations.some((a) => !a.boxes.length)) return;
+    const out = await anchorPassages(doc as never, ann);
+    if (out.doc !== ann && pdf?.doc === doc) await commit(out.doc);
+  });
+  useEffect(() => {
+    if (pdf) void placePassages(pdf.doc).catch(() => undefined);
+  }, [pdf]);
 
   const now = () => new Date().toISOString();
 
@@ -797,7 +799,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
                 </button>
                 {r.fichierPdf && folderSupported() ? (
                   <button className="bouton" onClick={() => void fromFolder()}>
-                    Ouvrir « {r.fichierPdf} » depuis le dossier
+                    Ouvrir « {pdfName(r.fichierPdf)} » depuis le dossier
                   </button>
                 ) : null}
                 {r.lienKdrive ? (

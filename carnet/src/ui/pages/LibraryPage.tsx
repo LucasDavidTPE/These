@@ -91,6 +91,9 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         <a className="bouton petit" href="#/zotero">
           Zotero
         </a>
+        <a className="bouton petit" href="#/import-pdf" title="Relier tes PDF (OneDrive) à tes références, ajouter ceux qui manquent">
+          Importer des PDF
+        </a>
         <a className="bouton petit" href="#/etat-de-l-art">
           État de l'art
         </a>

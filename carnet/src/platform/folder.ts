@@ -7,6 +7,8 @@
  * Phones do not have this: the Carnet says so instead of failing.
  */
 
+import { pdfPlaces } from "../core/biblio/pdfImport";
+
 interface PickerWindow {
   showDirectoryPicker?: (o?: { id?: string; mode?: "read" | "readwrite" }) => Promise<FileSystemDirectoryHandle>;
   showOpenFilePicker?: (o?: { id?: string; multiple?: boolean; types?: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileSystemFileHandle[]>;
@@ -28,6 +30,20 @@ export type Missing = "pas-de-dossier" | "refuse";
 const picker = () => (typeof window === "undefined" ? ({} as PickerWindow) : (window as PickerWindow));
 export const folderSupported = () => typeof picker().showDirectoryPicker === "function";
 
+/** Why this browser cannot open a folder, and what to do instead (shown where a folder is needed). */
+export function folderBlocker(): { title: string; text: string } {
+  const nav = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { brave?: unknown });
+  const ua = nav?.userAgent ?? "";
+  const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches && !matchMedia("(pointer: fine)").matches;
+  const pc = "ouvre le Carnet dans Edge ou Chrome sur ce PC : même adresse, et relie-le à ton dépôt comme ici.";
+  if (/iPad|iPhone|Android/.test(ua) || touch || (/Macintosh/.test(ua) && (nav?.maxTouchPoints ?? 0) > 1))
+    return { title: "Sur un PC, avec Edge ou Chrome.", text: "Un iPad ou un téléphone ne laisse pas un site parcourir un dossier." };
+  if (nav?.brave) return { title: "Brave bloque l'accès aux dossiers.", text: `Active « File System Access API » dans brave://flags puis relance Brave, ou ${pc}` };
+  if (/Firefox\//.test(ua)) return { title: "Firefox ne laisse pas un site ouvrir un dossier.", text: `Pour importer tes PDF, ${pc}` };
+  if (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) return { title: "Safari ne laisse pas un site ouvrir un dossier.", text: `Pour importer tes PDF, ${pc}` };
+  return { title: "Ce navigateur ne laisse pas un site ouvrir un dossier.", text: `Pour importer tes PDF, ${pc}` };
+}
+
 function db(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB, 1);
@@ -46,8 +62,12 @@ async function store<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBR
   });
 }
 
+/** Folders chosen in this session that could not be kept in the database (kept until the page closes). */
+const session = new Map<string, FileSystemDirectoryHandle>();
+
 export async function savedFolder(root: string = ESPACE): Promise<FileSystemDirectoryHandle | null> {
   if (!folderSupported()) return null;
+  if (session.has(key(root))) return session.get(key(root))!;
   try {
     const h = (await store("readonly", (s) => s.get(key(root)))) as FileSystemDirectoryHandle | undefined;
     if (h) return h;
@@ -62,6 +82,7 @@ export async function savedFolder(root: string = ESPACE): Promise<FileSystemDire
 export async function savedRoots(): Promise<Record<string, string>> {
   if (!folderSupported()) return {};
   const out: Record<string, string> = {};
+  for (const [k, h] of session) out[k.slice(7)] = h.name;
   try {
     const keys = (await store("readonly", (s) => s.getAllKeys())) as string[];
     for (const k of keys) {
@@ -81,8 +102,13 @@ export async function pickFolder(root: string = ESPACE, mode: Mode = "readwrite"
   if (!pick) return null;
   try {
     const h = await pick({ id: `carnet-${root}`.slice(0, 32), mode });
-    await store("readwrite", (s) => s.put(h, key(root)));
-    if (root === ESPACE) await store("readwrite", (s) => s.delete(LEGACY_KEY));
+    session.delete(key(root));
+    try {
+      await store("readwrite", (s) => s.put(h, key(root)));
+      if (root === ESPACE) await store("readwrite", (s) => s.delete(LEGACY_KEY));
+    } catch {
+      session.set(key(root), h);
+    }
     return h;
   } catch {
     return null; // cancelled
@@ -90,6 +116,7 @@ export async function pickFolder(root: string = ESPACE, mode: Mode = "readwrite"
 }
 
 export async function forgetFolder(root: string = ESPACE): Promise<void> {
+  session.delete(key(root));
   await store("readwrite", (s) => s.delete(key(root)));
   if (root === ESPACE) await store("readwrite", (s) => s.delete(LEGACY_KEY));
 }
@@ -161,13 +188,40 @@ export async function findFile(candidates: string[], root: string = ESPACE): Pro
   return null;
 }
 
+/** A reference's PDF (`fichierPdf`, see core/biblio/pdfImport): the first of its places that exists. */
+export async function findPdf(fichierPdf: string): Promise<File | null | Missing> {
+  let why: Missing | null = null;
+  for (const { root, path } of pdfPlaces(fichierPdf)) {
+    const f = await readFile(root, path);
+    if (f === "pas-de-dossier" || f === "refuse") why ??= f;
+    else if (f) return f;
+  }
+  return why ?? null;
+}
+
+/** Where `dir` is in the « espace » folder (« » for espace itself), or null if it is not inside. */
+export async function placeInEspace(dir: FileSystemDirectoryHandle): Promise<string | null> {
+  const espace = await savedFolder(ESPACE);
+  if (!espace) return null;
+  try {
+    const parts = await espace.resolve(dir);
+    return parts ? parts.join("/") : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Word files chosen by the user, with the root and path they are in (if inside a known root). */
 export async function pickWordFiles(roots: string[]): Promise<{ name: string; source: { root: string; path: string } | null }[]> {
   const pick = picker().showOpenFilePicker;
   if (!pick) return [];
   let handles: FileSystemFileHandle[];
   try {
-    handles = await pick({ id: "carnet-word", multiple: true, types: [{ description: "Documents Word", accept: { "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } }] });
+    handles = await pick({
+      id: "carnet-word",
+      multiple: true,
+      types: [{ description: "Documents Word", accept: { "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } }],
+    });
   } catch {
     return [];
   }

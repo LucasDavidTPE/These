@@ -20,6 +20,7 @@ export const PAGES: readonly SearchEntry[] = [
   page("Plan de rédaction", "#/plan", "chapitre parties squelette brouillon notes word citavi"),
   page("Pistes", "#/pistes", "bibliographie trous"),
   page("Zotero", "#/zotero", "ris bibtex import export doublons"),
+  page("Importer des PDF", "#/import-pdf", "dossier onedrive pdf relier métadonnées crossref doi"),
   page("Campagnes d'essais", "#/campagnes", "essais figures python"),
   page("Manuscrits", "#/manuscrits", "word rédaction fusion versions retours"),
   page("Échéances", "#/echeances", "jalons dates"),

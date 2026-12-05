@@ -12,53 +12,293 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
-  { version: "0.57.2", title: "Des couleurs qu'on peut lire", detail: "Sur une note, la couleur choisie affiche son nom (« Méthode ») ; survoler une autre couleur, ou appuyer dessus sur iPad et téléphone, montre le sien avant de cliquer.", href: "#/notes" },
-  { version: "0.57.1", title: "Les notes déjà dans le plan", detail: "Dans le lecteur et dans Notes, une note rangée dans le plan de rédaction porte le numéro de sa partie (« plan 1.2 ») : on voit ce qui est déjà utilisé.", href: "#/notes" },
-  { version: "0.57.0", title: "Les lectures dans l'ordre voulu", detail: "Lectures : à côté du filtre, l'ordre de la liste — priorité (comme avant), annotées récemment, les plus annotées, année ou auteur. Le choix est gardé sur l'appareil.", href: "#/lectures?etagere=toutes" },
-  { version: "0.56.1", title: "La référence dans ton plan", detail: "Sur la fiche d'une référence annotée, « Dans ton plan » dit sous quelles parties du plan de rédaction ses notes sont rangées.", href: "#/lectures" },
-  { version: "0.56.0", title: "Garder une vue de tes notes", detail: "Dans Notes, après avoir choisi des filtres, un regroupement ou le tableau : « + Garder cette vue » et un nom. La vue (★) se retrouve d'un clic en haut de la page, sur tous tes appareils.", href: "#/notes" },
-  { version: "0.55.0", title: "La carte de tes étiquettes", detail: "Notes → « Carte » : tes étiquettes en bulles, reliées quand elles vont sur les mêmes notes. Les thèmes qui vont ensemble se rapprochent, ceux lus à part restent au bord. Un clic montre les notes.", href: "#/notes?vue=carte" },
-  { version: "0.54.0", title: "Que lire pour cette partie ?", detail: "Dans le plan de rédaction, la partie choisie propose les références pas encore lues qui parlent de la même chose (titre, apport, mots de tes notes).", href: "#/plan" },
-  { version: "0.53.1", title: "Ranger une note pendant la lecture", detail: "Sur une note ouverte (lecteur, Notes, Trier), « → Plan… » la range dans une partie du plan de rédaction, sans quitter le PDF.", href: "#/plan" },
-  { version: "0.53.0", title: "Le plan de rédaction", detail: "Lectures → Plan : le plan de ton chapitre, et tes notes rangées sous chaque partie dans l'ordre du texte (un clic, ou glisser sur PC). Colle un plan existant ou pars de tes étiquettes. « Word » en fait le squelette du brouillon, citations comprises.", href: "#/plan" },
-  { version: "0.52.0", title: "Trier ses notes une à une", detail: "Notes → « Trier » : chaque note sans étiquette s'affiche en grand, avec les étiquettes qui lui vont sous les touches 1 à 9 ; Entrée passe à la suivante. Une pile de notes se range en quelques minutes, au clavier ou au doigt.", href: "#/notes?vue=trier" },
-  { version: "0.51.1", title: "Citer un passage dans Word", detail: "« Copier » (sélection dans le lecteur, ou une note) donne « passage » (Bernard & Moreau, 2017, p. 4) : collé dans Word, le passage est en italique.", href: "#/notes" },
-  { version: "0.51.0", title: "Le plan du PDF", detail: "Dans le lecteur, « Plan » : le sommaire du PDF quand il en a un, et toutes les pages en miniature avec les couleurs de tes notes. Un toucher y va.", href: "#/lectures" },
-  { version: "0.50.1", title: "Lectures filtrées par étiquette", detail: "Le filtre des Lectures trouve aussi une référence par les étiquettes de ses notes (« calage ») et par ce qu'elle apporte.", href: "#/lectures" },
-  { version: "0.50.0", title: "Chercher dans tous tes PDF", detail: "Dans la Recherche, « Chercher … dans le texte des PDF de cet appareil » : chaque PDF qui contient les mots, avec les passages ; un passage ouvre le PDF à la page, la recherche déjà faite. Le texte de chaque PDF est lu une fois puis gardé sur l'appareil.", href: "#/recherche" },
-  { version: "0.49.0", title: "Le surligneur au doigt", detail: "Sur le téléphone ou la tablette, l'outil « Surligneur » du lecteur : glisse le doigt sur le texte, la sélection suit (mots entiers), puis choisis la couleur. Sans la sélection du téléphone, souvent capricieuse sur un PDF.", href: "#/lectures" },
-  { version: "0.48.0", title: "Les références proches", detail: "Sur une référence annotée, « Proches par tes notes » : les articles qui partagent tes étiquettes (les plus rares comptent plus) ou les mêmes mots peu courants. De quoi retrouver qui parle de la même chose.", href: "#/lectures" },
-  { version: "0.47.0", title: "Tes couleurs, tes mots", detail: "Réglages → Couleurs des notes de lecture : donne à chaque couleur le sens que tu utilises déjà (« Définition », « Protocole »…). Le lecteur, les notes, le tableau et les exports suivent.", href: "#/reglages" },
-  { version: "0.46.0", title: "Étiquettes suggérées, notes à relire", detail: "Une note ouverte propose les étiquettes qui lui vont (mots du passage, notes voisines ou proches par le sens) : un clic suffit. Aujourd'hui, la carte « À lire » ressort une ancienne note à relire et reprend les lectures en cours à la bonne page.", href: "#/" },
-  { version: "0.45.1", title: "Le lecteur au clavier", detail: "Dans le lecteur sur PC, « ? » montre tous les raccourcis. Ctrl+F cherche dans tout le PDF (même les pages pas encore affichées), + et − règlent la taille." },
-  { version: "0.45.0", title: "Sommaire du PDF, et reprendre la lecture", detail: "Dans le lecteur, « Sommaire » liste les parties du PDF (avec le nombre de tes notes dans chacune) et suit ta lecture. Sur la référence, « Reprendre p. 12 / 30 » rouvre le PDF là où tu t'es arrêté sur cet appareil.", href: "#/lectures" },
-  { version: "0.44.0", title: "La grille de lecture", detail: "Notes → Tableau → « Extraits » : chaque case montre les passages et tes remarques (un clic ouvre le PDF à cet endroit). « Excel » enregistre la grille entière, une ligne par référence, pour la synthèse ou la réunion.", href: "#/notes?vue=tableau&cases=extraits" },
-  { version: "0.43.1", title: "Lire le soir, et au clavier", detail: "Dans le lecteur, « Nuit » assombrit les pages du PDF (couleurs des surlignages gardées). J et K passent d'une note à la suivante ou à la précédente, dans l'ordre de lecture.", href: "#/notes" },
-  { version: "0.43.0", title: "De la lecture à l'écriture", detail: "L'État de l'art liste les passages surlignés « À citer » pas encore repris, avec « → Paragraphe ». Le Bilan de la semaine compte les passages annotés et reprend tes remarques.", href: "#/etat-de-l-art" },
-  { version: "0.42.1", title: "Figures en image, aller à une page", detail: "Dans le lecteur, une zone encadrée → « Copier l'image » : la figure, nette, à coller dans une présentation. Le numéro de page se tape pour y aller. Les longs PDF restent légers sur le téléphone.", href: "#/notes" },
-  { version: "0.42.0", title: "Le tableau de la littérature", detail: "Notes → Tableau : une ligne par référence, une colonne par étiquette (ou couleur), le nombre de notes dans chaque case. On voit qui parle de quoi, et les trous ; une case ouvre ses notes.", href: "#/notes?vue=tableau" },
-  { version: "0.41.0", title: "Tes anciens surlignages, et les étiquettes en lot", detail: "Un PDF déjà annoté dans Acrobat, Zotero ou Edge : le lecteur propose de reprendre ses surlignages et commentaires (couleur la plus proche). Dans Notes : étiqueter d'un coup toutes les notes affichées, renommer ou fusionner une étiquette. Les notes sont aussi dans la Recherche.", href: "#/notes" },
-  { version: "0.40.0", title: "Lire et annoter les PDF", detail: "Sur une référence, « Lire et annoter » : sélectionne un passage, choisis sa couleur (à retenir, méthode, résultat, limite, à citer), écris ta remarque, étiquette-le. Toutes les notes se trient dans Lectures → Notes, partent vers la fiche de lecture, l'état de l'art ou Word. Le PDF reste sur l'appareil.", href: "#/notes" },
-  { version: "0.39.0", title: "Les PDF sur kDrive, depuis le téléphone", detail: "Sur une référence, colle le lien kDrive de son PDF : « PDF (kDrive) » l'ouvre partout, téléphone compris. Le Carnet signale un lien de partage public.", href: "#/lectures" },
+  {
+    version: "0.59.1",
+    title: "Un message clair quand le navigateur ne peut pas ouvrir de dossier",
+    detail: "Importer des PDF dit maintenant quel navigateur bloque (Firefox, Brave, Safari…) et quoi faire : ouvrir le Carnet dans Edge ou Chrome sur ce PC.",
+    href: "#/import-pdf",
+  },
+  {
+    version: "0.59.0",
+    title: "Des passages lus par une IA",
+    detail:
+      "Notes → « Passages d'une IA » : copie les consignes, donne-les à une IA avec tes PDF, et importe sa réponse. Chaque passage devient un surlignage de la bonne couleur, retrouvé et placé dans le PDF, avec sa remarque et ses étiquettes.",
+    href: "#/notes",
+  },
+  {
+    version: "0.58.0",
+    title: "Importer tous tes PDF",
+    detail:
+      "Lectures → « Importer des PDF » : choisis ton dossier OneDrive. Chaque PDF est relié à sa référence (nom, clé, DOI, titre), les autres deviennent des références remplies depuis le PDF, et Crossref complète sur un clic. Ensuite « Ouvrir le PDF » marche d'un clic.",
+    href: "#/import-pdf",
+  },
+  {
+    version: "0.57.2",
+    title: "Des couleurs qu'on peut lire",
+    detail: "Sur une note, la couleur choisie affiche son nom (« Méthode ») ; survoler une autre couleur, ou appuyer dessus sur iPad et téléphone, montre le sien avant de cliquer.",
+    href: "#/notes",
+  },
+  {
+    version: "0.57.1",
+    title: "Les notes déjà dans le plan",
+    detail: "Dans le lecteur et dans Notes, une note rangée dans le plan de rédaction porte le numéro de sa partie (« plan 1.2 ») : on voit ce qui est déjà utilisé.",
+    href: "#/notes",
+  },
+  {
+    version: "0.57.0",
+    title: "Les lectures dans l'ordre voulu",
+    detail: "Lectures : à côté du filtre, l'ordre de la liste — priorité (comme avant), annotées récemment, les plus annotées, année ou auteur. Le choix est gardé sur l'appareil.",
+    href: "#/lectures?etagere=toutes",
+  },
+  {
+    version: "0.56.1",
+    title: "La référence dans ton plan",
+    detail: "Sur la fiche d'une référence annotée, « Dans ton plan » dit sous quelles parties du plan de rédaction ses notes sont rangées.",
+    href: "#/lectures",
+  },
+  {
+    version: "0.56.0",
+    title: "Garder une vue de tes notes",
+    detail:
+      "Dans Notes, après avoir choisi des filtres, un regroupement ou le tableau : « + Garder cette vue » et un nom. La vue (★) se retrouve d'un clic en haut de la page, sur tous tes appareils.",
+    href: "#/notes",
+  },
+  {
+    version: "0.55.0",
+    title: "La carte de tes étiquettes",
+    detail:
+      "Notes → « Carte » : tes étiquettes en bulles, reliées quand elles vont sur les mêmes notes. Les thèmes qui vont ensemble se rapprochent, ceux lus à part restent au bord. Un clic montre les notes.",
+    href: "#/notes?vue=carte",
+  },
+  {
+    version: "0.54.0",
+    title: "Que lire pour cette partie ?",
+    detail: "Dans le plan de rédaction, la partie choisie propose les références pas encore lues qui parlent de la même chose (titre, apport, mots de tes notes).",
+    href: "#/plan",
+  },
+  {
+    version: "0.53.1",
+    title: "Ranger une note pendant la lecture",
+    detail: "Sur une note ouverte (lecteur, Notes, Trier), « → Plan… » la range dans une partie du plan de rédaction, sans quitter le PDF.",
+    href: "#/plan",
+  },
+  {
+    version: "0.53.0",
+    title: "Le plan de rédaction",
+    detail:
+      "Lectures → Plan : le plan de ton chapitre, et tes notes rangées sous chaque partie dans l'ordre du texte (un clic, ou glisser sur PC). Colle un plan existant ou pars de tes étiquettes. « Word » en fait le squelette du brouillon, citations comprises.",
+    href: "#/plan",
+  },
+  {
+    version: "0.52.0",
+    title: "Trier ses notes une à une",
+    detail:
+      "Notes → « Trier » : chaque note sans étiquette s'affiche en grand, avec les étiquettes qui lui vont sous les touches 1 à 9 ; Entrée passe à la suivante. Une pile de notes se range en quelques minutes, au clavier ou au doigt.",
+    href: "#/notes?vue=trier",
+  },
+  {
+    version: "0.51.1",
+    title: "Citer un passage dans Word",
+    detail: "« Copier » (sélection dans le lecteur, ou une note) donne « passage » (Bernard & Moreau, 2017, p. 4) : collé dans Word, le passage est en italique.",
+    href: "#/notes",
+  },
+  {
+    version: "0.51.0",
+    title: "Le plan du PDF",
+    detail: "Dans le lecteur, « Plan » : le sommaire du PDF quand il en a un, et toutes les pages en miniature avec les couleurs de tes notes. Un toucher y va.",
+    href: "#/lectures",
+  },
+  {
+    version: "0.50.1",
+    title: "Lectures filtrées par étiquette",
+    detail: "Le filtre des Lectures trouve aussi une référence par les étiquettes de ses notes (« calage ») et par ce qu'elle apporte.",
+    href: "#/lectures",
+  },
+  {
+    version: "0.50.0",
+    title: "Chercher dans tous tes PDF",
+    detail:
+      "Dans la Recherche, « Chercher … dans le texte des PDF de cet appareil » : chaque PDF qui contient les mots, avec les passages ; un passage ouvre le PDF à la page, la recherche déjà faite. Le texte de chaque PDF est lu une fois puis gardé sur l'appareil.",
+    href: "#/recherche",
+  },
+  {
+    version: "0.49.0",
+    title: "Le surligneur au doigt",
+    detail:
+      "Sur le téléphone ou la tablette, l'outil « Surligneur » du lecteur : glisse le doigt sur le texte, la sélection suit (mots entiers), puis choisis la couleur. Sans la sélection du téléphone, souvent capricieuse sur un PDF.",
+    href: "#/lectures",
+  },
+  {
+    version: "0.48.0",
+    title: "Les références proches",
+    detail:
+      "Sur une référence annotée, « Proches par tes notes » : les articles qui partagent tes étiquettes (les plus rares comptent plus) ou les mêmes mots peu courants. De quoi retrouver qui parle de la même chose.",
+    href: "#/lectures",
+  },
+  {
+    version: "0.47.0",
+    title: "Tes couleurs, tes mots",
+    detail:
+      "Réglages → Couleurs des notes de lecture : donne à chaque couleur le sens que tu utilises déjà (« Définition », « Protocole »…). Le lecteur, les notes, le tableau et les exports suivent.",
+    href: "#/reglages",
+  },
+  {
+    version: "0.46.0",
+    title: "Étiquettes suggérées, notes à relire",
+    detail:
+      "Une note ouverte propose les étiquettes qui lui vont (mots du passage, notes voisines ou proches par le sens) : un clic suffit. Aujourd'hui, la carte « À lire » ressort une ancienne note à relire et reprend les lectures en cours à la bonne page.",
+    href: "#/",
+  },
+  {
+    version: "0.45.1",
+    title: "Le lecteur au clavier",
+    detail: "Dans le lecteur sur PC, « ? » montre tous les raccourcis. Ctrl+F cherche dans tout le PDF (même les pages pas encore affichées), + et − règlent la taille.",
+  },
+  {
+    version: "0.45.0",
+    title: "Sommaire du PDF, et reprendre la lecture",
+    detail:
+      "Dans le lecteur, « Sommaire » liste les parties du PDF (avec le nombre de tes notes dans chacune) et suit ta lecture. Sur la référence, « Reprendre p. 12 / 30 » rouvre le PDF là où tu t'es arrêté sur cet appareil.",
+    href: "#/lectures",
+  },
+  {
+    version: "0.44.0",
+    title: "La grille de lecture",
+    detail:
+      "Notes → Tableau → « Extraits » : chaque case montre les passages et tes remarques (un clic ouvre le PDF à cet endroit). « Excel » enregistre la grille entière, une ligne par référence, pour la synthèse ou la réunion.",
+    href: "#/notes?vue=tableau&cases=extraits",
+  },
+  {
+    version: "0.43.1",
+    title: "Lire le soir, et au clavier",
+    detail: "Dans le lecteur, « Nuit » assombrit les pages du PDF (couleurs des surlignages gardées). J et K passent d'une note à la suivante ou à la précédente, dans l'ordre de lecture.",
+    href: "#/notes",
+  },
+  {
+    version: "0.43.0",
+    title: "De la lecture à l'écriture",
+    detail: "L'État de l'art liste les passages surlignés « À citer » pas encore repris, avec « → Paragraphe ». Le Bilan de la semaine compte les passages annotés et reprend tes remarques.",
+    href: "#/etat-de-l-art",
+  },
+  {
+    version: "0.42.1",
+    title: "Figures en image, aller à une page",
+    detail:
+      "Dans le lecteur, une zone encadrée → « Copier l'image » : la figure, nette, à coller dans une présentation. Le numéro de page se tape pour y aller. Les longs PDF restent légers sur le téléphone.",
+    href: "#/notes",
+  },
+  {
+    version: "0.42.0",
+    title: "Le tableau de la littérature",
+    detail:
+      "Notes → Tableau : une ligne par référence, une colonne par étiquette (ou couleur), le nombre de notes dans chaque case. On voit qui parle de quoi, et les trous ; une case ouvre ses notes.",
+    href: "#/notes?vue=tableau",
+  },
+  {
+    version: "0.41.0",
+    title: "Tes anciens surlignages, et les étiquettes en lot",
+    detail:
+      "Un PDF déjà annoté dans Acrobat, Zotero ou Edge : le lecteur propose de reprendre ses surlignages et commentaires (couleur la plus proche). Dans Notes : étiqueter d'un coup toutes les notes affichées, renommer ou fusionner une étiquette. Les notes sont aussi dans la Recherche.",
+    href: "#/notes",
+  },
+  {
+    version: "0.40.0",
+    title: "Lire et annoter les PDF",
+    detail:
+      "Sur une référence, « Lire et annoter » : sélectionne un passage, choisis sa couleur (à retenir, méthode, résultat, limite, à citer), écris ta remarque, étiquette-le. Toutes les notes se trient dans Lectures → Notes, partent vers la fiche de lecture, l'état de l'art ou Word. Le PDF reste sur l'appareil.",
+    href: "#/notes",
+  },
+  {
+    version: "0.39.0",
+    title: "Les PDF sur kDrive, depuis le téléphone",
+    detail: "Sur une référence, colle le lien kDrive de son PDF : « PDF (kDrive) » l'ouvre partout, téléphone compris. Le Carnet signale un lien de partage public.",
+    href: "#/lectures",
+  },
   { version: "0.38.0", title: "Recherche par genre", detail: "Sous la recherche : Journal, Référence, Planning, Figure… avec leur nombre ; un clic ne garde que ce genre.", href: "#/recherche" },
-  { version: "0.37.0", title: "Tâches récurrentes", detail: "Réglages → Tâches récurrentes : ce qui revient certains jours (« sauvegarder les exports », le vendredi) s'ajoute tout seul à la note du jour.", href: "#/reglages" },
-  { version: "0.36.0", title: "Figures : d'une à l'autre, et en SVG", detail: "Une figure ouverte : flèches ← → pour passer aux autres de la campagne, « Télécharger (SVG) » pour l'insérer dans Word ou une présentation.", href: "#/campagnes" },
-  { version: "0.35.0", title: "Ce qu'apporte chaque référence", detail: "La fiche d'une référence montre ce qu'elle apporte, comment l'obtenir et ses « voir aussi » en liens (repris du classeur) ; l'apport est aussi sur la fiche imprimée et dans la recherche.", href: "#/lectures" },
+  {
+    version: "0.37.0",
+    title: "Tâches récurrentes",
+    detail: "Réglages → Tâches récurrentes : ce qui revient certains jours (« sauvegarder les exports », le vendredi) s'ajoute tout seul à la note du jour.",
+    href: "#/reglages",
+  },
+  {
+    version: "0.36.0",
+    title: "Figures : d'une à l'autre, et en SVG",
+    detail: "Une figure ouverte : flèches ← → pour passer aux autres de la campagne, « Télécharger (SVG) » pour l'insérer dans Word ou une présentation.",
+    href: "#/campagnes",
+  },
+  {
+    version: "0.35.0",
+    title: "Ce qu'apporte chaque référence",
+    detail:
+      "La fiche d'une référence montre ce qu'elle apporte, comment l'obtenir et ses « voir aussi » en liens (repris du classeur) ; l'apport est aussi sur la fiche imprimée et dans la recherche.",
+    href: "#/lectures",
+  },
   { version: "0.34.0", title: "Lectures par axe", detail: "Sous le filtre des Lectures, un axe de la thèse ne montre que ses références (avec leur nombre).", href: "#/lectures" },
-  { version: "0.33.0", title: "L'objectif du mois", detail: "En haut des Lectures : l'objectif du mois du plan de lecture (ce qu'il faut savoir expliquer, ce qu'il faut demander), repris du classeur ; l'axe de la thèse sur chaque référence.", href: "#/lectures" },
-  { version: "0.32.0", title: "Imprimer la semaine", detail: "Semaine → « Imprimer » : les sept jours sur une page A4 paysage, à afficher ou compléter à la main. Le bilan et le rapport s'impriment aussi, sans les menus.", href: "#/semaine" },
-  { version: "0.31.0", title: "Le rythme de rédaction", detail: "Sous la courbe : combien de mots par jour ouvré pour atteindre l'objectif à la fin de la rédaction prévue au planning.", href: "#/tableau" },
-  { version: "0.30.0", title: "Déplacer dans la semaine", detail: "Sur le PC, glisser un élément de la Semaine sur un autre jour ; partout, « −1 jour », « +1 jour », « +1 semaine » dans sa fiche.", href: "#/semaine" },
-  { version: "0.29.0", title: "Copier une référence, écrire une demande", detail: "Sur une référence : « Copier la référence » (ligne complète) ou « BibTeX ». Sur une demande de document : « Écrire le mail », un brouillon prêt à adresser.", href: "#/demandes" },
-  { version: "0.28.0", title: "D'une capture à une référence", detail: "Dans la Boîte, une capture avec un lien ou un DOI → « Référence » : la fiche se crée avec le titre, le lien et le DOI.", href: "#/boite" },
-  { version: "0.27.0", title: "Partager vers le Carnet", detail: "Sur Android, « Partager » depuis le navigateur ou une autre appli → Carnet : la capture s'ouvre avec le titre et le lien. Appui long sur l'icône : Capturer, Aujourd'hui, Lectures, Semaine." },
-  { version: "0.26.1", title: "L'analyse croisée du classeur", detail: "Le texte d'analyse croisée de l'ancien classeur s'affiche dans l'État de l'art, une fois le classeur importé.", href: "#/etat-de-l-art" },
-  { version: "0.26.0", title: "Le classeur Excel de bibliographie", detail: "Réglages → Reprendre les données : le classeur se lit directement (références, demandes, pistes, paramètres), sans écraser ce qui a changé depuis.", href: "#/reglages" },
+  {
+    version: "0.33.0",
+    title: "L'objectif du mois",
+    detail: "En haut des Lectures : l'objectif du mois du plan de lecture (ce qu'il faut savoir expliquer, ce qu'il faut demander), repris du classeur ; l'axe de la thèse sur chaque référence.",
+    href: "#/lectures",
+  },
+  {
+    version: "0.32.0",
+    title: "Imprimer la semaine",
+    detail: "Semaine → « Imprimer » : les sept jours sur une page A4 paysage, à afficher ou compléter à la main. Le bilan et le rapport s'impriment aussi, sans les menus.",
+    href: "#/semaine",
+  },
+  {
+    version: "0.31.0",
+    title: "Le rythme de rédaction",
+    detail: "Sous la courbe : combien de mots par jour ouvré pour atteindre l'objectif à la fin de la rédaction prévue au planning.",
+    href: "#/tableau",
+  },
+  {
+    version: "0.30.0",
+    title: "Déplacer dans la semaine",
+    detail: "Sur le PC, glisser un élément de la Semaine sur un autre jour ; partout, « −1 jour », « +1 jour », « +1 semaine » dans sa fiche.",
+    href: "#/semaine",
+  },
+  {
+    version: "0.29.0",
+    title: "Copier une référence, écrire une demande",
+    detail: "Sur une référence : « Copier la référence » (ligne complète) ou « BibTeX ». Sur une demande de document : « Écrire le mail », un brouillon prêt à adresser.",
+    href: "#/demandes",
+  },
+  {
+    version: "0.28.0",
+    title: "D'une capture à une référence",
+    detail: "Dans la Boîte, une capture avec un lien ou un DOI → « Référence » : la fiche se crée avec le titre, le lien et le DOI.",
+    href: "#/boite",
+  },
+  {
+    version: "0.27.0",
+    title: "Partager vers le Carnet",
+    detail:
+      "Sur Android, « Partager » depuis le navigateur ou une autre appli → Carnet : la capture s'ouvre avec le titre et le lien. Appui long sur l'icône : Capturer, Aujourd'hui, Lectures, Semaine.",
+  },
+  {
+    version: "0.26.1",
+    title: "L'analyse croisée du classeur",
+    detail: "Le texte d'analyse croisée de l'ancien classeur s'affiche dans l'État de l'art, une fois le classeur importé.",
+    href: "#/etat-de-l-art",
+  },
+  {
+    version: "0.26.0",
+    title: "Le classeur Excel de bibliographie",
+    detail: "Réglages → Reprendre les données : le classeur se lit directement (références, demandes, pistes, paramètres), sans écraser ce qui a changé depuis.",
+    href: "#/reglages",
+  },
   { version: "0.25.0", title: "Quoi de neuf", detail: "Après chaque mise à jour, ce qui a changé s'affiche ici, une fois ; tout l'historique est dans Réglages → Nouveautés.", href: "#/reglages" },
   { version: "0.24.0", title: "Comptes rendus de réunion", detail: "Dans les notes d'un rendez-vous, une action par ligne (« → … ») : un geste les ajoute aux tâches du jour.", href: "#/semaine" },
   { version: "0.23.0", title: "Rapport d'avancement", detail: "Pour le comité de suivi ou le directeur : la période tirée de tes notes, en Word, avec la frise en annexe.", href: "#/rapport" },
   { version: "0.22.1", title: "Rapide avec beaucoup de données", detail: "Journal par mois et recherche instantanée, même avec trois ans de notes." },
-  { version: "0.22.0", title: "Les scripts Python tiennent le carnet", detail: "carnet.essai(…) et carnet.note(…) : la fiche d'un essai et le carnet de bord se remplissent depuis le script.", href: "#/campagnes" },
+  {
+    version: "0.22.0",
+    title: "Les scripts Python tiennent le carnet",
+    detail: "carnet.essai(…) et carnet.note(…) : la fiche d'un essai et le carnet de bord se remplissent depuis le script.",
+    href: "#/campagnes",
+  },
   { version: "0.21.0", title: "Courbe de rédaction", detail: "Les mots écrits au fil des analyses, face à l'objectif.", href: "#/tableau" },
   { version: "0.20.0", title: "Conflits réglés d'un geste", detail: "Une note changée sur deux appareils : comparer ligne à ligne, fusionner, ou garder l'autre version.", href: "#/a-regler" },
   { version: "0.19.0", title: "Versions précédentes et corbeille", detail: "« Versions » sur une note ou une référence ; les fichiers supprimés récemment se remettent (À régler)." },
@@ -68,7 +308,12 @@ export const NEWS: readonly News[] = [
   { version: "0.15.0", title: "Zotero", detail: "Ajouter des références depuis un export Zotero sans doublon, envoyer la bibliothèque vers Zotero (RIS) ou LaTeX (BibTeX).", href: "#/zotero" },
   { version: "0.14.1", title: "Hors connexion complet", detail: "Toutes les pages s'ouvrent sans réseau, même celles jamais visitées." },
   { version: "0.14.0", title: "État de l'art dans Word", detail: "Tes paragraphes par thème, citations et références, en .docx.", href: "#/etat-de-l-art" },
-  { version: "0.13.0", title: "Fiches de lecture imprimées", detail: "Une page à agrafer sur l'article ; son code QR ouvre la référence sur le téléphone pour photographier tes notes.", href: "#/lectures" },
+  {
+    version: "0.13.0",
+    title: "Fiches de lecture imprimées",
+    detail: "Une page à agrafer sur l'article ; son code QR ouvre la référence sur le téléphone pour photographier tes notes.",
+    href: "#/lectures",
+  },
   { version: "0.12.0", title: "Frise de la thèse", detail: "Toute la thèse sur une frise, comme le Gantt de l'ancienne appli ; glisser pour déplacer.", href: "#/frise" },
   { version: "0.11.0", title: "Pistes", detail: "Les sujets que la bibliographie ne couvre pas encore.", href: "#/pistes" },
 ];

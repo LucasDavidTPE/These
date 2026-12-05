@@ -382,4 +382,20 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     une autre couleur affiche son nom dans une bulle ; un clic l'ouvre avec une petite animation. Au
     clavier, ← → changent la couleur. Sélectionner un passage : survoler une couleur de la barre affiche
     « Méthode 2 » sous la barre (sur iPad ou téléphone, en appuyant). Vérifier en thème sombre.
+39. **Importer des PDF** (PC, Edge ou Chrome) : Lectures → « Importer des PDF » → « Choisir le
+    dossier… » → ton dossier de PDF dans OneDrive. Attendre la lecture (barre de progression,
+    « Arrêter » possible). Vérifier les onglets : « À relier » (la référence proposée et pourquoi),
+    « Nouvelles » (titre, auteurs, année, DOI lus dans le PDF ; pointillés = deviné, à vérifier ;
+    un clic sur le nom ouvre le PDF), « Doublons », « Illisibles ». « Compléter avec Crossref » :
+    « Crossref ✓ », revue, volume et pages ajoutés. « Importer » → message de fin. Ouvrir une
+    référence importée : « Ouvrir le PDF » et « Lire et annoter » → « Ouvrir … depuis le dossier »
+    l'ouvrent. Sur l'autre PC : Réglages → Fichiers sur ce PC → « pdf » → le même dossier, puis
+    « Ouvrir le PDF ».
+40. **Passages d'une IA** : Notes → « Passages d'une IA… » → « Copier les consignes » ; les coller
+    dans Claude (ou ChatGPT) avec un ou deux PDF de la bibliothèque, et demander le fichier. Coller
+    sa réponse → « Lire la réponse » : chaque PDF face à sa référence (à choisir à la main si
+    « introuvable »), le nombre de passages, les erreurs éventuelles. « Importer » → le message dit
+    combien sont placés. Ouvrir la référence dans le lecteur : les passages sont surlignés au bon
+    endroit, avec leur couleur, leur remarque et leurs étiquettes ; une remarque seule est une
+    épingle dans la marge. Réimporter la même réponse : « Importer » reste grisé (rien de nouveau).
 

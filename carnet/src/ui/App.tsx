@@ -30,6 +30,7 @@ const RequestsPage = lazy(() => import("./pages/RequestsPage").then((m) => ({ de
 const ReviewPage = lazy(() => import("./pages/ReviewPage").then((m) => ({ default: m.ReviewPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const StateOfArtPage = lazy(() => import("./pages/StateOfArtPage").then((m) => ({ default: m.StateOfArtPage })));
+const ImportPdfPage = lazy(() => import("./pages/ImportPdfPage").then((m) => ({ default: m.ImportPdfPage })));
 const ZoteroPage = lazy(() => import("./pages/ZoteroPage").then((m) => ({ default: m.ZoteroPage })));
 const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ default: m.ReportPage })));
 const ReaderPage = lazy(() => import("./pages/ReaderPage").then((m) => ({ default: m.ReaderPage })));
@@ -156,6 +157,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "zotero":
       page = <ZoteroPage />;
       break;
+    case "import-pdf":
+      page = <ImportPdfPage />;
+      break;
     case "pistes":
       page = <LeadsPage />;
       break;
@@ -212,7 +216,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
           <NavLink href="#/frise" icon="frise" label="Frise" active={p === "frise"} />
           <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
-          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "etat-de-l-art" || p === "lire" || p === "notes" || p === "plan"} />
+          <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "etat-de-l-art" || p === "lire" || p === "notes" || p === "plan"} />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
           <NavLink href="#/manuscrits" icon="journal" label="Manuscrits" active={p === "manuscrits"} />
@@ -252,7 +256,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         <button className="capturer-rond" onClick={() => setCapturing(true)} aria-label="Capturer">
           <Icon name="plus" size={26} />
         </button>
-        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "lire" || p === "notes" || p === "plan"} />
+        <NavLink href="#/lectures" icon="livre" label="Lectures" active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan"} />
         <NavLink href="#/plus" icon="menu" label="Plus" active={["plus", "frise", "tableau", "rapport", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)} count={inbox + issues} />
       </nav>
 
