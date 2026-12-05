@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
-import { annotationsOf, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { annotationsOf, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -281,7 +281,9 @@ describe("notes of the library", () => {
 
   it("literature matrix: references × tags or colours", () => {
     const all = libraryNotes(ws);
-    expect(noteMatrix(all, "etiquette")).toEqual({
+    const m = noteMatrix(all, "etiquette");
+    expect(m.rows[0]!.notes[1]!.map((n) => n.a.id)).toEqual(m.rows[0]!.notes[0]!.filter((n) => n.a.tags.includes("méthode")).map((n) => n.a.id));
+    expect({ ...m, rows: m.rows.map(({ notes: _notes, ...r }) => r) }).toEqual({
       cols: [
         { key: "module", label: "module", total: 2 },
         { key: "méthode", label: "méthode", total: 1 },
@@ -293,6 +295,18 @@ describe("notes of the library", () => {
     });
     expect(noteMatrix(all, "couleur").cols.map((c) => c.key)).toEqual(["vert", "bleu", "rose"]);
     expect(noteMatrix(all, "couleur").rows[1]!.cells).toEqual([0, 0, 1]);
+  });
+
+  it("synthesis grid for Excel", () => {
+    const a = (quote: string, note: string, page = 2) => ({ refId: "BIB-001", ref: null, a: { id: quote, kind: "surlignage" as const, page, color: "jaune" as const, quote, note, tags: [], boxes: [], created: "", modified: "" } });
+    expect(noteExcerpt(a("Le module chute", "vu aussi").a)).toBe("« Le module chute » (p. 2) — vu aussi");
+    expect(noteExcerpt(a("Un passage assez long pour être coupé", "").a, 20)).toBe("« Un passage assez… » (p. 2)");
+    expect(noteExcerpt({ quote: "", note: "Figure 3", page: 4 })).toBe("(p. 4) — Figure 3");
+    const csv = matrixCsv({
+      cols: [{ key: "module", label: "module", total: 2 }],
+      rows: [{ refId: "BIB-001", label: "Olard; Di Benedetto", title: 'Le "2S2P1D"', cells: [2], total: 2, notes: [[a("A", ""), a("B", "x", 3)]] }],
+    });
+    expect(csv).toBe('\uFEFFRéférence;Titre;module\r\n"Olard; Di Benedetto";"Le ""2S2P1D""";"« A » (p. 2)\n« B » (p. 3) — x"\r\n');
   });
 
   it("passages to cite not yet in a paragraph", () => {

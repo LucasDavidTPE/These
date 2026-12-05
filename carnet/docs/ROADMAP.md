@@ -271,4 +271,7 @@ trier, intuitif au possible ».
       et reprend jusqu'à six remarques
 - [x] Lecteur (0.43.1) : mode « Nuit » (pages inversées, retenu sur l'appareil) ; J / K pour aller
       d'une note à la suivante / précédente
+- [x] Grille de lecture (0.44.0) : Tableau → « Extraits » (trois passages par case, couleur en marge,
+      « + N autres » ouvre la case) ; « Excel » : CSV point-virgule avec BOM, une ligne par
+      référence, les notes de chaque case en entier ; la colonne de contenu ne déborde plus de l'écran
 

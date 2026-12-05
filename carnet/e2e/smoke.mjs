@@ -194,6 +194,11 @@ try {
       await cell.click();
       await page.waitForTimeout(150);
       if ((await page.locator(".notes-page .annotation").count()) !== n) fail("tableau : une case ouvre ses notes");
+      await page.goto(BASE + "#/notes?vue=tableau&cases=extraits");
+      await page.waitForSelector(".extraits-case");
+      if (!(await page.isVisible(".matrice >> text=Few studies compare both scales"))) fail("grille : extraits dans les cases");
+      const [csv] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".notes-exports >> text=Excel")]);
+      if (!csv.suggestedFilename().endsWith(".csv")) fail("grille : export Excel");
       await page.goto(BASE + "#/lectures/BIB-001");
       await page.waitForTimeout(200);
       await page.click("summary:has-text('Fiche de lecture')");

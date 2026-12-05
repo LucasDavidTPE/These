@@ -204,7 +204,7 @@ export function retag(ws: Pick<Reader, "read"> & object, notes: readonly Pick<Li
 
 export interface NoteMatrix {
   cols: { key: string; label: string; total: number }[];
-  rows: { refId: string; label: string; title: string; cells: number[]; total: number }[];
+  rows: { refId: string; label: string; title: string; cells: number[]; notes: LibraryNote[][]; total: number }[];
 }
 
 /**
@@ -224,11 +224,28 @@ export function noteMatrix(list: readonly LibraryNote[], by: "etiquette" | "coul
     refId,
     label: notes[0]!.ref ? citation(notes[0]!.ref) || notes[0]!.ref.cle || refId : refId,
     title: notes[0]!.ref?.titre ?? "",
-    cells: cols.map((c) => notes.filter((n) => (by === "couleur" ? n.a.color === c.key : n.a.tags.includes(c.key))).length),
+    notes: cols.map((c) => notes.filter((n) => (by === "couleur" ? n.a.color === c.key : n.a.tags.includes(c.key)))),
     total: notes.length,
-  }));
+  })).map((r) => ({ ...r, cells: r.notes.map((x) => x.length) }));
   rows.sort((a, b) => a.label.localeCompare(b.label, "fr"));
   return { cols, rows };
+}
+
+/** One note in a few words, as in a cell of the synthesis grid: « passage » (p. 3) — remark. */
+export function noteExcerpt(a: Pick<Annotation, "quote" | "note" | "page">, max = 0): string {
+  const quote = max && a.quote.length > max ? `${a.quote.slice(0, max).replace(/\s+\S*$/, "")}…` : a.quote;
+  return `${quote ? `« ${quote} » ` : ""}(p. ${a.page})${a.note ? ` — ${a.note}` : ""}`;
+}
+
+const csvCell = (s: string) => (/[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+
+/**
+ * The synthesis grid for Excel: one row per reference, one column per tag or colour, each cell the
+ * notes in full. Semicolons and a byte-order mark, as French Excel expects.
+ */
+export function matrixCsv(m: NoteMatrix): string {
+  const lines = [["Référence", "Titre", ...m.cols.map((c) => c.label)], ...m.rows.map((r) => [r.label, r.title, ...r.notes.map((ns) => ns.map((n) => noteExcerpt(n.a)).join("\n"))])];
+  return `\uFEFF${lines.map((l) => l.map(csvCell).join(";")).join("\r\n")}\r\n`;
 }
 
 /**

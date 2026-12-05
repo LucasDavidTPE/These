@@ -381,7 +381,7 @@ main {
 @media (min-width: 900px) {
   .coquille {
     display: grid;
-    grid-template-columns: var(--barre) 1fr;
+    grid-template-columns: var(--barre) minmax(0, 1fr);
   }
 
   .haut,
@@ -3185,6 +3185,12 @@ kbd {
   gap: 10px;
 }
 
+.avec-libelle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .notes-barre {
   display: flex;
   flex-wrap: wrap;
@@ -3384,6 +3390,50 @@ kbd {
 
 .case-vide {
   color: var(--bord);
+}
+
+/* Synthesis grid: the passages themselves in the cells. */
+.matrice.extraits td {
+  white-space: normal;
+  vertical-align: top;
+  text-align: left;
+  min-width: 220px;
+  max-width: 320px;
+}
+
+.matrice.extraits tbody th {
+  vertical-align: top;
+  white-space: normal;
+  min-width: 140px;
+}
+
+.extraits-case {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.extraits-case li {
+  border-left: 3px solid var(--c, var(--bord));
+  padding-left: 6px;
+}
+
+.extraits-case a {
+  color: var(--texte);
+  text-decoration: none;
+}
+
+.extraits-case a:hover,
+.extraits-case a:focus-visible {
+  text-decoration: underline;
+}
+
+.extraits-case .extraits-plus {
+  border-left-color: transparent;
 }
 
 .puces-filtre {

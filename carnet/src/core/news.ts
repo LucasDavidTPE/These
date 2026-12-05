@@ -12,6 +12,7 @@ export interface News {
 
 /** Newest first. */
 export const NEWS: readonly News[] = [
+  { version: "0.44.0", title: "La grille de lecture", detail: "Notes → Tableau → « Extraits » : chaque case montre les passages et tes remarques (un clic ouvre le PDF à cet endroit). « Excel » enregistre la grille entière, une ligne par référence, pour la synthèse ou la réunion.", href: "#/notes?vue=tableau&cases=extraits" },
   { version: "0.43.1", title: "Lire le soir, et au clavier", detail: "Dans le lecteur, « Nuit » assombrit les pages du PDF (couleurs des surlignages gardées). J et K passent d'une note à la suivante ou à la précédente, dans l'ordre de lecture.", href: "#/notes" },
   { version: "0.43.0", title: "De la lecture à l'écriture", detail: "L'État de l'art liste les passages surlignés « À citer » pas encore repris, avec « → Paragraphe ». Le Bilan de la semaine compte les passages annotés et reprend tes remarques.", href: "#/etat-de-l-art" },
   { version: "0.42.1", title: "Figures en image, aller à une page", detail: "Dans le lecteur, une zone encadrée → « Copier l'image » : la figure, nette, à coller dans une présentation. Le numéro de page se tape pour y aller. Les longs PDF restent légers sur le téléphone.", href: "#/notes" },

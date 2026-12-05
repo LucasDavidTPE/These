@@ -6,6 +6,8 @@ import {
   groupNotes,
   libraryNotes,
   libraryTags,
+  matrixCsv,
+  noteExcerpt,
   noteMatrix,
   notesBlocks,
   notesMarkdown,
@@ -56,6 +58,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [tagText, setTagText] = useState("");
   const [view, setView] = useState<"liste" | "tableau">(() => (initial?.get("vue") === "tableau" ? "tableau" : "liste"));
   const [matrixBy, setMatrixBy] = useState<"etiquette" | "couleur">("etiquette");
+  const [excerpts, setExcerpts] = useState(() => initial?.get("cases") === "extraits");
 
   const filter = { colors, tags: chosenTags, axis, refs, text, withNote };
   const list = filterNotes(all, filter);
@@ -234,7 +237,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                 ))}
               </div>
               {view === "liste" ? (
-                <>
+                <span className="avec-libelle">
                   <span className="discret petit">par</span>
                   <div className="segments" role="radiogroup" aria-label="Regrouper par">
                     {GROUPS.map(([g, label]) => (
@@ -243,22 +246,39 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                       </button>
                     ))}
                   </div>
-                </>
+                </span>
               ) : (
                 <>
-                  <span className="discret petit">colonnes</span>
-                  <div className="segments" role="radiogroup" aria-label="Colonnes du tableau">
-                    {(
-                      [
-                        ["etiquette", "Étiquettes"],
-                        ["couleur", "Couleurs"],
-                      ] as const
-                    ).map(([v, label]) => (
-                      <button key={v} role="radio" aria-checked={matrixBy === v} className={matrixBy === v ? "actif" : ""} onClick={() => setMatrixBy(v)}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="avec-libelle">
+                    <span className="discret petit">colonnes</span>
+                    <div className="segments" role="radiogroup" aria-label="Colonnes du tableau">
+                      {(
+                        [
+                          ["etiquette", "Étiquettes"],
+                          ["couleur", "Couleurs"],
+                        ] as const
+                      ).map(([v, label]) => (
+                        <button key={v} role="radio" aria-checked={matrixBy === v} className={matrixBy === v ? "actif" : ""} onClick={() => setMatrixBy(v)}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </span>
+                  <span className="avec-libelle">
+                    <span className="discret petit">cases</span>
+                    <div className="segments" role="radiogroup" aria-label="Contenu des cases">
+                      {(
+                        [
+                          [false, "Nombres"],
+                          [true, "Extraits"],
+                        ] as const
+                      ).map(([v, label]) => (
+                        <button key={label} role="radio" aria-checked={excerpts === v} className={excerpts === v ? "actif" : ""} onClick={() => setExcerpts(v)}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </span>
                 </>
               )}
               <span className="discret petit">
@@ -289,6 +309,16 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                 <button className="bouton petit" onClick={() => void word()} disabled={!list.length} title="Les notes affichées, regroupées comme à l'écran, dans un fichier Word">
                   Word
                 </button>
+                {view === "tableau" ? (
+                  <button
+                    className="bouton petit"
+                    disabled={!list.length}
+                    title="La grille de synthèse (une ligne par référence, les notes de chaque case en entier), à ouvrir dans Excel"
+                    onClick={() => downloadText(`grille-de-lecture-${today}.csv`, "text/csv", matrixCsv(noteMatrix(list, matrixBy, 40)))}
+                  >
+                    Excel
+                  </button>
+                ) : null}
               </span>
             </div>
             {list.length ? (
@@ -334,8 +364,9 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
 
           {view === "tableau" && list.length ? (
             <Matrix
-              m={noteMatrix(list, matrixBy, 14)}
+              m={noteMatrix(list, matrixBy, excerpts ? 8 : 14)}
               by={matrixBy}
+              excerpts={excerpts}
               onPick={(refId, key) => {
                 if (refId) setRefs([refId]);
                 if (key) {
@@ -433,15 +464,16 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
 }
 
 /** The literature matrix: a click on a cell shows its notes. */
-function Matrix({ m, by, onPick }: { m: ReturnType<typeof noteMatrix>; by: "etiquette" | "couleur"; onPick(refId: string | null, key: string | null): void }) {
+function Matrix({ m, by, excerpts, onPick }: { m: ReturnType<typeof noteMatrix>; by: "etiquette" | "couleur"; excerpts: boolean; onPick(refId: string | null, key: string | null): void }) {
   if (!m.cols.length) return <p className="discret">Aucune étiquette sur ces notes : ajoute-en dans le lecteur, ou d'un coup avec « Étiqueter ces notes ».</p>;
   const max = Math.max(1, ...m.rows.flatMap((r) => r.cells));
   return (
     <div className="matrice-cadre">
       <p className="discret petit matrice-legende">
-        {m.rows.length} référence{m.rows.length > 1 ? "s" : ""} × {m.cols.length} {by === "couleur" ? "couleurs" : "étiquettes les plus utilisées"} — nombre de notes ; une case vide est un trou.
+        {m.rows.length} référence{m.rows.length > 1 ? "s" : ""} × {m.cols.length} {by === "couleur" ? "couleurs" : "étiquettes les plus utilisées"} —{" "}
+        {excerpts ? "les passages et tes remarques ; un passage ouvre le PDF à cet endroit" : "nombre de notes"} ; une case vide est un trou.
       </p>
-      <table className="matrice" aria-label="Notes par référence et par étiquette">
+      <table className={excerpts ? "matrice extraits" : "matrice"} aria-label="Notes par référence et par étiquette">
         <thead>
           <tr>
             <th scope="col">Référence</th>
@@ -466,7 +498,22 @@ function Matrix({ m, by, onPick }: { m: ReturnType<typeof noteMatrix>; by: "etiq
               </th>
               {r.cells.map((n, i) => (
                 <td key={m.cols[i]!.key}>
-                  {n ? (
+                  {n && excerpts ? (
+                    <ul className="extraits-case">
+                      {r.notes[i]!.slice(0, 3).map((x) => (
+                        <li key={x.a.id} style={{ "--c": COLORS.find(([c]) => c === x.a.color)?.[2] } as CSSProperties}>
+                          <a href={`#/lire/${r.refId}?note=${x.a.id}`}>{noteExcerpt(x.a, 140)}</a>
+                        </li>
+                      ))}
+                      {n > 3 ? (
+                        <li className="extraits-plus">
+                          <button className="lien-texte" onClick={() => onPick(r.refId, m.cols[i]!.key)}>
+                            + {n - 3} autre{n - 3 > 1 ? "s" : ""}
+                          </button>
+                        </li>
+                      ) : null}
+                    </ul>
+                  ) : n ? (
                     <button
                       className="case-matrice"
                       style={{ "--f": String(0.15 + (0.85 * n) / max) } as CSSProperties}
