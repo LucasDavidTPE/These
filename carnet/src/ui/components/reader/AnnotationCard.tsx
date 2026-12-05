@@ -7,6 +7,8 @@ interface Props {
   /** Puts the cursor in the note when the card is selected (« + note »). */
   focusNote?: boolean;
   tagSuggestions: readonly string[];
+  /** Tags likely to fit this note, offered in one tap (see `suggestTags`). */
+  suggested?: readonly string[];
   /** Label of the reference, when the card is shown away from its PDF. */
   source?: { label: string; href: string };
   onSelect?(): void;
@@ -26,7 +28,7 @@ export const parseTags = (s: string) => [
 ];
 
 /** One reading note: the passage, its colour, what you think of it and its tags. */
-export function AnnotationCard({ a, selected, focusNote, tagSuggestions, source, onSelect, onChange, onRemove, extra }: Props) {
+export function AnnotationCard({ a, selected, focusNote, tagSuggestions, suggested, source, onSelect, onChange, onRemove, extra }: Props) {
   const [note, setNote] = useState(a.note);
   const [tags, setTags] = useState(a.tags.join(", "));
   const area = useRef<HTMLTextAreaElement>(null);
@@ -90,6 +92,25 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, source,
             onBlur={saveTags}
             onKeyDown={(e) => e.key === "Enter" && saveTags()}
           />
+          {suggested?.length ? (
+            <p className="etiquettes-suggerees">
+              <span className="discret petit">Suggérées :</span>
+              {suggested.map((t) => (
+                <button
+                  key={t}
+                  className="puce-filtre petit"
+                  title={`Ajouter l'étiquette « ${t} »`}
+                  onClick={() => {
+                    const next = [...new Set([...parseTags(tags), t])];
+                    setTags(next.join(", "));
+                    onChange?.({ tags: next });
+                  }}
+                >
+                  + {t}
+                </button>
+              ))}
+            </p>
+          ) : null}
           <datalist id="etiquettes-notes">
             {tagSuggestions.map((t) => (
               <option key={t} value={t} />

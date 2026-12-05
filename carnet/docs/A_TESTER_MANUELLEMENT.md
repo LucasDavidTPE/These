@@ -334,4 +334,8 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     partie lue est surlignée en faisant défiler. Revenir sur la référence : « Reprendre p. N ».
 19. Lecteur sur PC : « ? » → la liste des raccourcis. Ctrl+F → la recherche du PDF (pas celle
     du navigateur) ; un mot de la dernière page est trouvé. + et − : zoom.
+20. Ouvrir une note dans le lecteur ou dans Notes : sous les étiquettes, « Suggérées : + … » ;
+    un clic ajoute l'étiquette. Les suggestions ont-elles du sens sur tes vraies notes ?
+21. Aujourd'hui → carte « À lire » : « À relire » montre une ancienne note (change chaque jour) ;
+    une lecture en cours ouverte sur ce PC indique « reprendre p. N ».
 

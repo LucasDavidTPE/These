@@ -4,6 +4,7 @@
  */
 import type { Block, Run } from "../docx";
 import { citation, FICHE_FIELDS, type FicheField, type Paragraph, type Reference } from "../library";
+import { shiftDay } from "../dates";
 import { memo } from "../memo";
 import { normalize } from "../text";
 import type { Reader } from "../views";
@@ -246,6 +247,19 @@ const csvCell = (s: string) => (/[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"
 export function matrixCsv(m: NoteMatrix): string {
   const lines = [["Référence", "Titre", ...m.cols.map((c) => c.label)], ...m.rows.map((r) => [r.label, r.title, ...r.notes.map((ns) => ns.map((n) => noteExcerpt(n.a)).join("\n"))])];
   return `\uFEFF${lines.map((l) => l.map(csvCell).join(";")).join("\r\n")}\r\n`;
+}
+
+/**
+ * One older note to read again today (the same all day, another tomorrow): notes of at least two
+ * weeks with a remark, or marked « À citer » or « Limite ». What was read stays alive.
+ */
+export function noteToRecall(list: readonly LibraryNote[], today: string): LibraryNote | null {
+  const limit = shiftDay(today, -14);
+  const pool = list.filter((n) => n.a.created && n.a.created.slice(0, 10) <= limit && (n.a.note || ((n.a.color === "violet" || n.a.color === "rose") && n.a.quote)));
+  if (!pool.length) return null;
+  let h = 2166136261;
+  for (const c of today) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return [...pool].sort((x, y) => (x.refId + x.a.id).localeCompare(y.refId + y.a.id))[(h >>> 0) % pool.length]!;
 }
 
 /**

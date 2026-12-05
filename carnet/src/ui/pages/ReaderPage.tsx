@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react";
-import { annotationsOf, libraryTags } from "../../core/annotations/library";
+import { annotationsOf, libraryNotes, libraryTags } from "../../core/annotations/library";
+import { suggestTags } from "../../core/annotations/suggest";
 import { addFoundNotes, readPdfNotes, type FoundNote } from "../../core/annotations/importPdf";
 import { readOutline, type OutlineEntry } from "../../core/annotations/outline";
 import {
@@ -539,6 +540,7 @@ export function ReaderPage({ id, startPage, focus }: { id: string; startPage?: n
             selected={selected === a.id}
             focusNote={focusNote}
             tagSuggestions={tags}
+            suggested={selected === a.id ? suggestTags(a, id, libraryNotes(ws)) : undefined}
             onSelect={() => {
               setSelected(selected === a.id ? null : a.id);
               setFocusNote(false);

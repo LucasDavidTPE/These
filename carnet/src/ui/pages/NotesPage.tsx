@@ -24,6 +24,7 @@ import { library } from "../../core/views";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { ParagraphEditor } from "../components/ParagraphEditor";
+import { suggestTags } from "../../core/annotations/suggest";
 import { AnnotationCard, parseTags } from "../components/reader/AnnotationCard";
 
 const GROUPS: [GroupBy, string][] = [
@@ -420,6 +421,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                             a={n.a}
                             selected={selected === key}
                             tagSuggestions={tags}
+                            suggested={selected === key ? suggestTags(n.a, n.refId, all) : undefined}
                             source={by === "reference" ? undefined : { label: r ? `${r.cle || n.refId} — ${r.titre}` : n.refId, href: `#/lectures/${n.refId}` }}
                             onSelect={() => setSelected(selected === key ? null : key)}
                             onChange={(p) => change(n, p)}

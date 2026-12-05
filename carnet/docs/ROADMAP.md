@@ -279,4 +279,8 @@ trier, intuitif au possible ».
       (page atteinte sur cet appareil) ; le PDF de démonstration a un sommaire (même empreinte)
 - [x] Raccourcis du lecteur (0.45.1) : « ? » (aide, bouton sur PC), Ctrl+F et / → recherche dans le
       PDF, + / − → zoom
+- [x] Étiquettes suggérées (0.46.0) : étiquette écrite dans le passage, étiquettes des notes qui
+      partagent des mots rares (pondérés par leur rareté), celles des notes voisines du même PDF ;
+      trois au plus, un clic les ajoute. Aujourd'hui : « À relire » (une note de plus de deux
+      semaines, commentée, à citer ou critique ; une par jour) et « reprendre p. N » des lectures en cours
 

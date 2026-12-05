@@ -259,8 +259,8 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
     note(2, "violet", "Its constants are found from a standard series in a few minutes.", [[0.1703, 0.6664, 0.4448, 0.0166]], { tags: ["calage"] }, -1),
   ];
   const martin = [
-    note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.12, 0.3, 0.6, 0.017]], { tags: ["échelle"] }, -6),
-    note(7, "rose", "Few studies compare both scales on the same material.", [[0.12, 0.52, 0.55, 0.017]], { note: "C'est exactement le trou que ma thèse vise.", tags: ["échelle", "piste"] }, -6),
+    note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.12, 0.3, 0.6, 0.017]], { tags: ["échelle"] }, -24),
+    note(7, "rose", "Few studies compare both scales on the same material.", [[0.12, 0.52, 0.55, 0.017]], { note: "C'est exactement le trou que ma thèse vise.", tags: ["échelle", "piste"] }, -24),
   ];
   return [
     { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },

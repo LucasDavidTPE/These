@@ -143,6 +143,7 @@ try {
       await page.goto(BASE + "#/");
       await page.waitForTimeout(200);
       if (!(await page.isVisible("text=/Action issue de la réunion du test — réunion du/"))) fail("compte rendu : action dans les tâches");
+      if (!(await page.isVisible(".a-relire >> text=Few studies compare both scales"))) fail("aujourd'hui : une note à relire");
 
       await page.goto(BASE + "#/lectures/BIB-003");
       await page.waitForTimeout(200);

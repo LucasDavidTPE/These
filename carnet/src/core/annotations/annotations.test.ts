@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
-import { annotationsOf, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import { annotationsOf, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -295,6 +295,15 @@ describe("notes of the library", () => {
     });
     expect(noteMatrix(all, "couleur").cols.map((c) => c.key)).toEqual(["vert", "bleu", "rose"]);
     expect(noteMatrix(all, "couleur").rows[1]!.cells).toEqual([0, 0, 1]);
+  });
+
+  it("a note to read again: two weeks old at least, with a remark or to cite, one per day", () => {
+    const mk = (id: string, created: string, note: string, color: "jaune" | "violet" = "jaune") => ({ refId: "BIB-001", ref: null, a: { id, kind: "surlignage" as const, page: 1, color, quote: "q", note, tags: [], boxes: [], created, modified: created } });
+    const list = [mk("a", "2026-11-01T10:00:00Z", "vu"), mk("b", "2026-11-02T10:00:00Z", "", "violet"), mk("c", "2026-11-03T10:00:00Z", ""), mk("d", "2026-12-01T10:00:00Z", "trop récente")];
+    const picks = new Set(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"].map((d) => noteToRecall(list, d)?.a.id));
+    expect([...picks].sort()).toEqual(["a", "b"]);
+    expect(noteToRecall(list, "2026-12-05")).toBe(noteToRecall(list, "2026-12-05"));
+    expect(noteToRecall(list, "2026-11-10")).toBeNull();
   });
 
   it("synthesis grid for Excel", () => {

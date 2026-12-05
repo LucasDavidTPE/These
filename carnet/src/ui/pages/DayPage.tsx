@@ -3,7 +3,9 @@ import { dayTitle, relativeDay, shiftDay, shortDay } from "../../core/dates";
 import { journalPath, notesSection, setNotesSection } from "../../core/journal";
 import { deadlines, itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
 import { AGENDA_PATH, agendaBetween } from "../../core/agenda";
-import { onShelf, rank } from "../../core/library";
+import { citation, onShelf, rank } from "../../core/library";
+import { libraryNotes, noteExcerpt, noteToRecall } from "../../core/annotations/library";
+import { lastPage } from "../../platform/prefs";
 import { isUrgent, requestAlert } from "../../core/requests";
 import { captures, categoryOf, library, noteFor, planning, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
@@ -32,6 +34,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
   const ranked = lib ? rank(lib.refs, lib.params, today) : [];
   const urgentRequests = lib ? requests(ws).filter((d) => isUrgent(requestAlert(d, lib.params, today))) : [];
   const reading = [...ranked.filter((r) => r.ref.statut === "En cours"), ...ranked.filter((r) => onShelf(r.ref, "a-lire")).slice(0, 3)];
+  const recall = isToday ? noteToRecall(libraryNotes(ws), today) : null;
   const [open, setOpen] = useState<PlanningItem | "new" | null>(null);
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
   const [editingAll, setEditingAll] = useState<string | null>(null);
@@ -130,20 +133,32 @@ export function DayPage({ day: wanted }: { day?: string }) {
             </section>
           ) : null}
 
-          {reading.length ? (
+          {reading.length || recall ? (
             <section className="carte">
               <h2>À lire</h2>
               <ul className="echeances">
-                {reading.map((r) => (
-                  <li key={r.ref.id}>
-                    <a className="lien-texte lecture" href={`#/lectures/${r.ref.id}`}>
-                      <span className="echeance-date">{r.citation}</span>
-                      <span className="echeance-rel discret">{r.ref.statut === "En cours" ? "en cours" : r.state === "EN RETARD" ? "en retard" : r.hours ? `≈ ${r.hours} h` : ""}</span>
-                      <span className="echeance-titre deux-lignes">{r.ref.titre}</span>
-                    </a>
-                  </li>
-                ))}
+                {reading.map((r) => {
+                  // Started on this device: straight back to the page reached.
+                  const at = r.ref.statut === "En cours" ? lastPage(r.ref.id) : 1;
+                  return (
+                    <li key={r.ref.id}>
+                      <a className="lien-texte lecture" href={at > 1 ? `#/lire/${r.ref.id}` : `#/lectures/${r.ref.id}`} title={at > 1 ? "Reprendre la lecture là où tu t'es arrêté" : undefined}>
+                        <span className="echeance-date">{r.citation}</span>
+                        <span className="echeance-rel discret">
+                          {r.ref.statut === "En cours" ? (at > 1 ? `reprendre p. ${at}` : "en cours") : r.state === "EN RETARD" ? "en retard" : r.hours ? `≈ ${r.hours} h` : ""}
+                        </span>
+                        <span className="echeance-titre deux-lignes">{r.ref.titre}</span>
+                      </a>
+                    </li>
+                  );
+                })}
               </ul>
+              {recall ? (
+                <a className="a-relire" href={`#/lire/${recall.refId}?note=${recall.a.id}`} title="Une de tes notes d'il y a quelque temps, pour qu'elle ne se perde pas">
+                  <span className="discret petit">À relire · {recall.ref ? citation(recall.ref) || recall.refId : recall.refId}</span>
+                  <span className="petit">{noteExcerpt(recall.a, 160)}</span>
+                </a>
+              ) : null}
               {urgentRequests.length ? (
                 <a href="#/demandes" className="petit attention">
                   {urgentRequests.length} demande{urgentRequests.length > 1 ? "s" : ""} de document à envoyer ou relancer →
@@ -156,65 +171,65 @@ export function DayPage({ day: wanted }: { day?: string }) {
           ) : null}
         </div>
 
-      <section className="carte zone-notes">
-        <div className="carte-tete">
-          <h2>Notes</h2>
-          {editingNotes === null && editingAll === null ? (
-            <span>
-              <button className="bouton petit" onClick={() => setEditingNotes(notesSection(note.content))}>
-                <Icon name="crayon" size={16} /> Écrire
-              </button>{" "}
-              <button className="bouton petit discret" onClick={() => setEditingAll(note.content)} title="Modifier toute la note en Markdown">
-                Toute la note
-              </button>{" "}
-              <button className="bouton petit discret" onClick={() => setHistory(true)} title="Les versions envoyées de cette note, à relire ou remettre">
-                Versions
-              </button>
-            </span>
-          ) : null}
-        </div>
-        {editingNotes !== null ? (
-          <div className="edition">
-            <textarea autoFocus rows={8} value={editingNotes} onChange={(e) => setEditingNotes(e.target.value)} placeholder="Ce qui s'est passé, une idée, un résultat… (Markdown)" />
-            <div className="actions">
-              <button className="bouton" onClick={() => setEditingNotes(null)}>
-                Annuler
-              </button>
-              <button
-                className="bouton principal"
-                onClick={() => {
-                  void save(setNotesSection(note.content, editingNotes));
-                  setEditingNotes(null);
-                }}
-              >
-                Enregistrer
-              </button>
-            </div>
+        <section className="carte zone-notes">
+          <div className="carte-tete">
+            <h2>Notes</h2>
+            {editingNotes === null && editingAll === null ? (
+              <span>
+                <button className="bouton petit" onClick={() => setEditingNotes(notesSection(note.content))}>
+                  <Icon name="crayon" size={16} /> Écrire
+                </button>{" "}
+                <button className="bouton petit discret" onClick={() => setEditingAll(note.content)} title="Modifier toute la note en Markdown">
+                  Toute la note
+                </button>{" "}
+                <button className="bouton petit discret" onClick={() => setHistory(true)} title="Les versions envoyées de cette note, à relire ou remettre">
+                  Versions
+                </button>
+              </span>
+            ) : null}
           </div>
-        ) : editingAll !== null ? (
-          <div className="edition">
-            <textarea autoFocus rows={16} className="mono" value={editingAll} onChange={(e) => setEditingAll(e.target.value)} />
-            <div className="actions">
-              <button className="bouton" onClick={() => setEditingAll(null)}>
-                Annuler
-              </button>
-              <button
-                className="bouton principal"
-                onClick={() => {
-                  void save(editingAll);
-                  setEditingAll(null);
-                }}
-              >
-                Enregistrer
-              </button>
+          {editingNotes !== null ? (
+            <div className="edition">
+              <textarea autoFocus rows={8} value={editingNotes} onChange={(e) => setEditingNotes(e.target.value)} placeholder="Ce qui s'est passé, une idée, un résultat… (Markdown)" />
+              <div className="actions">
+                <button className="bouton" onClick={() => setEditingNotes(null)}>
+                  Annuler
+                </button>
+                <button
+                  className="bouton principal"
+                  onClick={() => {
+                    void save(setNotesSection(note.content, editingNotes));
+                    setEditingNotes(null);
+                  }}
+                >
+                  Enregistrer
+                </button>
+              </div>
             </div>
-          </div>
-        ) : notesSection(note.content) ? (
-          <Markdown text={notesSection(note.content)} />
-        ) : (
-          <p className="discret">Pas de note {isToday ? "pour l'instant" : "ce jour-là"}.</p>
-        )}
-      </section>
+          ) : editingAll !== null ? (
+            <div className="edition">
+              <textarea autoFocus rows={16} className="mono" value={editingAll} onChange={(e) => setEditingAll(e.target.value)} />
+              <div className="actions">
+                <button className="bouton" onClick={() => setEditingAll(null)}>
+                  Annuler
+                </button>
+                <button
+                  className="bouton principal"
+                  onClick={() => {
+                    void save(editingAll);
+                    setEditingAll(null);
+                  }}
+                >
+                  Enregistrer
+                </button>
+              </div>
+            </div>
+          ) : notesSection(note.content) ? (
+            <Markdown text={notesSection(note.content)} />
+          ) : (
+            <p className="discret">Pas de note {isToday ? "pour l'instant" : "ce jour-là"}.</p>
+          )}
+        </section>
       </div>
 
       {open ? <ItemDialog item={open === "new" ? undefined : open} day={day} onClose={() => setOpen(null)} /> : null}
