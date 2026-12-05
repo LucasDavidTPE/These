@@ -399,3 +399,12 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     endroit, avec leur couleur, leur remarque et leurs étiquettes ; une remarque seule est une
     épingle dans la marge. Réimporter la même réponse : « Importer » reste grisé (rien de nouveau).
 
+41. **Lire sur le portable** (écran 1366 × 768, ou zoom Windows 125–150 %) : ouvrir une référence
+    dans le lecteur → le menu de gauche n'a plus que ses icônes, le PDF prend la place. « Réduire
+    le menu » (en bas du menu) le déploie ou le réduit, sur toutes les pages, et s'en souvient sur
+    ce PC. Sur le grand écran du bureau, le menu reste déployé.
+42. **Aller au passage d'une note** : dans le panneau des notes, cliquer sur une note ou sur le
+    texte cité → le PDF défile jusqu'au surlignage, placé au milieu de l'écran, qui clignote trois
+    fois. Pareil depuis Notes → « Lire » d'une note. Tirer le bord gauche du panneau des notes :
+    il s'élargit ou se réduit ; double-clic sur ce bord : largeur par défaut ; rouvrir le lecteur
+    garde la largeur choisie.

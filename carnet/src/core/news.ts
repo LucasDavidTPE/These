@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.60.0",
+    title: "Lire confortablement sur le portable",
+    detail:
+      "Dans le lecteur, sur un petit écran, le menu se réduit à ses icônes : le PDF gagne toute la place (« Réduire le menu », en bas, pour choisir toi-même). Le panneau des notes s'élargit ou se réduit en tirant son bord gauche. Cliquer sur une note ou sur son passage amène au surlignage, au milieu de l'écran, et le fait clignoter.",
+    href: "#/lectures",
+  },
+  {
     version: "0.59.1",
     title: "Un message clair quand le navigateur ne peut pas ouvrir de dossier",
     detail: "Importer des PDF dit maintenant quel navigateur bloque (Firefox, Brave, Safari…) et quoi faire : ouvrir le Carnet dans Edge ou Chrome sur ce PC.",

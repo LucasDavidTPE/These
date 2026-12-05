@@ -62,6 +62,8 @@ interface Props {
   near: boolean;
   annotations: readonly Annotation[];
   selected: string | null;
+  /** « id:n » : that note's passage flashes (n changes on each new jump to it). */
+  flash?: string | null;
   tool: Tool;
   onSelect(id: string | null): void;
   onArea(page: number, box: Box, kind: "zone" | "note"): void;
@@ -70,7 +72,8 @@ interface Props {
 /** The largest canvas phones accept without failing silently (iOS: about 16 megapixels). */
 const MAX_PIXELS = 12_000_000;
 
-export function PdfPageView({ doc, page, size, width, near, annotations, selected, tool, onSelect, onArea }: Props) {
+export function PdfPageView({ doc, page, size, width, near, annotations, selected, flash, tool, onSelect, onArea }: Props) {
+  const flashId = flash?.split(":")[0];
   const scale = width / size[0];
   const height = Math.round(size[1] * scale);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -168,8 +171,8 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
             ? []
             : a.boxes.map((b, i) => (
                 <div
-                  key={`${a.id}-${i}`}
-                  className={`${a.kind === "zone" ? "zone" : "surligne"}${a.id === selected ? " choisi" : ""}`}
+                  key={`${a.id}-${i}${a.id === flashId ? `-${flash}` : ""}`}
+                  className={`${a.kind === "zone" ? "zone" : "surligne"}${a.id === selected ? " choisi" : ""}${a.id === flashId ? " eclair" : ""}`}
                   style={
                     {
                       left: `${b[0] * 100}%`,

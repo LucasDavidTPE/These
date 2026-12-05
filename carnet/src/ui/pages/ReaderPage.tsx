@@ -73,6 +73,23 @@ function scrollToPage(root: HTMLElement | null, page: number, y = 0): void {
   window.scrollTo({ top: Math.max(0, top) });
 }
 
+/**
+ * Scrolls to the highlighted passage of a note, centred in the visible part of the reader
+ * (below the toolbar), so the eye lands on it; the top of a passage taller than the screen.
+ */
+function scrollToNote(root: HTMLElement | null, a: Annotation, smooth = true): void {
+  const el = root?.querySelector<HTMLElement>(`.pdf-page[data-page="${a.page}"]`);
+  if (!el) return;
+  const haut = a.boxes.length ? Math.min(...a.boxes.map((b) => b[1])) : 0;
+  const bas = a.boxes.length ? Math.max(...a.boxes.map((b) => b[1] + b[3])) : 0;
+  const bar = document.querySelector(".lecteur-barre")?.getBoundingClientRect().bottom ?? 60;
+  const visible = window.innerHeight - bar;
+  const debut = el.getBoundingClientRect().top + window.scrollY + haut * el.offsetHeight;
+  const hauteur = (bas - haut) * el.offsetHeight;
+  const top = hauteur > visible * 0.8 ? debut - bar - 12 : debut + hauteur / 2 - bar - visible / 2;
+  window.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+}
+
 /** Reading a PDF and annotating it: highlights in five colours, notes, boxed figures. */
 export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string; startPage?: number; focus?: string; initialQuery?: string }) {
   const ws = useWs();
@@ -111,6 +128,29 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
   const [outlineOf, setOutlineOf] = useState<{ doc: PdfDocument; entries: OutlineEntry[] } | null>(null);
   const [declined, setDeclined] = useState(() => store.get(`carnet.lecteur.import.${id}`) === "non");
   const pagesRef = useRef<HTMLDivElement>(null);
+  // Width of the notes panel (PC): dragged from its left edge, remembered on this device.
+  const [notesWidth, setNotesWidth] = useState(() => {
+    const v = Number(store.get("carnet.lecteur.notes"));
+    return v >= 260 && v <= 700 ? v : window.innerWidth < 1300 ? 320 : 380;
+  });
+  const [dragging, setDragging] = useState(false);
+  const dragPanel = (e: React.PointerEvent) => {
+    e.preventDefault();
+    setDragging(true);
+    let w = notesWidth;
+    const move = (m: PointerEvent) => {
+      w = Math.round(Math.min(700, Math.max(260, window.innerWidth - m.clientX - 24)));
+      setNotesWidth(w);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setDragging(false);
+      store.set("carnet.lecteur.notes", String(w));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   const texts = useRef<string[] | null>(null);
   const undo = useRef<AnnotationDoc[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -242,6 +282,17 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
   }, [current, id, pdf]);
 
   const goTo = (page: number, y = 0) => scrollToPage(pagesRef.current, page, y);
+  // The passage of the note chosen in the list flashes once it is on screen.
+  const [flash, setFlash] = useState<{ id: string; n: number } | null>(null);
+  const toNote = (a: Annotation) => {
+    scrollToNote(pagesRef.current, a);
+    setFlash((f) => ({ id: a.id, n: (f?.n ?? 0) + 1 }));
+  };
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 1800);
+    return () => clearTimeout(t);
+  }, [flash]);
 
   const setZoomTo = (z: number) => {
     const page = current;
@@ -258,7 +309,12 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
     const a = focus ? ann.annotations.find((x) => x.id === focus) : undefined;
     const page = a?.page ?? startPage ?? lastPage(id);
     const root = pagesRef.current;
-    requestAnimationFrame(() => scrollToPage(root, Math.min(pdf.sizes.length, Math.max(1, page)), a?.boxes[0]?.[1] ?? 0));
+    requestAnimationFrame(() => {
+      if (a) {
+        scrollToNote(root, a, false);
+        setFlash({ id: a.id, n: 1 });
+      } else scrollToPage(root, Math.min(pdf.sizes.length, Math.max(1, page)));
+    });
   }, [pdf, focus, startPage, ann, id]);
 
   // ---- Changing the notes ---------------------------------------------------------------------
@@ -413,7 +469,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
         const a = list[Math.min(list.length - 1, Math.max(0, next))]!;
         setSelected(a.id);
         setFocusNote(false);
-        goTo(a.page, a.boxes[0]?.[1] ?? 0);
+        toNote(a);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         back();
@@ -555,7 +611,12 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
             onSelect={() => {
               setSelected(selected === a.id ? null : a.id);
               setFocusNote(false);
-              if (pdf) goTo(a.page, a.boxes[0]?.[1] ?? 0);
+              if (pdf) toNote(a);
+            }}
+            onGoTo={() => {
+              setSelected(a.id);
+              setFocusNote(false);
+              if (pdf) toNote(a);
             }}
             onChange={(p) => change(a.id, p)}
             onRemove={() => remove(a.id)}
@@ -713,7 +774,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
         </div>
       ) : null}
 
-      <div className="lecteur-corps">
+      <div className="lecteur-corps" style={{ "--largeur-notes": `${notesWidth}px` } as React.CSSProperties}>
         <div className="lecteur-pages" ref={pagesRef}>
           {status.s === "pret" && pdf ? (
             <>
@@ -727,6 +788,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
                   near={Math.abs(i + 1 - current) <= 2}
                   annotations={byPage.get(i + 1) ?? []}
                   selected={selected}
+                  flash={flash ? `${flash.id}:${flash.n}` : null}
                   tool={tool}
                   onSelect={(a) => {
                     setSelected(a);
@@ -818,6 +880,19 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
 
         {panel || !pdf ? (
           <aside className="lecteur-panneau" aria-label={panel === "recherche" ? "Recherche dans le PDF" : panel === "sommaire" ? "Plan du PDF" : "Notes de lecture"}>
+            {pdf ? (
+              <div
+                className={`panneau-poignee${dragging ? " actif" : ""}`}
+                onPointerDown={dragPanel}
+                onDoubleClick={() => {
+                  setNotesWidth(380);
+                  store.set("carnet.lecteur.notes", "380");
+                }}
+                title="Glisser pour élargir ou réduire le panneau ; double-clic : largeur par défaut"
+                role="separator"
+                aria-orientation="vertical"
+              />
+            ) : null}
             {panel === "sommaire" && pdf ? (
               <>
                 <div className="panneau-tete">

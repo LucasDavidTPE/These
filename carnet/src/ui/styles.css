@@ -407,6 +407,8 @@ main {
     border-right: 1px solid var(--bord);
     background: var(--surface);
     grid-row: 1 / span 3;
+    /* Petit écran (portable, zoom) : le bas du menu reste atteignable. */
+    overflow-y: auto;
   }
 
   .barre .marque {
@@ -457,6 +459,74 @@ main {
 
   .hors-ligne {
     grid-column: 2;
+  }
+}
+
+.barre-reduire {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .barre-reduire {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border: 0;
+    background: none;
+    color: var(--discret);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+
+  .barre-reduire:hover {
+    background: var(--surface-2);
+  }
+
+  /* Menu réduit aux icônes : plus de place pour lire sur un portable. */
+  .coquille.etroite {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+
+  .coquille.etroite .barre {
+    padding: 18px 8px;
+    align-items: center;
+  }
+
+  .coquille.etroite .nav-texte,
+  .coquille.etroite .barre .marque span,
+  .coquille.etroite .palette-bouton,
+  .coquille.etroite .synchro-texte,
+  .coquille.etroite .synchro .discret {
+    display: none;
+  }
+
+  .coquille.etroite .capturer {
+    width: 40px;
+    padding: 8px 0;
+    font-size: 0;
+  }
+
+  .coquille.etroite .barre .nav-lien,
+  .coquille.etroite .barre-reduire {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .coquille.etroite .barre .nav-lien .compteur {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    min-width: 16px;
+    height: 16px;
+    font-size: 0.65rem;
+    padding: 0 4px;
+  }
+
+  .coquille.etroite main {
+    padding: 20px 20px 40px;
   }
 }
 
@@ -2796,6 +2866,38 @@ body.imprimer {
   outline-offset: 1px;
 }
 
+/* Note choisie dans la liste : son passage clignote pour que l'œil le trouve. */
+.surligne.eclair,
+.pdf-page .zone.eclair {
+  animation: eclair-note 0.6s ease-in-out 3;
+}
+
+@keyframes eclair-note {
+  50% {
+    opacity: 1;
+    outline: 3px solid var(--c);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surligne.eclair,
+  .pdf-page .zone.eclair {
+    animation: none;
+    opacity: 0.9;
+    outline: 3px solid var(--c);
+    outline-offset: 3px;
+  }
+}
+
+.annotation .annotation-texte {
+  cursor: pointer;
+}
+
+.panneau-poignee {
+  display: none;
+}
+
 .pdf-page .zone {
   position: absolute;
   border: 2px solid var(--c, var(--accent));
@@ -3197,7 +3299,29 @@ body.imprimer {
   }
 
   .lecteur.avec-panneau.avec-pdf .lecteur-corps {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-columns: minmax(0, 1fr) var(--largeur-notes, 380px);
+  }
+
+  /* Bord gauche du panneau : glisser pour le partage PDF / notes. */
+  .lecteur.avec-panneau.avec-pdf .lecteur-panneau {
+    padding-left: 12px;
+  }
+
+  .panneau-poignee {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 10px;
+    z-index: 1;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .panneau-poignee:hover,
+  .panneau-poignee.actif {
+    background: linear-gradient(90deg, transparent 4px, var(--accent) 4px 6px, transparent 6px);
   }
 
   .lecteur.avec-pdf .lecteur-panneau {

@@ -7,6 +7,7 @@ import { CaptureDialog } from "./components/CaptureDialog";
 import { CommandPalette } from "./components/CommandPalette";
 import { SyncBadge } from "./components/SyncBadge";
 import { useRoute } from "./router";
+import { useMenuCompact } from "./menuCompact";
 import { DayPage } from "./pages/DayPage";
 import { DeadlinesPage } from "./pages/DeadlinesPage";
 import { InboxPage } from "./pages/InboxPage";
@@ -40,9 +41,9 @@ const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ de
 
 function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
   return (
-    <a href={href} className={active ? "nav-lien actif" : "nav-lien"} aria-current={active ? "page" : undefined}>
+    <a href={href} className={active ? "nav-lien actif" : "nav-lien"} aria-current={active ? "page" : undefined} title={label}>
       <Icon name={icon} />
-      <span>{label}</span>
+      <span className="nav-texte">{label}</span>
       {count ? <span className="compteur">{count}</span> : null}
     </a>
   );
@@ -52,6 +53,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
   const [initialCapture, setInitialCapture] = useState(sharedText);
   const ws = useWs();
   const route = useRoute();
+  const compact = useMenuCompact();
   const inbox = captures(ws).length;
   const issues = issueCount(ws);
   const p = route.page;
@@ -198,8 +200,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
   }
 
   const today = p === "" || p === "jour";
+  const etroite = compact.choix ? compact.choix === "etroite" : p === "lire" && compact.petit;
   return (
-    <div className="coquille">
+    <div className={`coquille${etroite ? " etroite" : ""}`}>
       <aside className="barre">
         <div className="marque">
           <img src="./icone.svg" alt="" width={28} height={28} />
@@ -230,6 +233,10 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           {issues ? <NavLink href="#/a-regler" icon="alerte" label="À régler" active={p === "a-regler"} count={issues} /> : null}
           <NavLink href="#/reglages" icon="reglages" label="Réglages" active={p === "reglages"} />
           <SyncBadge />
+          <button className="barre-reduire" onClick={() => compact.basculer(etroite)} title={etroite ? "Déployer le menu" : "Réduire le menu aux icônes (plus de place pour lire)"} aria-label={etroite ? "Déployer le menu" : "Réduire le menu"}>
+            <span aria-hidden>{etroite ? "»" : "«"}</span>
+            <span className="nav-texte">Réduire le menu</span>
+          </button>
         </div>
       </aside>
 

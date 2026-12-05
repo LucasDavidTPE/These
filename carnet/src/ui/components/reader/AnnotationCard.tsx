@@ -15,6 +15,8 @@ interface Props {
   /** Label of the reference, when the card is shown away from its PDF. */
   source?: { label: string; href: string };
   onSelect?(): void;
+  /** Clic sur le passage cité : y aller dans le PDF (sans replier la note). */
+  onGoTo?(): void;
   onChange?(patch: Partial<Pick<Annotation, "color" | "note" | "tags">>): void;
   onRemove?(): void;
   /** More actions on the selected card (copy the image of a zone…). */
@@ -33,7 +35,7 @@ export const parseTags = (s: string) => [
 ];
 
 /** One reading note: the passage, its colour, what you think of it and its tags. */
-export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onChange, onRemove, extra, inPlan }: Props) {
+export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onGoTo, onChange, onRemove, extra, inPlan }: Props) {
   const [note, setNote] = useState(a.note);
   const [tags, setTags] = useState(a.tags.join(", "));
   const area = useRef<HTMLTextAreaElement>(null);
@@ -76,7 +78,7 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, 
           {source.label}
         </a>
       ) : null}
-      {a.quote ? <blockquote className="annotation-texte">{a.quote}</blockquote> : a.kind === "zone" ? <p className="discret petit">Zone de la page (figure, tableau, équation…)</p> : null}
+      {a.quote ? <blockquote className="annotation-texte" onClick={onGoTo ?? onSelect} title="Aller au passage dans le PDF">{a.quote}</blockquote> : a.kind === "zone" ? <p className="discret petit">Zone de la page (figure, tableau, équation…)</p> : null}
       {editable && selected ? (
         <div className="annotation-edition">
           <textarea
