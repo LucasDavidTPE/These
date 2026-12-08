@@ -57,7 +57,7 @@ const SHORTCUTS: [string[], string][] = [
   [["J", "K"], "Note suivante, note précédente"],
   [["←", "→"], "Page précédente, page suivante"],
   [["+", "−"], "Agrandir, réduire"],
-  [["Ctrl", "F"], "Chercher dans le PDF (aussi /)"],
+  [["Ctrl", "F"], "Chercher dans le PDF (aussi /) : Entrée pour le suivant, Maj+Entrée le précédent, Échap pour fermer"],
   [["Suppr"], "Supprimer la note choisie"],
   [["Ctrl", "Z"], "Annuler"],
   [["Échap"], "Désélectionner, revenir à l'outil Texte"],
@@ -90,6 +90,26 @@ function scrollToNote(root: HTMLElement | null, a: Annotation, smooth = true): v
   window.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
 }
 
+/**
+ * Brings the current search hit into view: its page first (its text layer is made when it comes
+ * near the screen), then the hit itself, a third of the way down the visible part.
+ */
+function revealHit(root: HTMLElement | null, page: number): void {
+  let tries = 0;
+  const step = () => {
+    const m = root?.querySelector<HTMLElement>(`.pdf-page[data-page="${page}"] .trouve.courant`);
+    if (m) {
+      const bar = document.querySelector(".lecteur-barre")?.getBoundingClientRect().bottom ?? 60;
+      const r = m.getBoundingClientRect();
+      if (r.top < bar + 16 || r.bottom > window.innerHeight - 40) window.scrollBy({ top: r.top - bar - (window.innerHeight - bar) / 3 });
+      return;
+    }
+    if (tries === 0) scrollToPage(root, page);
+    if (++tries < 150) requestAnimationFrame(step);
+  };
+  step();
+}
+
 /** Reading a PDF and annotating it: highlights in five colours, notes, boxed figures. */
 export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string; startPage?: number; focus?: string; initialQuery?: string }) {
   const ws = useWs();
@@ -114,10 +134,13 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
   const [current, setCurrent] = useState(1);
   // How far down the current page the reading line is (fraction, by steps of 2 %): the outline follows it.
   const [readY, setReadY] = useState(0);
-  const [panel, setPanel] = useState<"notes" | "recherche" | "sommaire" | null>(() => (initialQuery ? "recherche" : window.matchMedia?.("(min-width: 900px)").matches ? "notes" : null));
+  const [panel, setPanel] = useState<"notes" | "recherche" | "sommaire" | null>(() => (window.matchMedia?.("(min-width: 900px)").matches ? "notes" : null));
   const [colorFilter, setColorFilter] = useState<Color | null>(null);
+  // The find bar: what is typed, the hits of the last search, the hit shown.
+  const [finding, setFinding] = useState(!!initialQuery);
   const [query, setQuery] = useState(initialQuery ?? "");
-  const [results, setResults] = useState<PageHit[] | null>(null);
+  const [results, setResults] = useState<{ query: string; hits: PageHit[] } | null>(null);
+  const [hit, setHit] = useState(0);
   const [lastRemoved, setLastRemoved] = useState<AnnotationDoc | null>(null);
   const [width, setWidth] = useState(800);
   const [pageInput, setPageInput] = useState<string | null>(null);
@@ -429,22 +452,33 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
     };
   }, []);
 
+  const openFind = () => {
+    // Already open: its text selected, to type a new search. Otherwise the field takes the focus as it appears.
+    const input = document.querySelector<HTMLInputElement>(".lecteur-chercher input");
+    if (input) {
+      input.focus();
+      input.select();
+    } else setFinding(true);
+  };
+  const closeFind = () => {
+    setFinding(false);
+    if (panel === "recherche") setPanel(null);
+  };
+
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (pdf && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey) {
         // The browser's search does not see the pages not drawn yet: the PDF's own search instead.
         e.preventDefault();
         e.stopPropagation();
-        setPanel("recherche");
-        requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".lecteur-recherche input")?.select());
+        openFind();
         return;
       }
       if (typing(e)) return;
       if (pdf && e.key === "/" && !sel) {
         e.preventDefault();
         e.stopPropagation(); // not the Carnet's search
-        setPanel("recherche");
-        requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".lecteur-recherche input")?.select());
+        openFind();
       } else if (e.key === "?") {
         e.preventDefault();
         e.stopPropagation();
@@ -495,20 +529,53 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
 
   // ---- Search in the document -----------------------------------------------------------------
 
-  const search = async (q = query) => {
-    if (!pdf || !q.trim()) return setResults(null);
-    texts.current ??= await pagesText(pdf.doc);
-    setResults(findInPages(texts.current, q));
+
+  const showHit = (hits: readonly PageHit[], i: number) => {
+    const h = hits[i];
+    if (!h) return;
+    setHit(i);
+    revealHit(pagesRef.current, h.page);
   };
 
-  // Opened from a search across the PDFs (`?q=`): the search panel, already filled in.
-  const searched = useRef(false);
-  const searchFirst = useEffectEvent((q: string) => void search(q));
+  /** Searches the whole PDF (its text read once), then shows the first hit from the page being read. */
+  const search = async (q: string) => {
+    if (!pdf || !q.trim()) return setResults(null);
+    texts.current ??= await pagesText(pdf.doc);
+    const hits = findInPages(texts.current, q, 5000);
+    setResults({ query: q.trim(), hits });
+    const from = hits.findIndex((h) => h.page >= current);
+    showHit(hits, from < 0 ? 0 : from);
+  };
+
+  const step = (by: 1 | -1) => {
+    if (!results || results.query !== query.trim()) return void search(query);
+    const n = results.hits.length;
+    if (n) showHit(results.hits, (hit + by + n) % n);
+  };
+
+  // Search as one types (a short pause first); also when the reader is opened with `?q=`.
+  const searchTyped = useEffectEvent((q: string) => void search(q));
   useEffect(() => {
-    if (!pdf || !initialQuery || searched.current) return;
-    searched.current = true;
-    searchFirst(initialQuery);
-  }, [pdf, initialQuery]);
+    if (!pdf || !finding) return;
+    const t = window.setTimeout(() => searchTyped(query), 250);
+    return () => window.clearTimeout(t);
+  }, [pdf, finding, query]);
+
+  // Hits of each page, for the highlights drawn on it.
+  const firstHit = useMemo(() => {
+    const m = new Map<number, number>();
+    results?.hits.forEach((h, i) => {
+      if (!m.has(h.page)) m.set(h.page, i);
+    });
+    return m;
+  }, [results]);
+  const findOn = (page: number) => {
+    if (!finding || !results?.hits.length || !firstHit.has(page)) return null;
+    const cur = results.hits[hit]?.page === page ? hit - firstHit.get(page)! : -1;
+    return { query: results.query, current: cur };
+  };
+  const pending = !!query.trim() && results?.query !== query.trim();
+  const nHits = results && !pending ? results.hits.length : 0;
 
   // ---- Display --------------------------------------------------------------------------------
 
@@ -723,10 +790,11 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
           ) : null}
           {pdf ? (
             <button
-              className={`bouton petit${panel === "recherche" ? " actif" : ""}`}
+              className={`bouton petit${finding ? " actif" : ""}`}
               aria-label="Chercher dans le PDF"
-              title="Chercher dans le PDF"
-              onClick={() => setPanel(panel === "recherche" ? null : "recherche")}
+              aria-pressed={finding}
+              title="Chercher dans le PDF (Ctrl+F)"
+              onClick={() => (finding ? closeFind() : openFind())}
             >
               <Icon name="recherche" size={16} />
             </button>
@@ -742,6 +810,50 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
             </button>
           ) : null}
         </span>
+        {finding && pdf ? (
+          <div className="lecteur-chercher" role="search">
+            <Icon name="recherche" size={16} />
+            <input
+              type="search"
+              value={query}
+              autoFocus
+              placeholder="Chercher dans le PDF"
+              aria-label="Chercher dans le PDF"
+              enterKeyHint="search"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  step(e.shiftKey ? -1 : 1);
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  closeFind();
+                }
+              }}
+            />
+            <span className="lecteur-chercher-compte petit discret" aria-live="polite">
+              {!query.trim() ? "" : pending ? "…" : nHits ? `${hit + 1} / ${nHits >= 5000 ? "5000+" : nHits}` : "Aucun résultat"}
+            </span>
+            <button className="bouton petit" aria-label="Résultat précédent (Maj+Entrée)" title="Précédent (Maj+Entrée)" disabled={!nHits} onClick={() => step(-1)}>
+              ↑
+            </button>
+            <button className="bouton petit" aria-label="Résultat suivant (Entrée)" title="Suivant (Entrée)" disabled={!nHits} onClick={() => step(1)}>
+              ↓
+            </button>
+            <button
+              className={`bouton petit${panel === "recherche" ? " actif" : ""}`}
+              aria-pressed={panel === "recherche"}
+              title="Tous les passages trouvés, avec le texte autour"
+              disabled={!nHits}
+              onClick={() => setPanel(panel === "recherche" ? null : "recherche")}
+            >
+              Liste
+            </button>
+            <button className="bouton petit discret" aria-label="Fermer la recherche (Échap)" title="Fermer (Échap)" onClick={closeFind}>
+              <Icon name="fermer" size={16} />
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {mismatch ? (
@@ -790,6 +902,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
                   selected={selected}
                   flash={flash ? `${flash.id}:${flash.n}` : null}
                   tool={tool}
+                  find={findOn(i + 1)}
                   onSelect={(a) => {
                     setSelected(a);
                     setFocusNote(false);
@@ -937,19 +1050,25 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
               </>
             ) : panel === "recherche" && pdf ? (
               <div className="lecteur-recherche">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void search();
-                  }}
-                >
-                  <input type="search" value={query} autoFocus placeholder="Chercher dans le PDF" aria-label="Chercher dans le PDF" onChange={(e) => setQuery(e.target.value)} />
-                </form>
-                {results ? <p className="discret petit">{results.length ? `${results.length >= 300 ? "300+" : results.length} passage${results.length > 1 ? "s" : ""}` : "Rien trouvé."}</p> : null}
+                <div className="panneau-tete">
+                  <h2>
+                    {nHits} passage{nHits > 1 ? "s" : ""} : « {results?.query} »
+                  </h2>
+                  <button className="bouton petit discret panneau-fermer" aria-label="Fermer le panneau" onClick={() => setPanel(null)}>
+                    <Icon name="fermer" size={16} />
+                  </button>
+                </div>
                 <ol className="resultats-pdf">
-                  {results?.map((x, i) => (
+                  {(nHits ? results!.hits.slice(0, 300) : []).map((x, i) => (
                     <li key={i}>
-                      <button className="liste-ligne" onClick={() => goTo(x.page)}>
+                      <button
+                        className={`liste-ligne${i === hit ? " actif" : ""}`}
+                        aria-current={i === hit ? "true" : undefined}
+                        onClick={() => {
+                          showHit(results!.hits, i);
+                          if (!window.matchMedia?.("(min-width: 900px)").matches) setPanel(null);
+                        }}
+                      >
                         <span className="discret petit">p. {x.page}</span>
                         <span className="petit">
                           …{x.before}
@@ -960,6 +1079,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
                     </li>
                   ))}
                 </ol>
+                {nHits > 300 ? <p className="discret petit">Les 300 premiers ; ↑ ↓ dans la barre parcourent tous les autres.</p> : null}
               </div>
             ) : (
               <>

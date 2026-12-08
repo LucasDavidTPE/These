@@ -332,7 +332,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     retours à la ligne dans les cases.
 18. Un vrai article (avec signets) dans le lecteur → « Plan » : les parties, un clic y va ; la
     partie lue est surlignée en faisant défiler. Revenir sur la référence : « Reprendre p. N ».
-19. Lecteur sur PC : « ? » → la liste des raccourcis. Ctrl+F → la recherche du PDF (pas celle
+19. Lecteur sur PC : « ? » → la liste des raccourcis. Ctrl+F → la barre de recherche du PDF (pas celle
     du navigateur) ; un mot de la dernière page est trouvé. + et − : zoom.
 20. Ouvrir une note dans le lecteur ou dans Notes : sous les étiquettes, « Suggérées : + … » ;
     un clic ajoute l'étiquette. Les suggestions ont-elles du sens sur tes vraies notes ?
@@ -448,3 +448,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     une session de 25 : à la réouverture, le temps restant est juste. Sur le téléphone : la pastille
     du temps apparaît en haut ; écran éteint, pas de son (attendu), le temps se remet à l'heure au
     retour. Brave : vérifier que la notification passe (sinon, autoriser le site dans ses réglages).
+48. **Barre de recherche du lecteur** (PC, sur un vrai article) : Ctrl+F (ou la loupe) → la barre
+    s'ouvre sous les outils. Taper un mot : le compte « 1 / N » apparaît pendant la frappe, chaque
+    occurrence est surlignée en jaune dans les pages, la courante en orange et amenée à l'écran.
+    Entrée → la suivante (même sur une autre page), Maj+Entrée → la précédente. Vérifier que le
+    surlignage tombe exactement sur le mot (sinon, noter le PDF). Un mot accentué tapé sans accent
+    est trouvé. « Liste » → les passages avec le texte autour ; un clic y mène. Échap ferme tout.
+    Sur le téléphone : la loupe, puis « Rechercher » du clavier passe au suivant.

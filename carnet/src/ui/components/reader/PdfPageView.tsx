@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { colorOf, selectionBoxes, type Annotation, type Box } from "../../../core/annotations/model";
+import { findRanges } from "../../../core/annotations/fulltext";
 import { pdfjs, type PdfDocument } from "../../../platform/pdf";
 
 export type Tool = "texte" | "zone" | "note" | "feutre";
@@ -65,6 +66,8 @@ interface Props {
   /** « id:n » : that note's passage flashes (n changes on each new jump to it). */
   flash?: string | null;
   tool: Tool;
+  /** The search of the find bar: its hits on this page are highlighted; `current` is the n-th one here (−1: none). */
+  find?: { query: string; current: number } | null;
   onSelect(id: string | null): void;
   onArea(page: number, box: Box, kind: "zone" | "note"): void;
 }
@@ -72,12 +75,63 @@ interface Props {
 /** The largest canvas phones accept without failing silently (iOS: about 16 megapixels). */
 const MAX_PIXELS = 12_000_000;
 
-export function PdfPageView({ doc, page, size, width, near, annotations, selected, flash, tool, onSelect, onArea }: Props) {
+/**
+ * Boxes of the search hits, drawn from the text layer itself (the text of its spans, `<br>` as line
+ * breaks): the same text as the search, so the n-th box is the n-th hit of the page.
+ */
+function paintHits(pageEl: HTMLElement, layer: HTMLElement, into: HTMLElement, query: string, current: number): void {
+  const nodes: { node: Text; start: number }[] = [];
+  let raw = "";
+  const walk = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (n.nodeType === Node.TEXT_NODE) {
+      nodes.push({ node: n as Text, start: raw.length });
+      raw += n.textContent ?? "";
+    } else if ((n as Element).tagName === "BR") raw += "\n";
+  }
+  const where = (i: number, end: boolean): [Text, number] | null => {
+    let k = -1;
+    if (end) for (let j = 0; j < nodes.length && nodes[j]!.start < i; j++) k = j;
+    else k = nodes.findIndex((x) => x.start + (x.node.textContent?.length ?? 0) > i);
+    const x = nodes[k];
+    if (!x) return null;
+    const len = x.node.textContent?.length ?? 0;
+    return [x.node, Math.max(0, Math.min(len, i - x.start))];
+  };
+  const box = pageEl.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const frag = document.createDocumentFragment();
+  findRanges(raw, query).forEach(([a, b], k) => {
+    const s = where(a, false);
+    const e = where(b, true);
+    if (!s || !e) return;
+    const range = document.createRange();
+    range.setStart(...s);
+    range.setEnd(...e);
+    for (const r of range.getClientRects()) {
+      if (r.width < 1 || r.height < 1) continue;
+      const d = document.createElement("div");
+      d.className = k === current ? "trouve courant" : "trouve";
+      d.style.left = `${((r.left - box.left) / box.width) * 100}%`;
+      d.style.top = `${((r.top - box.top) / box.height) * 100}%`;
+      d.style.width = `${(r.width / box.width) * 100}%`;
+      d.style.height = `${(r.height / box.height) * 100}%`;
+      frag.append(d);
+    }
+  });
+  into.append(frag);
+}
+
+export function PdfPageView({ doc, page, size, width, near, annotations, selected, flash, tool, find, onSelect, onArea }: Props) {
   const flashId = flash?.split(":")[0];
   const scale = width / size[0];
   const height = Math.round(size[1] * scale);
   const canvas = useRef<HTMLCanvasElement>(null);
   const text = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const hits = useRef<HTMLDivElement>(null);
+  // Counts each text layer made: the search hits are drawn again on it.
+  const [layers, setLayers] = useState(0);
   const [drawnAt, setDrawnAt] = useState("");
   const key = `${width}:${height}`;
   const drawn = near && drawnAt === key;
@@ -126,13 +180,25 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
       // As in Firefox's reader: an element at the end so that a selection does not jump.
       const end = document.createElement("div");
       end.className = "fin-texte";
-      if (!cancelled) box.append(end);
+      if (cancelled) return;
+      box.append(end);
+      setLayers((n) => n + 1);
     })();
     return () => {
       cancelled = true;
       task?.cancel();
     };
   }, [doc, page, scale, width, height, near]);
+
+  const findQuery = find?.query ?? "";
+  const findCurrent = find?.current ?? -1;
+  useEffect(() => {
+    const into = hits.current;
+    if (!into) return;
+    into.replaceChildren();
+    if (!findQuery || !near || !root.current || !text.current?.childElementCount) return;
+    paintHits(root.current, text.current, into, findQuery, findCurrent);
+  }, [findQuery, findCurrent, layers, near, width]);
 
   const at = (e: ReactPointerEvent): [number, number] => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -162,7 +228,7 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
   } as CSSProperties;
 
   return (
-    <div className={`pdf-page${tool !== "texte" ? " outil-" + tool : ""}`} data-page={page} style={style} onClick={onClick}>
+    <div ref={root} className={`pdf-page${tool !== "texte" ? " outil-" + tool : ""}`} data-page={page} style={style} onClick={onClick}>
       <canvas ref={canvas} className={drawn ? "" : "en-cours"} aria-hidden="true" />
       {!drawn ? <span className="pdf-page-num discret">{page}</span> : null}
       <div className="surlignages" aria-hidden="true">
@@ -186,6 +252,7 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
               )),
         )}
       </div>
+      <div ref={hits} className="trouvailles" aria-hidden="true" />
       <div ref={text} className="textLayer" />
       {annotations
         .filter((a) => a.kind === "note" || (a.note && a.kind !== "zone"))

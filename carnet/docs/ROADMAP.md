@@ -383,3 +383,7 @@ These/                    ← dossier choisi une fois par PC
       grande pause toutes les N sessions, préréglages, enchaînement automatique au choix, son et
       notification en fin de phase, temps restant dans le menu, la barre du téléphone et le titre
       de l'onglet, barre d'espace ; sessions et minutes du jour. Sur l'appareil seulement
+- [x] Barre de recherche dans le lecteur (0.65.0, demande du 08/12) : Ctrl+F, / ou la loupe ouvrent
+      une barre sous les outils ; résultats pendant la frappe, tous surlignés dans les pages (le
+      courant en orange), « 3 / 27 », Entrée / Maj+Entrée ou ↑ ↓, « Liste » pour les passages avec
+      leur contexte, Échap ferme. Accents et majuscules ignorés, mots coupés en fin de ligne trouvés

@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.65.0",
+    title: "Une vraie barre de recherche dans les PDF",
+    detail:
+      "Dans le lecteur, Ctrl+F (ou la loupe) ouvre une barre sous les outils : les résultats arrivent pendant la frappe, chaque occurrence est surlignée dans les pages et la courante amenée à l'écran, avec « 3 / 27 ». Entrée pour la suivante, Maj+Entrée pour la précédente, « Liste » pour voir tous les passages avec leur contexte, Échap pour fermer. Accents et majuscules ne comptent pas.",
+    href: "#/lectures",
+  },
+  {
     version: "0.64.0",
     title: "Un minuteur de concentration",
     detail:

@@ -287,7 +287,7 @@ try {
       await page.keyboard.press("ArrowLeft");
       if (!(await page.inputValue(".annotation.choisi textarea")).endsWith(" n1j?/")) fail("raccourcis : la note reçoit ce qui est tapé");
       if (await page.isVisible('[role="dialog"] >> text=Raccourcis du lecteur')) fail("raccourcis : « ? » en écrivant");
-      if (await page.isVisible(".lecteur-recherche input")) fail("raccourcis : « / » en écrivant");
+      if (await page.isVisible(".lecteur-chercher input")) fail("raccourcis : « / » en écrivant");
       if ((await page.inputValue(".lecteur-pages-num input")) !== pageBefore) fail("raccourcis : flèche en écrivant");
       // The arrows on the colour of a note change the colour, not the page.
       await page.focus('.annotation.choisi [role="radio"][aria-checked="true"]');
@@ -324,7 +324,25 @@ try {
       if (!(await page.isVisible('[role="dialog"] >> text=Raccourcis du lecteur'))) fail("lecteur : aide des raccourcis");
       await page.keyboard.press("Escape");
       await page.keyboard.press("Control+f");
-      await page.waitForSelector(".lecteur-recherche input", { timeout: 2000 }).catch(() => fail("lecteur : Ctrl+F cherche dans le PDF"));
+      await page.waitForSelector(".lecteur-chercher input", { timeout: 2000 }).catch(() => fail("lecteur : Ctrl+F ouvre la barre de recherche"));
+      // The find bar: hits highlighted on the pages, « n / N », next with Enter, the list, Escape closes.
+      await page.keyboard.type("phase angle");
+      // From page 2 (where reading is), the first hit from that page on: « 4 / 4 » here.
+      const compte = await page.waitForSelector(".lecteur-chercher-compte >> text=/^\\d+ \\/ 4$/", { timeout: 8000 }).catch(() => null);
+      if (!compte) fail(`lecteur : compte des résultats (${await page.textContent(".lecteur-chercher-compte")})`);
+      const k = parseInt((await page.textContent(".lecteur-chercher-compte")) ?? "0");
+      if (!(await page.waitForSelector(".trouve.courant", { timeout: 4000 }).catch(() => null))) fail("lecteur : résultat courant surligné dans la page");
+      if ((await page.locator(".trouve").count()) < 2) fail("lecteur : tous les résultats surlignés");
+      await page.keyboard.press("Enter");
+      if ((await page.textContent(".lecteur-chercher-compte")) !== `${(k % 4) + 1} / 4`) fail("lecteur : Entrée passe au résultat suivant");
+      await page.keyboard.press("Shift+Enter");
+      if ((await page.textContent(".lecteur-chercher-compte")) !== `${k} / 4`) fail("lecteur : Maj+Entrée revient au précédent");
+      await page.click('.lecteur-chercher button:has-text("Liste")');
+      if ((await page.locator(".resultats-pdf li").count()) < 2) fail("lecteur : liste des passages trouvés");
+      await page.fill(".lecteur-chercher input", "zzzintrouvable");
+      if (!(await page.waitForSelector(".lecteur-chercher-compte >> text=Aucun résultat", { timeout: 4000 }).catch(() => null))) fail("lecteur : aucun résultat");
+      await page.press(".lecteur-chercher input", "Escape");
+      if ((await page.isVisible(".lecteur-chercher")) || (await page.locator(".trouve").count())) fail("lecteur : Échap ferme la recherche et ses surlignages");
       // Escape while writing a capture keeps the text; a second Escape closes.
       await page.goto(BASE + "#/");
       await page.waitForSelector("main .page h1");
@@ -344,9 +362,9 @@ try {
       await page.click("text=/dans le texte des \\d+ PDF de cet appareil/").catch(() => fail("recherche : texte des PDF non proposé"));
       await page.waitForSelector(".pdf-resultat", { timeout: 15000 }).catch(() => fail("recherche : texte des PDF"));
       await page.click(".pdf-extrait >> nth=0");
-      await page.waitForSelector(".lecteur-recherche input", { timeout: 15000 }).catch(() => null);
-      const found4 = await page.waitForSelector("text=4 passages", { timeout: 15000 }).catch(() => null);
-      if ((await page.inputValue(".lecteur-recherche input").catch(() => "")) !== "phase angle" || !found4) fail("recherche : le PDF s'ouvre avec la recherche");
+      await page.waitForSelector(".lecteur-chercher input", { timeout: 15000 }).catch(() => null);
+      const found4 = await page.waitForSelector(".lecteur-chercher-compte >> text=/ \\/ 4$/", { timeout: 15000 }).catch(() => null);
+      if ((await page.inputValue(".lecteur-chercher input").catch(() => "")) !== "phase angle" || !found4) fail("recherche : le PDF s'ouvre avec la recherche");
       // The colours renamed in the settings: the new name everywhere.
       await page.goto(BASE + "#/reglages");
       await page.fill('[aria-label^="Nom de la couleur jaune"]', "Définition");

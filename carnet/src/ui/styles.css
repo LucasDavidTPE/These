@@ -5066,3 +5066,69 @@ kbd {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* ---- Lecteur : barre de recherche dans le PDF ---- */
+.lecteur-chercher {
+  order: 99;
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--bord);
+  color: var(--discret);
+}
+
+.lecteur-chercher input {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 420px;
+  color: var(--texte);
+}
+
+.lecteur-chercher-compte {
+  min-width: 6.5em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trouvailles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.trouve {
+  position: absolute;
+  background: #f5d547;
+  opacity: 0.45;
+  mix-blend-mode: multiply;
+  border-radius: 2px;
+}
+
+.trouve.courant {
+  background: #ff8a1f;
+  opacity: 0.6;
+  outline: 2px solid #e06a00;
+  outline-offset: 1px;
+}
+
+.lecteur.nuit .trouve {
+  mix-blend-mode: screen;
+  opacity: 0.35;
+}
+
+.lecteur.nuit .trouve.courant {
+  opacity: 0.55;
+}
+
+.resultats-pdf .liste-ligne.actif {
+  background: var(--accent-doux);
+  outline: 2px solid var(--accent);
+}
+
+@media (max-width: 899px) {
+  .lecteur-chercher-compte {
+    min-width: 0;
+  }
+}
