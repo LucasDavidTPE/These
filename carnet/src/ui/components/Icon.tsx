@@ -23,6 +23,7 @@ const PATHS: Record<string, string> = {
   dossier: "M3 6h6l2 2h10v11H3z",
   frise: "M3 5h18M3 19h18M5 9h8v3H5zM9 14h10v3H9z",
   tableau: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  minuteur: "M10 2h4M12 2v3M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9v4l2.5 2.5M19 6l1.5-1.5",
   essai: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9",
 };
 

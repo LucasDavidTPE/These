@@ -39,6 +39,7 @@ const PAGES = [
   "#/manuscrits",
   "#/manuscrits/these",
   "#/echeances",
+  "#/concentration",
   "#/bilan",
   "#/journal",
   "#/boite",
@@ -668,6 +669,31 @@ try {
     if (!(await page.waitForSelector(".page-titre >> text=/sur 3.000/", { timeout: 4000 }).catch(() => null))) fail("manuscrit en un fichier : objectif par section");
     await page.goto(BASE + "#/manuscrits");
     if (!(await page.isVisible("text=Article.docx"))) fail("manuscrit en un fichier : fichier dans la liste");
+    await ctx.close();
+  }
+
+  // Focus timer: a session goes to its end (clock moved forward), counts for the day, a break follows.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`concentration : ${e.message}`));
+    await page.clock.install({ time: new Date("2026-12-08T09:00:00") });
+    await page.goto(BASE + "#/concentration");
+    await page.click("text=50 / 10");
+    if ((await page.textContent("[role=timer]")) !== "50:00") fail("concentration : préréglage 50 / 10");
+    await page.click(".focus-boutons >> text=Démarrer");
+    await page.clock.runFor(60_000);
+    if (!/49:00/.test(await page.title())) fail(`concentration : temps dans le titre de l'onglet (${await page.title()})`);
+    if (!(await page.isVisible('.barre a[href="#/concentration"] >> text=49:00'))) fail("concentration : temps dans le menu");
+    await page.keyboard.press("Space");
+    await page.clock.runFor(5 * 60_000);
+    if ((await page.textContent("[role=timer]")) !== "49:00") fail("concentration : barre d'espace met en pause");
+    await page.keyboard.press("Space");
+    await page.clock.runFor(49 * 60_000 + 1000);
+    if (!(await page.waitForSelector("text=1 session · 50 min de concentration", { timeout: 3000 }).catch(() => null))) fail("concentration : session comptée à la fin");
+    if (!(await page.isVisible('.focus-phases [aria-checked="true"] >> text=Pause'))) fail("concentration : la pause suit");
+    await page.reload();
+    if (!(await page.waitForSelector("text=1 session · 50 min de concentration", { timeout: 4000 }).catch(() => null))) fail("concentration : gardé après rechargement");
     await ctx.close();
   }
 

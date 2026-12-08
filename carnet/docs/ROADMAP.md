@@ -376,3 +376,10 @@ These/                    ← dossier choisi une fois par PC
       « peut-être déjà traité » quand le passage commenté n'est plus dans le fichier actuel
 - [ ] M4 Plan de rédaction relié : ses sections suivent les titres du Word ; sur chaque section,
       les notes de lecture rangées, l'avancement et les remarques à traiter
+
+## Concentration (8 décembre ; demande de Lucas)
+
+- [x] Minuteur façon Pomodoro (0.64.0) : page « Concentration », sessions et pauses réglables,
+      grande pause toutes les N sessions, préréglages, enchaînement automatique au choix, son et
+      notification en fin de phase, temps restant dans le menu, la barre du téléphone et le titre
+      de l'onglet, barre d'espace ; sessions et minutes du jour. Sur l'appareil seulement

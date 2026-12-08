@@ -107,6 +107,11 @@ carnet/
 - **Réglages** : relier le dépôt (guide pas à pas), nom de l'appareil, thème, installer l'appli,
   reprendre les données de l'ancienne appli, délier l'appareil.
 - **À régler** : conflits (comparer, supprimer la copie), fichiers illisibles.
+- **Concentration** (08/12/2026, demande de Lucas) : minuteur façon Pomodoro, sessions de
+  concentration, pauses et grande pause réglables (préréglages 25/5, 50/10, 90/20), enchaînement
+  automatique au choix ; son et notification en fin de phase ; temps restant dans le menu, la barre
+  du haut du téléphone et le titre de l'onglet. Propre à l'appareil (localStorage), rien dans le
+  dépôt ; le temps est calculé depuis l'heure de fin, juste même après une mise en veille.
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)

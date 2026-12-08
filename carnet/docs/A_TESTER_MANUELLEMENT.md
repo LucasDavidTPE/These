@@ -439,3 +439,12 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     « / », un accent (ê, ë) et les flèches : tout va dans le texte, rien d'autre ne se passe. Sur
     la couleur d'une note, les flèches changent la couleur sans tourner la page. Capture (« n ») :
     écrire, Échap → le texte reste ; Échap encore → la fenêtre se ferme.
+47. **Concentration** (PC puis téléphone) : menu → « Concentration » → « Démarrer » ; accepter les
+    notifications quand le navigateur les demande. Le temps défile dans le menu (à côté de
+    « Concentration ») et dans le titre de l'onglet ; aller sur une autre page, il continue. Régler
+    la concentration sur 1 min, « Recommencer », « Démarrer », passer sur une autre fenêtre : à la
+    fin, un son et une notification « Session terminée » ; « Aujourd'hui : 1 session ». La pause
+    suit (ne démarre seule qu'avec « Enchaîner tout seul »). Fermer le portable 10 minutes pendant
+    une session de 25 : à la réouverture, le temps restant est juste. Sur le téléphone : la pastille
+    du temps apparaît en haut ; écran éteint, pas de son (attendu), le temps se remet à l'heure au
+    retour. Brave : vérifier que la notification passe (sinon, autoriser le site dans ses réglages).

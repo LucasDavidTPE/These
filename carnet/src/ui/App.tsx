@@ -17,6 +17,7 @@ import { MorePage } from "./pages/MorePage";
 import { SearchPage } from "./pages/SearchPage";
 import { WeekPage } from "./pages/WeekPage";
 import { typing } from "./keys";
+import { FocusChip, FocusNavLink } from "./components/FocusChip";
 
 // Pages of everyday use are in the main file; the others are loaded when opened (a lighter start
 // on the phone). All are downloaded at installation by the service worker, so they open offline.
@@ -38,6 +39,7 @@ const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ defaul
 const ReaderPage = lazy(() => import("./pages/ReaderPage").then((m) => ({ default: m.ReaderPage })));
 const PlanPage = lazy(() => import("./pages/PlanPage").then((m) => ({ default: m.PlanPage })));
 const NotesPage = lazy(() => import("./pages/NotesPage").then((m) => ({ default: m.NotesPage })));
+const FocusPage = lazy(() => import("./pages/FocusPage").then((m) => ({ default: m.FocusPage })));
 const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 
 function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
@@ -186,6 +188,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "recherche":
       page = <SearchPage initial={route.query.get("q") ?? ""} />;
       break;
+    case "concentration":
+      page = <FocusPage />;
+      break;
     case "reglages":
       page = <SettingsPage />;
       break;
@@ -235,6 +240,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
           <NavLink href="#/manuscrits" icon="journal" label="Manuscrits" active={p === "manuscrits"} />
           <NavLink href="#/echeances" icon="echeances" label="Échéances" active={p === "echeances"} />
+          <FocusNavLink active={p === "concentration"} />
           <NavLink href="#/bilan" icon="tache" label="Bilan de la semaine" active={p === "bilan"} />
           <NavLink href="#/journal" icon="journal" label="Journal" active={p === "journal"} />
           <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
@@ -244,7 +250,12 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           {issues ? <NavLink href="#/a-regler" icon="alerte" label="À régler" active={p === "a-regler"} count={issues} /> : null}
           <NavLink href="#/reglages" icon="reglages" label="Réglages" active={p === "reglages"} />
           <SyncBadge />
-          <button className="barre-reduire" onClick={() => compact.basculer(etroite)} title={etroite ? "Déployer le menu" : "Réduire le menu aux icônes (plus de place pour lire)"} aria-label={etroite ? "Déployer le menu" : "Réduire le menu"}>
+          <button
+            className="barre-reduire"
+            onClick={() => compact.basculer(etroite)}
+            title={etroite ? "Déployer le menu" : "Réduire le menu aux icônes (plus de place pour lire)"}
+            aria-label={etroite ? "Déployer le menu" : "Réduire le menu"}
+          >
             <span aria-hidden>{etroite ? "»" : "«"}</span>
             <span className="nav-texte">Réduire le menu</span>
           </button>
@@ -257,6 +268,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <span>Carnet</span>
         </a>
         <span className="espace" />
+        <FocusChip />
         <SyncBadge />
         <a className="icone" href="#/recherche" aria-label="Rechercher">
           <Icon name="recherche" />
@@ -284,7 +296,23 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           href="#/plus"
           icon="menu"
           label="Plus"
-          active={["plus", "frise", "tableau", "rapport", "bilan", "boite", "etat-de-l-art", "campagnes", "manuscrits", "journal", "echeances", "recherche", "reglages", "a-regler"].includes(p)}
+          active={[
+            "plus",
+            "frise",
+            "tableau",
+            "rapport",
+            "bilan",
+            "boite",
+            "etat-de-l-art",
+            "campagnes",
+            "manuscrits",
+            "journal",
+            "echeances",
+            "concentration",
+            "recherche",
+            "reglages",
+            "a-regler",
+          ].includes(p)}
           count={inbox + issues}
         />
       </nav>

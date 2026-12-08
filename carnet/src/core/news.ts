@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.64.0",
+    title: "Un minuteur de concentration",
+    detail:
+      "Page « Concentration » : des sessions de travail façon Pomodoro, avec pause et grande pause toutes les N sessions. Durées réglables (ou 25/5, 50/10, 90/20 en un clic), enchaînement automatique au choix, son et notification à la fin de chaque phase. Le temps restant reste visible dans le menu et le titre de l'onglet ; barre d'espace pour démarrer ou mettre en pause.",
+    href: "#/concentration",
+  },
+  {
     version: "0.62.0",
     title: "TSRST : pesées, couleurs et Excel",
     detail:

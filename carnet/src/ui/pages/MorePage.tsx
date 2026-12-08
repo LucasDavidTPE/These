@@ -17,6 +17,7 @@ export function MorePage() {
     ["#/bilan", "tache", "Bilan de la semaine"],
     ["#/journal", "journal", "Journal"],
     ["#/echeances", "echeances", "Échéances"],
+    ["#/concentration", "minuteur", "Concentration"],
     ["#/recherche", "recherche", "Recherche"],
     ["#/a-regler", "alerte", "À régler", issueCount(ws)],
     ["#/reglages", "reglages", "Réglages"],
