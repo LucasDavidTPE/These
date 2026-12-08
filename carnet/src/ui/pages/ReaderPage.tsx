@@ -529,7 +529,6 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
 
   // ---- Search in the document -----------------------------------------------------------------
 
-
   const showHit = (hits: readonly PageHit[], i: number) => {
     const h = hits[i];
     if (!h) return;
