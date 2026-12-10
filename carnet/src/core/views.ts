@@ -31,6 +31,8 @@ import { REQUESTS_DIR, parseRequest, type DocRequest } from "./requests";
 import type { SearchEntry } from "./search";
 import type { FileRecord } from "./store/files";
 import { CONFLICTS_DIR } from "./store/workspace";
+import { isSymbol, kindOf, lexicon } from "./lexicon";
+import { texPlain } from "./tex";
 
 /** The part of the workspace the views need (lets tests use a plain map). */
 export interface Reader {
@@ -343,6 +345,10 @@ export function searchEntries(ws: Reader): SearchEntry[] {
     }
     for (const l of leads(ws)) {
       out.push({ id: `l:${l.id}`, kind: "Piste", title: l.sujet, detail: l.statut, words: `${l.constat} ${l.suite} ${l.referenceTrouvee}`, href: "#/pistes" });
+    }
+    for (const x of lexicon(ws)) {
+      const plain = isSymbol(kindOf(x)) ? texPlain(x.symbole) : x.symbole;
+      out.push({ id: `x:${x.id}`, kind: "Notation", title: x.nom ? `${x.nom} (${plain})` : plain, detail: x.unite ? texPlain(x.unite) : undefined, words: `${x.symbole} ${x.variantes.join(" ")} ${x.definition}`, href: `#/lexique?n=${x.id}` });
     }
     for (const c of captures(ws)) {
       out.push({ id: `c:${c.path}`, kind: "Capture", title: c.title, detail: c.day ? mediumDay(c.day) : undefined, words: c.content, href: "#/boite" });

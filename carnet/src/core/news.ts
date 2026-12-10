@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.72.0",
+    title: "Le lexique de ta thèse",
+    detail:
+      "Le Carnet lit les symboles de toutes tes formules : chaque notation dit où elle est écrite, « À définir » liste celles qui n'ont pas encore de nom. Survole ou touche une formule de tes notes pour relire ses notations, et sors la liste des notations du manuscrit dans Word, en vraies équations.",
+    href: "#/lexique",
+  },
+  {
     version: "0.71.0",
     title: "Des formules dans tes notes",
     detail:

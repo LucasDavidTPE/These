@@ -7,6 +7,7 @@ import { mediumDay } from "../../core/dates";
 import { slugify } from "../../core/text";
 import { Markdown, RichText } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
+import { Icon } from "../components/Icon";
 import { colorNames, libraryNotes, notesToCite, paragraphFromNote } from "../../core/annotations/library";
 import { colorLabel } from "../../core/annotations/model";
 
@@ -53,6 +54,9 @@ export function StateOfArtPage() {
           </p>
         </div>
         <span className="espace" />
+        <a className="bouton petit discret" href="#/lexique" title="Les notations de tes formules, la liste pour le manuscrit">
+          <Icon name="sigma" size={16} /> Lexique
+        </a>
         {groups.length ? (
           <button
             className="bouton petit"

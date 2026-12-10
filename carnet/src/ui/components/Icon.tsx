@@ -20,6 +20,7 @@ const PATHS: Record<string, string> = {
   synchro: "M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4",
   tache: "M9 12l2 2 4-4M5 4h14v16H5z",
   note: "M6 4h12v16H6zM9 8h6M9 12h6M9 16h4",
+  sigma: "M17 5H7l6 7-6 7h10",
   manuscrit: "M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M9 13l1.5 4L12 13l1.5 4L15 13",
   livre: "M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2zM4 5v17M20 5v17",
   dossier: "M3 6h6l2 2h10v11H3z",

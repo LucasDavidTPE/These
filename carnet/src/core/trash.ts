@@ -29,6 +29,9 @@ export function describePath(path: string): string {
   if (path.startsWith("bibliotheque/paragraphes/")) return "Paragraphe d'état de l'art";
   if (path.startsWith("bibliotheque/photos/")) return "Photo de pages annotées";
   if (path.startsWith("boite/")) return "Capture";
+  m = /^lexique\/(LEX-\d+)\.json$/.exec(path);
+  if (m) return `Notation ${m[1]}`;
+  if (path === "lexique/ignores.json") return "Notations mises de côté";
   m = /^campagnes\/([^/]+)\/notes\//.exec(path);
   if (m) return `Note d'essai (${m[1]})`;
   return path.slice(path.lastIndexOf("/") + 1);

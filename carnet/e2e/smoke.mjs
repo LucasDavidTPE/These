@@ -42,6 +42,7 @@ const PAGES = [
   "#/concentration",
   "#/soir",
   "#/annee",
+  "#/lexique",
   "#/bilan",
   "#/journal",
   "#/boite",
@@ -810,6 +811,50 @@ try {
     await page.goto(BASE + "#/notes");
     if (!(await page.waitForSelector(".annotation-note .katex", { timeout: 5000 }).catch(() => null))) fail("formules : dans les notes de lecture");
     for (const e of errors) fail(`formules : ${e}`);
+    await ctx.close();
+  }
+
+  // Lexicon: groups, where a notation is written, defining and setting aside what the formulas use,
+  // the list of notations in Word, the meaning of a formula of a note in a bubble.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block", acceptDownloads: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.clock.install({ time: new Date("2026-12-10T09:00:00") });
+    await page.goto(BASE + "#/lexique");
+    await page.waitForSelector(".lexique-groupe h2 >> text=Symboles latins");
+    for (const t of ["Symboles grecs", "Sigles et abréviations", "Termes"]) if (!(await page.isVisible(`.lexique-groupe h2 >> text=${t}`))) fail(`lexique : groupe « ${t} »`);
+    await page.click("#notation-LEX-009 .notation-compte");
+    if ((await page.locator("#notation-LEX-009 .notation-lieux > li").count()) !== 2) fail("lexique : les deux endroits où a_T est écrit");
+    await page.click(".lexique .segments >> text=À définir");
+    const toDefine = page.locator(".a-definir");
+    if ((await toDefine.count()) !== 3) fail(`lexique : β, h et WLF à définir (${await toDefine.count()})`);
+    await toDefine.first().locator("button:has-text('Définir')").click();
+    if ((await page.inputValue(".feuille input.mono >> nth=0")) !== "\\beta") fail("lexique : β proposé en premier, le symbole déjà rempli");
+    await page.fill('.feuille input[placeholder^="module complexe"]', "paramètre de forme");
+    await page.click(".feuille-pied >> text=Enregistrer");
+    await page.waitForTimeout(300);
+    if ((await toDefine.count()) !== 2) fail("lexique : β défini quitte la liste");
+    await toDefine.first().locator("button:has-text('Ignorer')").click();
+    await page.waitForTimeout(300);
+    if ((await toDefine.count()) !== 1) fail("lexique : h mis de côté quitte la liste");
+    if (!(await page.isVisible("text=Mis de côté (2)"))) fail("lexique : h rejoint i parmi les notations mises de côté");
+    const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".page-tete button:has-text('Word')")]);
+    if (!/^notations-.*\.docx$/.test(docx.suggestedFilename())) fail("lexique : liste des notations en Word");
+    else {
+      const { unzipSync, strFromU8 } = createRequire(import.meta.url)("fflate");
+      const xml = strFromU8(unzipSync(readFileSync(await docx.path()))["word/document.xml"]);
+      if (!xml.includes("<w:tbl>") || !xml.includes("<m:oMath>") || !xml.includes("Paramètre de forme")) fail("lexique en Word : tableaux, symboles en équations, β ajouté");
+    }
+    await page.goto(BASE + "#/jour/2026-12-08");
+    await page.waitForSelector(".zone-notes .formule[data-notations] .katex", { timeout: 8000 });
+    await page.click(".zone-notes .formule[data-notations] >> nth=0");
+    if (!(await page.waitForSelector(".bulle-notation >> text=température de référence", { timeout: 3000 }).catch(() => null))) fail("lexique : la bulle explique T_ref dans la note");
+    await page.keyboard.press("Escape");
+    if (await page.isVisible(".bulle-notation")) fail("lexique : Échap ferme la bulle");
+    for (const e of errors) fail(`lexique : ${e}`);
     await ctx.close();
   }
 

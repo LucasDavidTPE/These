@@ -23,6 +23,7 @@ export const PAGES: readonly SearchEntry[] = [
   page("Importer des PDF", "#/import-pdf", "dossier onedrive pdf relier métadonnées crossref doi"),
   page("Campagnes d'essais", "#/campagnes", "essais figures python"),
   page("Manuscrits", "#/manuscrits", "word rédaction fusion versions retours"),
+  page("Lexique et notations", "#/lexique", "notations nomenclature symboles sigles glossaire unités formules"),
   page("Ta thèse cette année", "#/annee", "année rétrospective bilan annuel wrapped souvenirs image"),
   page("Fermer la journée", "#/soir", "soir rituel bilan du jour reporter demain fin de journée"),
   page("Concentration", "#/concentration", "pomodoro minuteur chrono session focus pause travail"),

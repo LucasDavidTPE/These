@@ -14,6 +14,7 @@ import { COULEURS_FORMULATIONS, essaiTsrstContent, essaiTsrstPath, formulationCo
 import { manuscriptRoot, sectionKey, type SectionStats } from "./manuscriptFile";
 import { ecrireManuscrit, manuscritVide } from "./word/plan";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
+import { IGNORED_PATH, ignoredJson, notationPath, patchNotation, type Notation } from "./lexicon";
 
 export function demoFiles(today: string): { path: string; content: string }[] {
   const monday = mondayOf(today);
@@ -396,6 +397,49 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     { path: `boite/${d(0)}-081200.md`, content: "Vérifier l'étalonnage du capteur de température de l'enceinte" },
     { path: `boite/${d(-1)}-183045.md`, content: "Paragraphe état de l'art : l'essai à retrait empêché mesure la contrainte induite par le froid — à relier à la norme d'essai." },
     ...items.map((i) => ({ path: itemPath(i.id), content: itemJson(i) })),
+    ...demoLexicon(),
+  ];
+}
+
+/** The notations of the demo formulas: most defined, `h` and `\beta` left to define, `i` set aside. */
+function demoLexicon(): { path: string; content: string }[] {
+  const n = (symbole: string, nom: string, unite = "", definition = "", references: string[] = [], genre: Notation["genre"] = "") => ({ symbole, nom, unite, definition, references, genre });
+  const list = [
+    n(
+      "E^*",
+      "module complexe",
+      "MPa",
+      "Rapport de l'amplitude de la contrainte $\\sigma_0$ à celle de la déformation $\\varepsilon_0$, sous sollicitation sinusoïdale. Sa norme $|E^*|$ est le module de rigidité.",
+      ["BIB-001"],
+    ),
+    n("\\varphi", "angle de phase", "°", "Retard de la déformation sur la contrainte."),
+    n("\\omega", "pulsation", "rad\\,s^{-1}", "$\\omega = 2\\pi f$."),
+    n("\\tau", "temps caractéristique", "s", "Dépend de la température par le coefficient de translation : $\\tau(T) = a_T\\,\\tau_0$.", ["BIB-001"]),
+    n("E_0", "module vitreux", "MPa", "Limite de $|E^*|$ aux hautes fréquences et basses températures.", ["BIB-001"]),
+    n("E_{00}", "module statique", "MPa", "Limite de $|E^*|$ aux basses fréquences et hautes températures.", ["BIB-001"]),
+    n("\\delta", "constante du modèle 2S2P1D", "", "Sans dimension.", ["BIB-001"]),
+    n("k", "exposant de l'élément parabolique", "", "$0 < k < h < 1$.", ["BIB-001"]),
+    n("a_T", "coefficient de translation", "", "Décale les isothermes pour former la courbe maîtresse."),
+    n("C_1", "constante de la loi WLF", ""),
+    n("C_2", "constante de la loi WLF", "°C"),
+    n("T", "température", "°C"),
+    n("T_\\mathrm{ref}", "température de référence", "°C", "Température de la courbe maîtresse."),
+    n("2S2P1D", "2 Springs, 2 Parabolic elements, 1 Dashpot", "", "Modèle rhéologique du comportement viscoélastique linéaire des enrobés.", ["BIB-001"]),
+    n(
+      "courbe maîtresse",
+      "courbe du module à une température de référence",
+      "",
+      "Obtenue en translatant les isothermes de $\\log a_T$ selon le principe d'équivalence temps-température.",
+      [],
+      "terme",
+    ),
+  ];
+  return [
+    ...list.map((x, i) => {
+      const id = `LEX-${String(i + 1).padStart(3, "0")}`;
+      return { path: notationPath(id), content: patchNotation(null, x) };
+    }),
+    { path: IGNORED_PATH, content: ignoredJson(["i"]) },
   ];
 }
 

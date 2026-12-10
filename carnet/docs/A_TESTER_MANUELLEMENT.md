@@ -519,3 +519,14 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     l'art et la note d'un passage du lecteur. État de l'art → « Tout en Word » → ouvrir dans Word :
     les formules sont des équations (clic dessus → onglet Équation), centrées quand elles sont
     seules sur leur ligne. Couper le réseau, recharger : les formules s'affichent encore.
+
+59. **Lexique** (PC puis téléphone) : menu → « Lexique » (téléphone : Plus → « Lexique et
+    notations »). Onglet « À définir » : les symboles de tes formules pas encore définis, les plus
+    utilisés d'abord, avec la phrase où ils sont écrits ; « Définir » → la fiche s'ouvre avec le
+    symbole dessiné, taper un nom, une unité (`MPa`, `rad\,s^{-1}`), « Enregistrer » → il quitte la
+    liste et rejoint son groupe. « Ignorer » sur un autre → « Mis de côté », « Reprendre » le remet.
+    Onglet « Notations » : le compteur « 2× » déplie les endroits où elle est écrite. Dans une note
+    du journal qui contient `$T_\mathrm{ref}$` : survol → nom et unité ; clic → la bulle, lien vers
+    le lexique ; Échap la ferme. Un sigle défini (`WLF`) est souligné en pointillé dans les notes.
+    « Word » → ouvrir dans Word : un tableau par groupe, symboles et unités en équations, rien de
+    coupé. Sur un portable (1366 × 768), tout le menu de gauche tient sans défiler.

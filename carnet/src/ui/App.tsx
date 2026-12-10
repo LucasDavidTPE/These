@@ -19,12 +19,14 @@ import { WeekPage } from "./pages/WeekPage";
 import { typing } from "./keys";
 import { FocusChip, FocusNavLink } from "./components/FocusChip";
 import { FocusRecorder } from "./components/FocusRecorder";
+import { NotationBubble } from "./components/NotationBubble";
 
 // Pages of everyday use are in the main file; the others are loaded when opened (a lighter start
 // on the phone). All are downloaded at installation by the service worker, so they open offline.
 const ManuscriptPage = lazy(() => import("./pages/ManuscriptPage").then((m) => ({ default: m.ManuscriptPage })));
 const CampaignPage = lazy(() => import("./pages/CampaignPage").then((m) => ({ default: m.CampaignPage })));
 const CampaignsPage = lazy(() => import("./pages/CampaignsPage").then((m) => ({ default: m.CampaignsPage })));
+const LexiconPage = lazy(() => import("./pages/LexiconPage").then((m) => ({ default: m.LexiconPage })));
 const YearPage = lazy(() => import("./pages/YearPage").then((m) => ({ default: m.YearPage })));
 const EveningPage = lazy(() => import("./pages/EveningPage").then((m) => ({ default: m.EveningPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
@@ -185,6 +187,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "etat-de-l-art":
       page = <StateOfArtPage />;
       break;
+    case "lexique":
+      page = <LexiconPage key={route.query.toString()} focus={route.query.get("n") ?? undefined} view={route.query.get("vue") ?? undefined} define={route.query.get("definir") ?? undefined} />;
+      break;
     case "echeances":
       page = <DeadlinesPage />;
       break;
@@ -254,6 +259,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           />
           <NavLink href="#/etat-de-l-art" icon="note" tone="lecture" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/manuscrits" icon="manuscrit" tone="ecriture" label="Manuscrits" active={p === "manuscrits"} />
+          <NavLink href="#/lexique" icon="sigma" tone="ecriture" label="Lexique" active={p === "lexique"} />
           <NavLink href="#/campagnes" icon="essai" tone="essais" label="Campagnes" active={p === "campagnes"} />
           <span className="nav-separateur" aria-hidden />
           <NavLink href="#/tableau" icon="tableau" tone="pilotage" label="Tableau de bord" active={p === "tableau" || p === "rapport" || p === "annee"} />
@@ -324,6 +330,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
             "etat-de-l-art",
             "campagnes",
             "manuscrits",
+            "lexique",
             "journal",
             "echeances",
             "concentration",
@@ -347,6 +354,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         />
       ) : null}
       {palette ? <CommandPalette onClose={() => setPalette(false)} /> : null}
+      <NotationBubble />
     </div>
   );
 }

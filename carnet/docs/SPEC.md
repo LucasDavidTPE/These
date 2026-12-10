@@ -92,6 +92,7 @@ carnet/
 | `.github/workflows/agenda.yml` | la tâche qui relève l'agenda (ajoutée à la main, voir Réglages) |
 | `manuscrits/<projet>/retours/<id>/retour.json` | un retour reçu et ses remarques (format de l'ancienne appli) ; le fichier reçu est dans le dossier « espace » |
 | `bilans/2026-S48.md` | un bilan de la semaine gardé (Markdown) |
+| `lexique/LEX-001.json` | une notation du lexique ; `lexique/ignores.json` : les symboles et sigles mis de côté |
 | `carnet.py` | l'outil Python, à la racine du dépôt |
 | `.carnet.json` | marque du dépôt (l'outil Python s'en sert pour trouver la racine) |
 
@@ -165,6 +166,22 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   Word** (Office Math, `src/core/omml.ts`) : indices, fractions, racines, lettres grecques et
   symboles, sommes et intégrales, accents, `\left…\right`, `|x|`, `\text`, `\mathrm`, fonctions,
   `aligned`, `cases`, matrices ; une commande inconnue garde son nom en texte.
+- **Lexique et notations** (0.72.0, `#/lexique`) : la liste des notations de la thèse, une
+  notation par fichier `lexique/LEX-001.json` (`symbole` en TeX, `nom`, `definition` en Markdown
+  avec formules, `unite`, `genre` facultatif, `references` (numéros BIB), `variantes`). Rangées
+  comme une nomenclature : symboles latins, grecs, indices et exposants (ordre de l'alphabet puis
+  des indices), sigles, termes. Le Carnet lit les symboles de **toutes les formules** des notes
+  (`src/core/tex.ts` : `T_{ref}`, `T_\text{ref}` et `T_\mathrm{ref}` sont une seule notation ; `|E^*|`
+  renvoie à `E^*`) et les sigles et termes du texte (`src/core/lexiconUsage.ts`) : chaque notation
+  dit combien de fois et où elle est écrite, avec la phrase autour ; « À définir » liste les
+  symboles écrits mais pas définis (les plus utilisés d'abord) et les sigles vus au moins deux fois.
+  « Définir » ouvre la fiche pré-remplie, « Ignorer » les range dans `lexique/ignores.json`
+  (réversible). Doublons signalés. Dans les notes, une formule montre ses notations au survol
+  (bulle d'aide) et au clic (bulle avec nom, unité, début de la définition, lien vers le lexique ;
+  les symboles inconnus y sont proposés à définir) ; un sigle ou un terme défini est souligné en
+  pointillé. Export « Word » : la liste des notations du manuscrit, un tableau par groupe
+  (Symbole | Signification | Unité), symboles et unités en équations Word ; et en Markdown.
+  Notations dans la recherche, Ctrl+K, le menu (sous Manuscrits) et Plus.
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)

@@ -408,3 +408,5 @@ These/                    ← dossier choisi une fois par PC
       télécharger
 - [x] 0.71.0 : formules TeX dans les notes (KaTeX chargé à la demande, aperçu en tapant, vraies
       équations dans les exports Word)
+- [x] 0.72.0 : Lexique et notations (symboles lus dans les formules, « À définir », bulles dans
+      les notes, liste des notations du manuscrit en Word) ; menu du PC qui tient sur un portable

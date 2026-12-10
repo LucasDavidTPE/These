@@ -19,8 +19,10 @@ export interface Run {
 }
 
 export interface Block {
-  kind: "title" | "h1" | "h2" | "p" | "li" | "ref" | "note";
+  kind: "title" | "h1" | "h2" | "p" | "li" | "ref" | "note" | "row";
   runs: Run[];
+  /** A table row (`row`): one list of runs per cell; consecutive rows make one table. */
+  cells?: Run[][];
 }
 
 /** **bold**, *italic*, _italic_ and formulas ($…$, $$…$$) in a paragraph typed or dictated in the Carnet. */
@@ -93,7 +95,48 @@ const esc = (s: string) =>
     // Only the characters XML 1.0 allows (no control characters but tab and line breaks).
     .replace(/[^\t\n\r\u0020-\ufffd]/g, "");
 
-const STYLE: Record<Block["kind"], string | null> = { title: "Title", h1: "Heading1", h2: "Heading2", p: null, li: "ListParagraph", ref: "Bibliography", note: null };
+const STYLE: Record<Block["kind"], string | null> = { title: "Title", h1: "Heading1", h2: "Heading2", p: null, li: "ListParagraph", ref: "Bibliography", note: null, row: null };
+
+/** Width of the text on an A4 page with the margins below, in twentieths of a point. */
+const TEXT_WIDTH = 9072;
+
+/** Consecutive rows as one table without borders: a narrow first column (symbols), the rest shared. */
+function tableXml(rows: readonly Block[]): string {
+  const n = Math.max(1, ...rows.map((r) => r.cells?.length ?? 0));
+  const first = n === 1 ? TEXT_WIDTH : 1500;
+  const last = n === 3 ? 1500 : 0;
+  const widths = Array.from({ length: n }, (_, k) => (k === 0 ? first : k === n - 1 && last ? last : Math.floor((TEXT_WIDTH - first - last) / Math.max(1, n - (last ? 2 : 1)))));
+  const cell = (runs: readonly Run[], w: number, header: boolean) =>
+    `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${header ? '<w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="808080"/></w:tcBorders>' : ""}</w:tcPr><w:p><w:pPr><w:spacing w:before="20" w:after="40"/><w:jc w:val="left"/></w:pPr>${runs
+      .filter((r) => r.text)
+      .map(runXml)
+      .join("")}</w:p></w:tc>`;
+  const body = rows
+    .map((r, i) => {
+      const header = i === 0 && (r.cells ?? []).every((c) => c.every((x) => x.bold));
+      return `<w:tr>${header ? '<w:trPr><w:tblHeader/></w:trPr>' : ""}${widths.map((w, k) => cell(r.cells?.[k] ?? [], w, header)).join("")}</w:tr>`;
+    })
+    .join("");
+  return `<w:tbl><w:tblPr><w:tblW w:w="${TEXT_WIDTH}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="113" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>${body}</w:tbl>`;
+}
+
+/** The body: paragraphs, and tables for the runs of rows (Word wants a paragraph after a table). */
+function bodyXml(blocks: readonly Block[]): string {
+  let out = "";
+  for (let i = 0; i < blocks.length; ) {
+    if (blocks[i]!.kind !== "row") {
+      out += blockXml(blocks[i]!);
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < blocks.length && blocks[j]!.kind === "row") j++;
+    out += tableXml(blocks.slice(i, j));
+    if (j === blocks.length || blocks[j]!.kind === "row") out += "<w:p/>";
+    i = j;
+  }
+  return out;
+}
 
 function runXml(r: Run): string {
   if (r.math) return ommlXml(r.text);
@@ -129,7 +172,7 @@ const STYLES = `${XML}<w:styles ${W}>
 
 /** The .docx file of the blocks; `created` is an ISO date-time (document properties). */
 export function docxFromBlocks(blocks: readonly Block[], title: string, created: string): Uint8Array {
-  const body = blocks.map(blockXml).join("");
+  const body = bodyXml(blocks);
   const sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
   const files: Record<string, string> = {
     "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,

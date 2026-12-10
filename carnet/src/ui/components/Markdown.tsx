@@ -1,10 +1,23 @@
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { describe, formulaInfo, lexiconLookup, splitWords, type Lookup } from "../../core/lexicon";
 import { hasMath, inline, parseMarkdown, type Inline } from "../../core/markdown";
+import { texPlain } from "../../core/tex";
 import { drawMath, loadedMath, loadMath } from "../../platform/math";
+import { AppContext } from "../context";
+
+const noSubscription = () => () => undefined;
+
+/** The lexicon, to recognise its notations in the notes (null outside the app or while it is empty). */
+function useLookup(): Lookup | null {
+  const ws = useContext(AppContext)?.ws;
+  useSyncExternalStore(ws ? (l: () => void) => ws.subscribe(l) : noSubscription, () => ws?.version ?? 0);
+  return ws ? lexiconLookup(ws) : null;
+}
 
 /** A TeX formula; the TeX shows (dimmed) the time the library loads, or if it cannot. */
-export function Formula({ tex, display = false }: { tex: string; display?: boolean }) {
+export function Formula({ tex, display = false, plain = false }: { tex: string; display?: boolean; plain?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const lookup = useLookup();
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -26,10 +39,42 @@ export function Formula({ tex, display = false }: { tex: string; display?: boole
       live = false;
     };
   }, [tex, display]);
-  return <span ref={ref} className={display ? "formule bloc" : "formule"} />;
+  const info = !plain && lookup ? formulaInfo(lookup, tex) : null;
+  if (!info || (!info.notations.length && !info.unknown.length)) return <span ref={ref} className={display ? "formule bloc" : "formule"} />;
+  // A formula of the notes tells its notations: on hover (title), on a click (the bubble; Enter on a
+  // display formula, focused through its frame). Not focusable itself: it is often inside a button.
+  const title = [...info.notations.map(describe), ...(info.unknown.length ? [`Pas encore dans le lexique : ${info.unknown.map(texPlain).join(", ")}`] : [])].join("\n");
+  return (
+    <span
+      ref={ref}
+      className={display ? "formule bloc" : "formule"}
+      title={title}
+      data-notations={info.notations.map((n) => n.id).join(" ") || undefined}
+      data-inconnues={info.unknown.length ? JSON.stringify(info.unknown) : undefined}
+    />
+  );
+}
+
+/** A piece of text, its acronyms and terms of the lexicon underlined with their meaning. */
+function Words({ text, lookup }: { text: string; lookup: Lookup | null }) {
+  if (!lookup?.ix.words) return <>{text}</>;
+  return (
+    <>
+      {splitWords(text, lookup.ix).map((w, i) =>
+        w.notation ? (
+          <abbr key={i} title={describe(w.notation)} data-notations={w.notation.id}>
+            {w.text}
+          </abbr>
+        ) : (
+          <Fragment key={i}>{w.text}</Fragment>
+        ),
+      )}
+    </>
+  );
 }
 
 function Inlines({ parts }: { parts: Inline[] }) {
+  const lookup = useLookup();
   return (
     <>
       {parts.map((p, i) => {
@@ -51,10 +96,10 @@ function Inlines({ parts }: { parts: Inline[] }) {
               </a>
             );
           default: {
-            let el = <Fragment key={i}>{p.text}</Fragment>;
-            if (p.italic) el = <em key={i}>{p.text}</em>;
-            if (p.bold) el = <strong key={i}>{p.text}</strong>;
-            return el;
+            const text: ReactNode = <Words text={p.text} lookup={lookup} />;
+            if (p.bold) return <strong key={i}>{text}</strong>;
+            if (p.italic) return <em key={i}>{text}</em>;
+            return <Fragment key={i}>{text}</Fragment>;
           }
         }
       })}
