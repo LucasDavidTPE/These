@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isBlock } from "../../core/timeblocks";
 import { avancement, barresDuPlanning, deplacer, ganttSvg, grouper, type Zoom } from "../../core/gantt";
 import { itemJson, itemPath, type PlanningItem } from "../../core/planning";
 import { mediumDay } from "../../core/dates";
@@ -26,7 +27,8 @@ export function TimelinePage() {
   const [zoom, setZoom] = useState<Zoom>(() => (phone() ? "trimestre" : "these"));
   const [open, setOpen] = useState<PlanningItem | "new" | null>(null);
   const [canDrag] = useState(() => !touch());
-  const bars = barresDuPlanning(items);
+  // Time blocks (a task, a focus session at an hour) belong to the week, not to the thesis timeline.
+  const bars = barresDuPlanning(items.filter((i) => !isBlock(i)));
   const groups = grouper(bars, categories);
   const a = avancement(bars, today);
   const byId = new Map(items.map((i) => [i.id, i]));

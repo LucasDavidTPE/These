@@ -496,3 +496,11 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     « Fermer la journée » → « Bonne soirée ». Vérifier : demain (lundi si on est vendredi) a les
     tâches reportées et la première chose ; la Boîte a les « Plus tard » ; la note du jour garde le
     mot et une section « Fermeture » ; Aujourd'hui affiche « Journée fermée ».
+
+56. **Semaine en heures** (PC) : Semaine → « Heures » → glisser « Relire… » de « À placer » sur
+    vendredi 10 h → un bloc vert d'une heure ; la tâche part dans la note de vendredi. Glisser la
+    « Session de concentration » sur une heure d'aujourd'hui → bloc terracotta rayé avec ▶ ; ▶ lance
+    le minuteur sur ce sujet. Tirer le bas d'un bloc → il s'allonge par quarts d'heure ; le glisser
+    sur un autre jour → il se déplace. Cliquer sur une heure vide → choisir une tâche, une durée.
+    Téléphone : une rangée de jours, toucher une heure libre → même choix. La Frise n'affiche pas
+    les blocs ; la vue choisie est retenue.

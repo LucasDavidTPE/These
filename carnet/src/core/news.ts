@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.69.0",
+    title: "Planifier la semaine heure par heure",
+    detail:
+      "Semaine → « Heures » : la grille de la semaine avec tes rendez-vous et ceux d'Outlook. Glisse une tâche ou une session de concentration sur une heure (ou touche une heure libre sur le téléphone) pour lui réserver un moment ; tire le bord bas d'un bloc pour l'allonger. Un bloc de concentration se lance d'un clic au bon moment.",
+    href: "#/semaine",
+  },
+  {
     version: "0.68.0",
     title: "Fermer la journée",
     detail:

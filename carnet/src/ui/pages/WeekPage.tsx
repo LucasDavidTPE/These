@@ -7,6 +7,8 @@ import { categoryOf, planning } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
+import { WeekHours } from "../components/WeekHours";
+import { prefs } from "../../platform/prefs";
 
 const DAY_NAMES = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
 
@@ -22,6 +24,11 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
   // « ?element=PH-0003 » (from the search) opens the item.
   const [open, setOpen] = useState<PlanningItem | { day: string } | null>(() => (focus ? (items.find((i) => i.id === focus) ?? null) : null));
   const [target, setTarget] = useState<string | null>(null);
+  const [view, setView] = useState<"agenda" | "heures">(() => (prefs.get("carnet.semaine.vue") === "heures" ? "heures" : "agenda"));
+  const chooseView = (v: "agenda" | "heures") => {
+    setView(v);
+    prefs.set("carnet.semaine.vue", v);
+  };
   const grid = useRef<HTMLDivElement>(null);
   const bars = weekBars(items, days, categories);
 
@@ -94,8 +101,21 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
           </a>
         ) : null}
         <span className="espace" />
+        <div className="segments vue-semaine" role="group" aria-label="Affichage de la semaine">
+          <button className={view === "agenda" ? "actif" : ""} aria-pressed={view === "agenda"} onClick={() => chooseView("agenda")}>
+            Agenda
+          </button>
+          <button
+            className={view === "heures" ? "actif" : ""}
+            aria-pressed={view === "heures"}
+            onClick={() => chooseView("heures")}
+            title="Planifier heure par heure : glisser les tâches et des sessions de concentration"
+          >
+            Heures
+          </button>
+        </div>
         <button
-          className="bouton petit"
+          className="bouton petit sans-tel"
           onClick={() => {
             document.body.classList.add("imprimer-semaine");
             window.addEventListener("afterprint", () => document.body.classList.remove("imprimer-semaine"), { once: true });
@@ -113,7 +133,8 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
         </button>
       </header>
 
-      <div className="semaine" ref={grid} {...drop}>
+      {view === "heures" ? <WeekHours days={days} outlook={outlook} onOpen={(i) => setOpen(i)} /> : null}
+      <div className="semaine" ref={grid} {...drop} hidden={view === "heures"}>
         {days.map((day, n) => {
           const list = itemsOnDay(items, day, categories).filter((i) => !isPeriod(i));
           const allDay = list.filter((i) => !i.heureDebut);

@@ -752,6 +752,35 @@ try {
     await ctx.close();
   }
 
+  // Week hour by hour: a task blocked on Friday at 10:00 (it moves to Friday's note), a focus session dragged on.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`semaine en heures : ${e.message}`));
+    await page.clock.install({ time: new Date("2026-12-10T09:00:00") });
+    await page.goto(BASE + "#/semaine");
+    await page.click(".vue-semaine >> text=Heures");
+    const friday = page.locator('[data-heures-jour="2026-12-11"]');
+    await friday.click({ position: { x: 30, y: 2 * 60 * 0.9 + 10 } });
+    if (!(await page.isVisible("text=Le 11 déc. 2026 à 10:00"))) fail("semaine en heures : un clic sur une heure propose de la bloquer");
+    await page.click(".bloc-taches >> text=Relire la section 2.3");
+    if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"] .heures-ev.bloc.tache >> text=Relire la section 2.3', { timeout: 3000 }).catch(() => null))) fail("semaine en heures : bloc créé");
+    if (!(await page.isVisible('[data-heures-jour="2026-12-11"] .heures-ev.bloc >> text=10:00–11:00'))) fail("semaine en heures : bloc d'une heure à 10:00");
+    if (await page.isVisible(".a-placer >> text=Relire la section 2.3")) fail("semaine en heures : la tâche bloquée quitte « À placer »");
+    await page.dragAndDrop(".a-placer-puce.concentration", '[data-heures-jour="2026-12-11"]', { targetPosition: { x: 30, y: 6 * 60 * 0.9 + 14 } });
+    if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"] .heures-ev.bloc.concentration >> text=14:00–14:25', { timeout: 3000 }).catch(() => null))) fail("semaine en heures : session de concentration glissée à 14:00");
+    await page.reload();
+    if (!(await page.waitForSelector(".heures-ev.bloc.tache", { timeout: 4000 }).catch(() => null))) fail("semaine en heures : vue « Heures » retenue, blocs gardés");
+    await page.goto(BASE + "#/jour/2026-12-11");
+    if (!(await page.waitForSelector(".zone-faire >> text=Relire la section 2.3", { timeout: 3000 }).catch(() => null))) fail("semaine en heures : la tâche va dans la note de vendredi");
+    await page.goto(BASE + "#/");
+    if (await page.isVisible(".zone-faire >> text=Relire la section 2.3")) fail("semaine en heures : la tâche quitte aujourd'hui");
+    await page.goto(BASE + "#/frise");
+    await page.waitForSelector("main h1 >> text=Frise");
+    if ((await page.locator("main").innerText()).includes("Relire la section 2.3")) fail("semaine en heures : les blocs restent hors de la Frise");
+    await ctx.close();
+  }
+
   // Three years of data (?demo=grand): every main page within a (generous) time budget.
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: "block" });

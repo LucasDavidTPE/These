@@ -3,6 +3,7 @@ import { dayTitle, daysBetween, relativeDay, shiftDay, shortDay } from "../../co
 import { focusLines, journalPath, notesSection, setNotesSection, tasks } from "../../core/journal";
 import { glance, greeting, type GlanceChip } from "../../core/welcome";
 import { isClosed } from "../../core/closing";
+import { blockKind } from "../../core/timeblocks";
 import { choosePhase, minutesText, setTopic, start } from "../../core/focus";
 import { plural } from "../../core/text";
 import { unlockSound } from "../../platform/alert";
@@ -190,14 +191,38 @@ export function DayPage({ day: wanted }: { day?: string }) {
                   </div>
                 </li>
               ))}
-              {onDay.map((i) => (
-                <li key={i.id}>
-                  <button className="element" onClick={() => setOpen(i)} style={{ ["--couleur" as string]: categoryOf(categories, i.categorie)?.couleur ?? "var(--accent)" }}>
-                    <span className="element-quand">{i.heureDebut ? `${i.heureDebut}–${i.heureFin}` : isMilestone(i) ? "◆ échéance" : "journée"}</span>
-                    <span className="element-titre">{i.titre}</span>
-                  </button>
-                </li>
-              ))}
+              {onDay.map((i) => {
+                const kind = blockKind(i);
+                return (
+                  <li key={i.id} className={kind ? "avec-action" : undefined}>
+                    <button
+                      className={`element${kind ? ` bloc ${kind}` : ""}`}
+                      onClick={() => setOpen(i)}
+                      style={{
+                        ["--couleur" as string]: kind === "concentration" ? "var(--ton-temps)" : kind ? "var(--ton-lecture)" : (categoryOf(categories, i.categorie)?.couleur ?? "var(--accent)"),
+                      }}
+                    >
+                      <span className="element-quand">{i.heureDebut ? `${i.heureDebut}–${i.heureFin}` : isMilestone(i) ? "◆ échéance" : "journée"}</span>
+                      <span className="element-titre">{i.titre}</span>
+                    </button>
+                    {kind === "concentration" && isToday ? (
+                      <button
+                        className="icone element-lancer"
+                        aria-label={`Démarrer la session : ${i.titre}`}
+                        title="Démarrer la session"
+                        onClick={() => {
+                          unlockSound();
+                          focusAct((x) => setTopic(x, i.titre.replace(/^Concentration( — )?/, "")));
+                          focusAct((x, cfg, now) => start(x.phase === "focus" ? x : choosePhase(x, "focus", cfg), now));
+                          location.hash = "#/concentration";
+                        }}
+                      >
+                        <Icon name="minuteur" size={18} />
+                      </button>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </section>
 

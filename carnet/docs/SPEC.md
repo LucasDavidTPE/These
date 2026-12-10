@@ -125,6 +125,16 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   journal, lisible par l'ancienne appli (Markdown libre). Sujet = une tâche du jour ou un texte libre ;
   bouton minuteur sur chaque tâche d'« Aujourd'hui » ; temps par tâche, par jour (Journal) et par
   semaine (Bilan, section « Temps de concentration »).
+- **Semaine en heures** (10/12/2026, choisi par Lucas) : la Semaine a deux vues, « Agenda » et
+  « Heures » (retenue par appareil). « Heures » : grille 8 h–19 h (élargie aux rendez-vous), 7 jours
+  sur PC, un jour à la fois sur le téléphone ; rendez-vous du planning et d'Outlook côte à côte ;
+  « À placer » liste les tâches ouvertes des notes de la semaine (d'aujourd'hui à dimanche) et une
+  session de concentration. Glisser (PC) ou toucher une heure libre (partout) crée un **bloc** :
+  un élément du planning à heures (format de l'ancienne appli) marqué
+  `lien: { module: "bloc", id: "tache" | "concentration" }`, que la Frise ignore. Une tâche bloquée
+  un autre jour (aujourd'hui ou plus tard) passe dans la note de ce jour. Les blocs et rendez-vous se
+  déplacent par glisser et s'allongent par leur bord bas (pas de 15 min) ; un bloc de concentration
+  du jour a un bouton « Démarrer » (Semaine et Aujourd'hui).
 - **Fermer la journée** (`#/soir`, 10/12/2026, choisi par Lucas) : rituel du soir en quatre temps,
   proposé sur Aujourd'hui à partir de 16 h. Ce qui a été fait (tâches cochées, concentration) ; un
   sort pour chaque tâche restante : le prochain jour ouvré (« Demain », ou « Lundi » le vendredi),

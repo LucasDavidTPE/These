@@ -402,3 +402,5 @@ These/                    ← dossier choisi une fois par PC
       accent terracotta, accueil d'Aujourd'hui, couleurs par famille de pages, icône, thème sombre)
 - [x] 0.68.0 : « Fermer la journée », rituel du soir (sort de chaque tâche restante, mot du soir,
       regard sur le prochain jour ouvré, trace `## Fermeture`)
+- [x] 0.69.0 : Semaine en heures (blocs de tâches et de concentration, glisser, allonger, « À placer »,
+      un jour à la fois sur le téléphone ; blocs hors de la Frise)

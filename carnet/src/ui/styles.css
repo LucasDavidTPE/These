@@ -152,6 +152,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--fond);
@@ -6453,4 +6457,377 @@ details.carte:not([open]) {
   min-height: 50px;
   padding: 0 28px;
   font-size: 1.05rem;
+}
+
+/* ---- Week, hour by hour (time blocks) ---- */
+
+li.avec-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+li.avec-action > .element {
+  flex: 1;
+  min-width: 0;
+}
+
+.element-lancer {
+  background: color-mix(in srgb, var(--ton-temps) 16%, var(--surface));
+  color: var(--ton-temps);
+}
+
+.vue-semaine {
+  flex: none;
+}
+
+@media (max-width: 899px) {
+  .sans-tel {
+    display: none;
+  }
+}
+
+.heures-cadre {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1100px) {
+  .heures-cadre {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    align-items: start;
+  }
+
+  .a-placer {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.heures {
+  --echelle: 52px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--bord) 55%, transparent);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  overflow: hidden;
+}
+
+.heures-tete,
+.heures-corps {
+  display: grid;
+  grid-template-columns: var(--echelle) repeat(7, minmax(0, 1fr));
+}
+
+.heures-tete {
+  border-bottom: 1px solid var(--bord);
+}
+
+.heures-tete > * {
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--discret);
+  text-decoration: none;
+}
+
+.heures-tete strong {
+  font-family: var(--titres);
+  font-size: 1.1rem;
+  color: var(--texte);
+}
+
+.heures-tete .aujourdhui,
+.heures-tete .aujourdhui strong {
+  color: var(--accent);
+}
+
+.heures-corps {
+  position: relative;
+  height: calc(var(--hauteur) + 12px);
+  padding-top: 8px;
+}
+
+.heures-echelle {
+  position: relative;
+}
+
+.heures-echelle span {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  font-size: 0.72rem;
+  color: var(--discret);
+  font-variant-numeric: tabular-nums;
+}
+
+.heures-jour {
+  position: relative;
+  height: var(--hauteur);
+  border-left: 1px solid color-mix(in srgb, var(--bord) 70%, transparent);
+  background:
+    repeating-linear-gradient(to bottom, color-mix(in srgb, var(--bord) 75%, transparent) 0 1px, transparent 1px 54px),
+    repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--bord) 35%, transparent) 27px 28px, transparent 28px 54px);
+  cursor: cell;
+}
+
+.heures-jour.aujourdhui {
+  background-color: color-mix(in srgb, var(--accent-doux) 45%, transparent);
+}
+
+.heures-maintenant {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.heures-maintenant::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.heures-cible {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border: 2px dashed var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent-doux) 70%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.heures-ev {
+  --couleur: var(--accent);
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  border-radius: 8px;
+  border-left: 3px solid var(--couleur);
+  background: color-mix(in srgb, var(--couleur) 15%, var(--surface));
+  color: var(--texte);
+  font-size: 0.76rem;
+  line-height: 1.25;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.heures-ev:hover {
+  box-shadow: var(--ombre-forte);
+  z-index: 4;
+}
+
+.heures-ev.bloc.tache {
+  --couleur: var(--ton-lecture);
+}
+
+.heures-ev.bloc.concentration {
+  --couleur: var(--ton-temps);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--couleur) 9%, transparent) 8px 16px),
+    color-mix(in srgb, var(--couleur) 14%, var(--surface));
+}
+
+.heures-ev.outlook {
+  flex-direction: column;
+  padding: 3px 6px;
+  border: 1px dashed var(--bord);
+  border-left: 3px solid var(--discret);
+  background: var(--surface-2);
+  cursor: default;
+}
+
+.heures-ev.redim {
+  outline: 2px solid var(--couleur);
+}
+
+.heures-ev-ouvrir {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 3px 6px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.heures-ev-heure {
+  color: var(--discret);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.heures-ev-titre {
+  font-weight: 600;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.heures-ev-lancer {
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 2px 2px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--couleur);
+  color: #fff;
+  cursor: pointer;
+}
+
+.heures-ev-poignee {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.heures-ev-poignee::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 10px);
+  bottom: 2px;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--couleur) 60%, transparent);
+  opacity: 0;
+}
+
+.heures-ev:hover .heures-ev-poignee::after {
+  opacity: 1;
+}
+
+.heures-jours-tel {
+  display: none;
+}
+
+.a-placer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.a-placer-puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: grab;
+}
+
+.a-placer-puce svg {
+  flex: none;
+  color: var(--ton-lecture);
+}
+
+.a-placer-puce.concentration svg {
+  color: var(--ton-temps);
+}
+
+.bloc-choix {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bloc-taches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bloc-taches .bouton {
+  width: 100%;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  border-radius: 12px;
+  padding-block: 8px;
+}
+
+/* Phone: one day at a time, chosen in a row of days. */
+@media (max-width: 899px) {
+  .heures-jours-tel {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  .heures-jours-tel button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--discret);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .heures-jours-tel strong {
+    font-family: var(--titres);
+    font-size: 1.05rem;
+    color: var(--texte);
+  }
+
+  .heures-jours-tel .aujourdhui strong {
+    color: var(--accent);
+  }
+
+  .heures-jours-tel .actif {
+    background: var(--foret);
+    color: #e4ece6;
+  }
+
+  .heures-jours-tel .actif strong {
+    color: #fffaf1;
+  }
+
+  .heures-tete,
+  .heures-corps {
+    grid-template-columns: var(--echelle) minmax(0, 1fr);
+  }
+
+  .heures-tete > a:not(.montre),
+  .heures-jour:not(.montre) {
+    display: none;
+  }
+
+  .heures-ev {
+    font-size: 0.85rem;
+  }
 }
