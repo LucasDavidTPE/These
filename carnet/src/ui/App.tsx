@@ -18,6 +18,7 @@ import { SearchPage } from "./pages/SearchPage";
 import { WeekPage } from "./pages/WeekPage";
 import { typing } from "./keys";
 import { FocusChip, FocusNavLink } from "./components/FocusChip";
+import { FocusRecorder } from "./components/FocusRecorder";
 
 // Pages of everyday use are in the main file; the others are loaded when opened (a lighter start
 // on the phone). All are downloaded at installation by the service worker, so they open offline.
@@ -280,6 +281,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       </header>
 
       {!online ? <div className="hors-ligne">Hors ligne : tout est enregistré sur l'appareil et partira au retour du réseau.</div> : null}
+      <FocusRecorder />
       <main>
         <Suspense fallback={<p className="discret chargement">Chargement…</p>}>{page}</Suspense>
       </main>

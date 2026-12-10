@@ -1054,25 +1054,12 @@ main {
     margin-right: 0;
     padding-right: 14px;
     border-radius: 5px 0 0 5px;
-    clip-path: polygon(
-      0 0,
-      calc(100% - 8px) 0,
-      100% 50%,
-      calc(100% - 8px) 100%,
-      0 100%
-    );
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
   }
 
   .periode.avant.apres {
     border-radius: 0;
-    clip-path: polygon(
-      0 0,
-      calc(100% - 8px) 0,
-      100% 50%,
-      calc(100% - 8px) 100%,
-      0 100%,
-      8px 50%
-    );
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%);
   }
 
   .jour.weekend {
@@ -2803,8 +2790,7 @@ body.imprimer {
 /* ---- What's new ---- */
 .nouveautes {
   border-color: var(--accent);
-  background: linear-gradient(var(--accent-doux), var(--accent-doux))
-    padding-box;
+  background: linear-gradient(var(--accent-doux), var(--accent-doux)) padding-box;
 }
 
 .nouveautes ul {
@@ -3223,8 +3209,7 @@ body.imprimer {
   font-size: calc(var(--text-scale-factor) * var(--font-height));
   --scale-x: 1;
   --rotate: 0deg;
-  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
-    scale(var(--min-font-size-inv));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
 }
 
 .textLayer .markedContent {
@@ -3444,20 +3429,12 @@ body.imprimer {
   transition: opacity 0.15s ease;
 }
 
-.couleur-option:not([aria-checked="true"]):is(
-    :hover,
-    :focus-visible,
-    :active
-  )::after {
+.couleur-option:not([aria-checked="true"]):is(:hover, :focus-visible, :active)::after {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
 }
 
-.couleur-option:not([aria-checked="true"]):is(
-    :hover,
-    :focus-visible,
-    :active
-  )::before {
+.couleur-option:not([aria-checked="true"]):is(:hover, :focus-visible, :active)::before {
   opacity: 1;
 }
 
@@ -3571,12 +3548,7 @@ body.imprimer {
 
   .panneau-poignee:hover,
   .panneau-poignee.actif {
-    background: linear-gradient(
-      90deg,
-      transparent 4px,
-      var(--accent) 4px 6px,
-      transparent 6px
-    );
+    background: linear-gradient(90deg, transparent 4px, var(--accent) 4px 6px, transparent 6px);
   }
 
   .lecteur.avec-pdf .lecteur-panneau {
@@ -4248,11 +4220,7 @@ kbd {
   cursor: pointer;
   font-weight: 600;
   color: var(--texte);
-  background: color-mix(
-    in srgb,
-    var(--accent) calc(var(--f) * 55%),
-    var(--surface)
-  );
+  background: color-mix(in srgb, var(--accent) calc(var(--f) * 55%), var(--surface));
 }
 
 .case-vide {
@@ -5726,4 +5694,82 @@ details.carte:not([open]) {
   fill: var(--surface) !important;
   font-size: 9px;
   font-weight: 700;
+}
+
+.focus-sujet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 460px);
+}
+
+.focus-sujet input {
+  text-align: center;
+}
+
+.focus-idees {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.focus-idees .puce-filtre {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.focus-sessions li {
+  display: grid;
+  grid-template-columns: 3.5em 4.5em minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--bord);
+  font-size: 0.92rem;
+}
+
+.focus-sessions li:first-child {
+  border-top: 0;
+}
+
+.focus-heure {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.focus-duree {
+  color: var(--discret);
+}
+
+.tache-temps {
+  flex: none;
+  align-self: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-doux);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.jour-concentration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--discret);
+  text-decoration: none;
+}
+
+.jour-concentration:hover {
+  color: var(--accent);
 }

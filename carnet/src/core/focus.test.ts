@@ -12,6 +12,7 @@ import {
   progress,
   remaining,
   reset,
+  setTopic,
   running,
   skip,
   start,
@@ -114,5 +115,20 @@ describe("focus timer", () => {
     expect(minutesText(40)).toBe("40 min");
     expect(minutesText(75)).toBe("1 h 15");
     expect(minutesText(120)).toBe("2 h");
+  });
+});
+
+describe("focus sessions finished", () => {
+  it("are given with their end, length and topic, also when several ended while asleep", () => {
+    const chain = { ...S, enchainer: true };
+    let st = setTopic(idle(chain, DAY), "  Rédaction   chapitre 2 ");
+    st = start(st, 0);
+    const r = tick(st, chain, 25 * MIN + 5 * MIN + 25 * MIN + 1, DAY);
+    expect(r.done).toEqual([
+      { fin: 25 * MIN, minutes: 25, sujet: "Rédaction chapitre 2" },
+      { fin: 55 * MIN, minutes: 25, sujet: "Rédaction chapitre 2" },
+    ]);
+    expect(tick(start(idle(S, DAY), 0), S, 10 * MIN, DAY).done).toEqual([]);
+    expect(parseState(JSON.stringify(st), S, DAY).sujet).toBe("  Rédaction   chapitre 2 ");
   });
 });

@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { PHASE_LABEL, PRESETS, choosePhase, clock, minutesText, pause, progress, remaining, reset, running, skip, start, type FocusSettings, type Phase } from "../../core/focus";
+import { mondayOf, shiftDay } from "../../core/dates";
+import { PHASE_LABEL, PRESETS, choosePhase, clock, minutesText, pause, progress, remaining, reset, running, setTopic, skip, start, type FocusSettings, type Phase } from "../../core/focus";
+import { focusLines, focusMinutes, journalPath, openTasks } from "../../core/journal";
+import { plural } from "../../core/text";
+import { noteFor } from "../../core/views";
+import { useToday, useWs } from "../context";
 import { askNotify, notifyAccess, unlockSound, chime, type NotifyAccess } from "../../platform/alert";
 import { focusAct, setFocusSettings, useFocus } from "../focus";
 import { typing } from "../keys";
@@ -36,6 +41,17 @@ function Minutes({ label, value, max, onChange }: { label: string; value: number
 
 export function FocusPage() {
   const { settings: s, state: st, now } = useFocus();
+  const ws = useWs();
+  const today = useToday();
+  const note = noteFor(ws, today, today).content;
+  const sessions = focusLines(note);
+  const todayMinutes = sessions.reduce((n, f) => n + f.minutes, 0);
+  const week = Array.from({ length: 7 }, (_, i) => shiftDay(mondayOf(today), i)).filter((d) => d <= today);
+  const weekMinutes = week.reduce((n, d) => n + focusMinutes(ws.read(journalPath(d)) ?? ""), 0);
+  const ideas = openTasks(note)
+    .map((t) => t.text)
+    .filter((t) => t !== st.sujet.trim())
+    .slice(0, 6);
   const [access, setAccess] = useState<NotifyAccess>(notifyAccess);
   const on = running(st);
   const left = remaining(st, now);
@@ -103,6 +119,18 @@ export function FocusPage() {
             <span key={i} className={i < cycleDone ? "fait" : i === cycleDone && st.phase === "focus" ? "courant" : ""} />
           ))}
         </div>
+        <div className="focus-sujet">
+          <input value={st.sujet} onChange={(e) => focusAct((x) => setTopic(x, e.target.value))} placeholder="Sur quoi ? (une tâche, un chapitre…)" aria-label="Sujet de la session" maxLength={120} />
+          {ideas.length ? (
+            <div className="focus-idees" role="group" aria-label="Tâches du jour">
+              {ideas.map((t) => (
+                <button key={t} type="button" className="puce-filtre" onClick={() => focusAct((x) => setTopic(x, t))} title="Travailler sur cette tâche">
+                  {t}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
         <div className="actions focus-boutons">
           <button className="bouton principal" onClick={() => void toggle()}>
             {on ? "Pause" : st.entame ? "Reprendre" : "Démarrer"}
@@ -118,9 +146,31 @@ export function FocusPage() {
             Recommencer
           </button>
         </div>
-        <p className="discret petit focus-jour">
-          Aujourd'hui : {st.sessions ? `${st.sessions} session${st.sessions > 1 ? "s" : ""} · ${minutesText(st.minutes)} de concentration` : "aucune session terminée"}
-        </p>
+      </section>
+
+      <section className="carte" aria-label="Sessions du jour">
+        <div className="carte-tete">
+          <h2>Aujourd'hui</h2>
+          <span className="discret petit">
+            {sessions.length ? `${plural(sessions.length, "session")} · ${minutesText(todayMinutes)}` : "aucune session terminée"}
+            {weekMinutes > todayMinutes ? ` · semaine : ${minutesText(weekMinutes)}` : ""}
+          </span>
+        </div>
+        {sessions.length ? (
+          <ul className="focus-sessions">
+            {sessions.map((f, i) => (
+              <li key={i}>
+                <span className="focus-heure">{f.heure}</span>
+                <span className="focus-duree">{minutesText(f.minutes)}</span>
+                <span className={f.sujet ? "" : "discret"}>{f.sujet || "Sans sujet"}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="discret petit">
+            Chaque session terminée est notée ici et dans la <a href="#/">note du jour</a>, avec son sujet.
+          </p>
+        )}
       </section>
 
       <section className="carte formulaire" aria-label="Réglages du minuteur">
@@ -171,8 +221,9 @@ export function FocusPage() {
           ) : null}
         </p>
         <p className="discret petit">
-          Le minuteur reste sur cet appareil (il n'est pas synchronisé). Le temps restant s'affiche dans le titre de l'onglet et dans le menu. Sur le téléphone, écran éteint, le son ne peut pas
-          retentir : le minuteur se remet à l'heure dès que tu rouvres le Carnet. Barre d'espace : démarrer ou mettre en pause.
+          Le minuteur tourne sur cet appareil ; chaque session terminée est notée dans la note du jour (section « Concentration »), donc sur tous tes appareils. Le temps restant s'affiche dans le
+          titre de l'onglet et dans le menu. Sur le téléphone, écran éteint, le son ne peut pas retentir : le minuteur se remet à l'heure dès que tu rouvres le Carnet. Barre d'espace : démarrer ou
+          mettre en pause.
         </p>
       </section>
     </div>

@@ -20,9 +20,9 @@ export function demoFiles(today: string): { path: string; content: string }[] {
   const d = (n: number) => shiftDay(today, n);
   const w = (n: number) => shiftDay(monday, n);
 
-  const note = (day: string, todo: string[], notes: string) => ({
+  const note = (day: string, todo: string[], notes: string, focus: string[] = []) => ({
     path: `journal/${day}.md`,
-    content: [`# ${dayTitle(day)}`, "", "## À faire", ...todo, "", "## Notes", "", notes, ""].join("\n"),
+    content: [`# ${dayTitle(day)}`, "", "## À faire", ...todo, "", "## Notes", "", notes, "", ...(focus.length ? ["## Concentration", ...focus, ""] : [])].join("\n"),
   });
 
   // Seven months of past working days (generic), for the activity calendar of the dashboard.
@@ -381,11 +381,15 @@ export function demoFiles(today: string): { path: string; content: string }[] {
       }),
     },
     ...history,
-    note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3."),
+    note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3.", [
+      "- 08:40 · 50 min · Lancer l'essai E4 (−10 °C)",
+      "- 14:10 · 50 min · Relire la section 2.3",
+    ]),
     note(
       d(-1),
       ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"],
       "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : la thèse citée par Dubois et al.",
+      ["- 09:05 · 50 min · Relire la section 2.3", "- 10:05 · 50 min · Relire la section 2.3", "- 15:30 · 25 min · Préparer les figures σ(T) pour la réunion"],
     ),
     { path: `boite/${d(0)}-081200.md`, content: "Vérifier l'étalonnage du capteur de température de l'enceinte" },
     { path: `boite/${d(-1)}-183045.md`, content: "Paragraphe état de l'art : l'essai à retrait empêché mesure la contrainte induite par le froid — à relier à la norme d'essai." },

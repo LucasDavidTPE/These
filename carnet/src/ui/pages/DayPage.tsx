@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import { dayTitle, relativeDay, shiftDay, shortDay } from "../../core/dates";
-import { journalPath, notesSection, setNotesSection } from "../../core/journal";
+import { focusLines, journalPath, notesSection, setNotesSection } from "../../core/journal";
+import { choosePhase, minutesText, setTopic, start } from "../../core/focus";
+import { plural } from "../../core/text";
+import { unlockSound } from "../../platform/alert";
+import { focusAct } from "../focus";
 import { deadlines, itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
 import { AGENDA_PATH, agendaBetween } from "../../core/agenda";
 import { citation, onShelf, rank } from "../../core/library";
@@ -24,6 +28,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
   const day = wanted ?? today;
   const isToday = day === today;
   const note = noteFor(ws, day, today);
+  const focus = focusLines(note.content);
   const { items, categories } = planning(ws);
   const onDay = itemsOnDay(items, day, categories);
   const ics = ws.read(AGENDA_PATH);
@@ -74,7 +79,26 @@ export function DayPage({ day: wanted }: { day?: string }) {
       <div className="colonnes grille-jour">
         <section className="carte zone-faire">
           <h2>À faire</h2>
-          <TaskList md={note.content} onChange={(md) => void save(md)} />
+          <TaskList
+            md={note.content}
+            onChange={(md) => void save(md)}
+            onFocus={
+              isToday
+                ? (t) => {
+                    unlockSound();
+                    focusAct((x) => setTopic(x, t));
+                    // A focus session goes on (or resumes); during a break, a new session starts.
+                    focusAct((x, cfg, now) => start(x.phase === "focus" ? x : choosePhase(x, "focus", cfg), now));
+                    location.hash = "#/concentration";
+                  }
+                : undefined
+            }
+          />
+          {focus.length ? (
+            <a className="jour-concentration petit" href="#/concentration" title="Les sessions de concentration de ce jour">
+              <Icon name="minuteur" size={16} /> {plural(focus.length, "session")} de concentration · {minutesText(focus.reduce((n, f) => n + f.minutes, 0))}
+            </a>
+          ) : null}
         </section>
 
         <div className="pile zone-droite">

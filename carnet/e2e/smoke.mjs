@@ -699,6 +699,7 @@ try {
     await page.goto(BASE + "#/concentration");
     await page.click("text=50 / 10");
     if ((await page.textContent("[role=timer]")) !== "50:00") fail("concentration : préréglage 50 / 10");
+    await page.fill("input[aria-label='Sujet de la session']", "Essai du minuteur");
     await page.click(".focus-boutons >> text=Démarrer");
     await page.clock.runFor(60_000);
     if (!/49:00/.test(await page.title())) fail(`concentration : temps dans le titre de l'onglet (${await page.title()})`);
@@ -708,10 +709,15 @@ try {
     if ((await page.textContent("[role=timer]")) !== "49:00") fail("concentration : barre d'espace met en pause");
     await page.keyboard.press("Space");
     await page.clock.runFor(49 * 60_000 + 1000);
-    if (!(await page.waitForSelector("text=1 session · 50 min de concentration", { timeout: 3000 }).catch(() => null))) fail("concentration : session comptée à la fin");
+    // Written in the note of the day, with its start (the 5 minutes of pause put it at 09:05) and its topic.
+    if (!(await page.waitForSelector(".focus-sessions >> text=Essai du minuteur", { timeout: 3000 }).catch(() => null))) fail("concentration : session notée à la fin");
+    if (!(await page.isVisible(".focus-sessions >> text=09:05"))) fail("concentration : heure de début de la session");
     if (!(await page.isVisible('.focus-phases [aria-checked="true"] >> text=Pause'))) fail("concentration : la pause suit");
     await page.reload();
-    if (!(await page.waitForSelector("text=1 session · 50 min de concentration", { timeout: 4000 }).catch(() => null))) fail("concentration : gardé après rechargement");
+    if (!(await page.waitForSelector("text=1 session · 50 min", { timeout: 4000 }).catch(() => null))) fail("concentration : gardé après rechargement");
+    if ((await page.locator(".focus-sessions li").count()) !== 1) fail("concentration : session écrite une seule fois");
+    await page.goto(BASE + "#/");
+    if (!(await page.waitForSelector(".jour-concentration >> text=1 session de concentration · 50 min", { timeout: 3000 }).catch(() => null))) fail("concentration : dans la note du jour");
     await ctx.close();
   }
 

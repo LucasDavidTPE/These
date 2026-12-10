@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { mediumDay } from "../../core/dates";
 import { plural } from "../../core/text";
+import { minutesText } from "../../core/focus";
 import { filterJournal, journalEntries, journalMonths, type JournalFilter } from "../../core/views";
 import { useToday, useWs } from "../context";
 
@@ -55,15 +56,15 @@ export function JournalPage() {
       ) : (
         <div className="ligne-outils journal-outils">
           <input
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setShown(STEP);
-              }}
-              placeholder="Filtrer : un mot, un essai, un nom…"
-              aria-label="Filtrer le journal"
-            />
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setShown(STEP);
+            }}
+            placeholder="Filtrer : un mot, un essai, un nom…"
+            aria-label="Filtrer le journal"
+          />
           <div className="segments" role="group" aria-label="Jours à montrer">
             {FILTERS.map((f) => (
               <button
@@ -99,7 +100,13 @@ export function JournalPage() {
       )}
 
       {entries.length > 0 && found.length === 0 ? <p className="discret">Aucun jour ne correspond.</p> : null}
-      {query || filter !== "tous" ? found.length ? <p className="discret petit journal-compte">{plural(found.length, "jour")} sur {entries.length}</p> : null : null}
+      {query || filter !== "tous" ? (
+        found.length ? (
+          <p className="discret petit journal-compte">
+            {plural(found.length, "jour")} sur {entries.length}
+          </p>
+        ) : null
+      ) : null}
 
       {months.map((m) => (
         <section key={m.month} className="journal-mois" id={`mois-${m.month}`}>
@@ -115,8 +122,9 @@ export function JournalPage() {
                     <span className="journal-sem">{weekday(e.day)}</span>
                   </span>
                   <span className={`journal-texte${e.excerpt ? "" : " discret"}`}>{e.excerpt || (e.doneTasks.length ? `✓ ${e.doneTasks.join(" · ✓ ")}` : e.open ? "Rien de coché" : "Note vide")}</span>
-                  {e.open + e.done ? (
+                  {e.open + e.done + e.focus ? (
                     <span className="journal-taches">
+                      {e.focus ? <span title="Temps de concentration">⏱ {minutesText(e.focus)}</span> : null}
                       {e.done ? <span>{plural(e.done, "faite")}</span> : null}
                       {e.open ? <span className={e.day < today ? "en-attente" : ""}>{e.open} à faire</span> : null}
                     </span>

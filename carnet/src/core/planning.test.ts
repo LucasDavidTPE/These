@@ -130,4 +130,3 @@ describe("weekBars", () => {
     expect(weekBars([p("PH-0001", "2026-12-08", "2026-12-09", { categorie: "essais" })], week, cats)).toEqual([]);
   });
 });
-

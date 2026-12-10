@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.66.0",
+    title: "La concentration dans le journal, et une interface peaufinée",
+    detail:
+      "Chaque session de concentration terminée est notée dans la note du jour avec son sujet (une tâche du jour, d'un clic sur l'icône minuteur de la tâche) : elle suit sur tous tes appareils, et le temps apparaît par tâche, dans le Journal et dans le Bilan. Et partout : la Semaine montre les périodes en barres, le Journal tient en lignes compactes par mois avec un filtre, les Lectures ont leurs pastilles, le menu tient sur un portable.",
+    href: "#/concentration",
+  },
+  {
     version: "0.65.0",
     title: "Une vraie barre de recherche dans les PDF",
     detail:

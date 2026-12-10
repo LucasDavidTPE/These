@@ -455,3 +455,24 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     surlignage tombe exactement sur le mot (sinon, noter le PDF). Un mot accentué tapé sans accent
     est trouvé. « Liste » → les passages avec le texte autour ; un clic y mène. Échap ferme tout.
     Sur le téléphone : la loupe, puis « Rechercher » du clavier passe au suivant.
+49. **Concentration dans le journal** (PC puis téléphone) : « Aujourd'hui » → survoler une tâche →
+    icône minuteur : la page Concentration s'ouvre, la session démarre avec la tâche pour sujet.
+    Régler 1 min pour l'essai. À la fin : la session apparaît sous le cadran (« Aujourd'hui »,
+    heure de début, durée, sujet), la tâche porte un badge « 1 min » et « Aujourd'hui » affiche
+    « 1 session de concentration ». « Toute la note » : la ligne est dans `## Concentration`. Sur le
+    téléphone, après synchronisation : la même session. Journal : « ⏱ 1 min » sur la ligne du jour ;
+    Bilan : section « Temps de concentration ». Ouvrir le Carnet dans deux onglets pendant une
+    session : une seule ligne écrite.
+50. **Semaine** (PC) : une période de plusieurs jours (« Rédaction chapitre 2 ») est une seule barre
+    au-dessus des jours, en pointe à gauche ou à droite si elle déborde de la semaine ; cliquer
+    l'ouvre ; la glisser d'un jour la décale d'un jour (en la prenant n'importe où). Téléphone : la
+    liste « Périodes de la semaine » en tête, avec leurs dates ; les jours ne les répètent plus.
+51. **Journal** : une ligne par jour, groupée par mois ; taper un mot dans « Filtrer » ; « Avec
+    notes », « Tâches ouvertes » ; « Aller au mois… » sur un mois ancien → la page y descend. Un
+    1er du mois s'écrit « 1er » (titre de la note du jour aussi).
+52. **Petits plus** : menu du PC sur un portable (écran de 768 à 800 px de haut) → tout tient, bas
+    compris ; Lectures → les pastilles Références, Notes, Plan, Demandes… ; Notes sur le téléphone
+    → « Filtres (n) » déplie les couleurs et étiquettes ; Réglages → les pastilles mènent aux
+    sections ; Frise → l'étiquette « auj. » ; lecteur sur le téléphone → titre lisible en première
+    ligne, outils en dessous ; Campagne TSRST → éprouvettes groupées par formulation, statut en haut
+    à droite.

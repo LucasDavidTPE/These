@@ -7,7 +7,7 @@ import { memo } from "./memo";
 import { normalize } from "./text";
 import { dayTitle, mediumDay, shortDay } from "./dates";
 import { INBOX_DIR, captureMoment, captureTitle } from "./inbox";
-import { JOURNAL_DIR, addTask, dayOfPath, journalPath, newNote, notesSection, previousDay, tasks } from "./journal";
+import { JOURNAL_DIR, addTask, dayOfPath, focusMinutes, journalPath, newNote, notesSection, previousDay, tasks } from "./journal";
 import {
   PARAGRAPHS_DIR,
   PARAMETERS_PATH,
@@ -78,6 +78,8 @@ export interface JournalEntry {
   excerpt: string;
   /** What was done that day: the checked tasks. */
   doneTasks: string[];
+  /** Minutes of focus sessions that day. */
+  focus: number;
   /** The whole note, normalized, to filter on. */
   text: string;
 }
@@ -89,7 +91,7 @@ export function journalEntries(ws: Reader): JournalEntry[] {
       const list = tasks(md);
       const open = list.filter((t) => !t.done).length;
       const done = list.length - open;
-      return { day, open, done, excerpt: notesSection(md).replace(/\s+/g, " ").slice(0, 240), doneTasks: list.filter((t) => t.done).map((t) => t.text), text: normalize(md) };
+      return { day, open, done, excerpt: notesSection(md).replace(/\s+/g, " ").slice(0, 240), doneTasks: list.filter((t) => t.done).map((t) => t.text), focus: focusMinutes(md), text: normalize(md) };
     });
   });
 }

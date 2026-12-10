@@ -387,3 +387,12 @@ These/                    ← dossier choisi une fois par PC
       une barre sous les outils ; résultats pendant la frappe, tous surlignés dans les pages (le
       courant en orange), « 3 / 27 », Entrée / Maj+Entrée ou ↑ ↓, « Liste » pour les passages avec
       leur contexte, Échap ferme. Accents et majuscules ignorés, mots coupés en fin de ligne trouvés
+- [x] Concentration reliée au journal (0.66.0, 10/12) : sujet de la session (tâche du jour ou
+      texte), chaque session terminée notée dans la note du jour (`## Concentration`), donc sur tous
+      les appareils ; bouton minuteur sur les tâches d'« Aujourd'hui », temps par tâche, par jour
+      (Journal) et par semaine (Bilan)
+- [x] Passe d'ergonomie (0.66.0, 10/12, « peaufiner l'UI/UX à fond ») : menu groupé qui tient sur
+      un portable, sous-menu « Lectures » en pastilles, Semaine avec les périodes en barres sur les
+      jours, Journal compact par mois (filtre, saut de mois, « 1er »), Tableau de bord (prochaine
+      action cliquable, pluriels), tableau TSRST groupé par formulation, filtres des Notes repliés
+      sur le téléphone, sommaire des Réglages, barre du lecteur sur le téléphone, « auj. » sur la Frise

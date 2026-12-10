@@ -3,8 +3,9 @@
  * break every few sessions. The state keeps the time when the phase ends (not a count of ticks),
  * so a tab put to sleep or a phone screen turned off finds the right time when it wakes up.
  *
- * Kept on the device only (localStorage, by `src/ui/focus.ts`): a timer is personal to the screen
- * in front of you, and nothing of it goes to the repository.
+ * The running timer stays on the device (localStorage, by `src/ui/focus.ts`): it is personal to the
+ * screen in front of you. Each focus session finished is written, as one line, in the note of the
+ * day (« ## Concentration », see `journal.ts`), so the history is the same on every device.
  */
 
 export type Phase = "focus" | "pause" | "longue";
@@ -47,6 +48,16 @@ export interface FocusState {
   /** Focus sessions finished that day, and their minutes. */
   sessions: number;
   minutes: number;
+  /** What the session is about (a task of the day, or anything typed); may be empty. */
+  sujet: string;
+}
+
+/** A focus session finished: written in the note of its day. */
+export interface FocusDone {
+  /** End (ms since 1970). */
+  fin: number;
+  minutes: number;
+  sujet: string;
 }
 
 const MIN = 60_000;
@@ -77,7 +88,7 @@ export function parseSettings(text: string | null): FocusSettings {
   };
 }
 
-export const idle = (s: FocusSettings, jour: string): FocusState => ({ phase: "focus", fin: null, reste: duration("focus", s), entame: false, faites: 0, jour, sessions: 0, minutes: 0 });
+export const idle = (s: FocusSettings, jour: string): FocusState => ({ phase: "focus", fin: null, reste: duration("focus", s), entame: false, faites: 0, jour, sessions: 0, minutes: 0, sujet: "" });
 
 /** State read from storage; a broken or missing one gives a fresh timer. */
 export function parseState(text: string | null, s: FocusSettings, jour: string): FocusState {
@@ -94,12 +105,16 @@ export function parseState(text: string | null, s: FocusSettings, jour: string):
       jour: typeof o.jour === "string" ? o.jour : jour,
       sessions: clampInt(o.sessions, 0, 1000, 0),
       minutes: clampInt(o.minutes, 0, 100_000, 0),
+      sujet: typeof o.sujet === "string" ? o.sujet.slice(0, 120) : "",
     };
     return newDay(st, jour);
   } catch {
     return idle(s, jour);
   }
 }
+
+/** One line, not too long: it goes in the note of the day. */
+export const cleanTopic = (t: string): string => t.replace(/\s+/g, " ").trim().slice(0, 120);
 
 /** Another day: the counts of the day start again (the timer itself goes on). */
 export const newDay = (st: FocusState, jour: string): FocusState => (st.jour === jour ? st : { ...st, jour, sessions: 0, minutes: 0 });
@@ -136,17 +151,24 @@ function enter(st: FocusState, phase: Phase, s: FocusSettings, at: number | null
  * ends counts for the day. When the phases chain, the next one starts at the end of the last one,
  * so a laptop opened again an hour later finds the right phase (several may have ended).
  */
-export function tick(st0: FocusState, s: FocusSettings, now: number, jour: string): { state: FocusState; ended: Phase | null } {
+export function tick(st0: FocusState, s: FocusSettings, now: number, jour: string): { state: FocusState; ended: Phase | null; done: FocusDone[] } {
   let st = newDay(st0, jour);
   let ended: Phase | null = null;
+  const done: FocusDone[] = [];
   for (let guard = 0; st.fin !== null && now >= st.fin && guard < 50; guard++) {
     ended = st.phase;
     const at = st.fin;
-    if (st.phase === "focus") st = { ...st, sessions: st.sessions + 1, minutes: st.minutes + s.focus, faites: (st.faites + 1) % s.cycle };
+    if (st.phase === "focus") {
+      st = { ...st, sessions: st.sessions + 1, minutes: st.minutes + s.focus, faites: (st.faites + 1) % s.cycle };
+      done.push({ fin: at, minutes: s.focus, sujet: cleanTopic(st.sujet) });
+    }
     st = enter(st, nextPhase(ended, st.faites), s, s.enchainer ? at : null);
   }
-  return { state: st, ended };
+  return { state: st, ended, done };
 }
+
+/** The session's topic, changed at any time (the next sessions keep it); cleaned when written. */
+export const setTopic = (st: FocusState, sujet: string): FocusState => ({ ...st, sujet: sujet.replace(/\n/g, " ").slice(0, 120) });
 
 /** « Passer » : to the next phase now, without counting a focus session not finished. */
 export function skip(st: FocusState, s: FocusSettings, now: number): FocusState {

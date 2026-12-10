@@ -4,13 +4,15 @@
  */
 import { useSyncExternalStore } from "react";
 import { dayOf } from "../core/dates";
-import { PHASE_LABEL, clock, endMessage, parseSettings, parseState, remaining, running, tick, withSettings, type FocusSettings, type FocusState } from "../core/focus";
+import { PHASE_LABEL, clock, endMessage, parseSettings, parseState, remaining, running, tick, withSettings, type FocusDone, type FocusSettings, type FocusState } from "../core/focus";
 import { chime, notify } from "../platform/alert";
 import { prefs } from "../platform/prefs";
 
 const K_STATE = "carnet.concentration";
 const K_SETTINGS = "carnet.concentration.reglages";
 const K_SIGNAL = "carnet.concentration.signal";
+/** Sessions finished, waiting to be written in the note of their day (by `FocusRecorder`). */
+const K_DONE = "carnet.concentration.a-ecrire";
 
 const today = () => dayOf(new Date());
 const baseTitle = typeof document !== "undefined" ? document.title : "Carnet";
@@ -19,11 +21,35 @@ export interface FocusSnapshot {
   settings: FocusSettings;
   state: FocusState;
   now: number;
+  pending: FocusDone[];
+}
+
+function readDone(): FocusDone[] {
+  try {
+    const v: unknown = JSON.parse(prefs.get(K_DONE) ?? "[]");
+    return Array.isArray(v) ? v.filter((d): d is FocusDone => d && typeof d.fin === "number" && typeof d.minutes === "number" && typeof d.sujet === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Kept until written: a session ended while the Carnet was closed is written when it opens again. */
+function queue(done: FocusDone[]) {
+  if (!done.length) return;
+  const q = readDone();
+  for (const d of done) if (!q.some((x) => x.fin === d.fin)) q.push(d);
+  prefs.set(K_DONE, JSON.stringify(q));
+}
+
+/** Written in the journal: out of the queue. */
+export function doneWritten(fins: readonly number[]): void {
+  prefs.set(K_DONE, JSON.stringify(readDone().filter((d) => !fins.includes(d.fin))));
+  emit();
 }
 
 let settings = parseSettings(prefs.get(K_SETTINGS));
 let state = parseState(prefs.get(K_STATE), settings, today());
-let snapshot: FocusSnapshot = { settings, state, now: Date.now() };
+let snapshot: FocusSnapshot = { settings, state, now: Date.now(), pending: readDone() };
 const listeners = new Set<() => void>();
 let timer: number | undefined;
 
@@ -32,7 +58,9 @@ function title() {
 }
 
 function emit() {
-  snapshot = { settings, state, now: Date.now() };
+  const pending = readDone();
+  // Same sessions waiting: the same array, so the recorder does not start again every second.
+  snapshot = { settings, state, now: Date.now(), pending: JSON.stringify(pending) === JSON.stringify(snapshot.pending) ? snapshot.pending : pending };
   title();
   for (const l of listeners) l();
 }
@@ -53,6 +81,7 @@ function beat() {
     state = r.state;
     prefs.set(K_STATE, JSON.stringify(state));
   }
+  queue(r.done);
   if (r.ended && before.fin !== null && prefs.get(K_SIGNAL) !== String(before.fin)) {
     prefs.set(K_SIGNAL, String(before.fin));
     if (settings.son) chime(r.ended !== "focus");
@@ -72,7 +101,7 @@ function reload() {
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key === K_STATE || e.key === K_SETTINGS) reload();
+    if (e.key === K_STATE || e.key === K_SETTINGS || e.key === K_DONE) reload();
   });
   // Back from sleep, or a phone screen turned on again: the time is put right at once.
   document.addEventListener("visibilitychange", () => {
@@ -85,7 +114,9 @@ if (typeof window !== "undefined") {
 
 /** Changes the timer: `f` gets the state, the settings and the time now. */
 export function focusAct(f: (st: FocusState, s: FocusSettings, now: number) => FocusState): void {
-  state = f(tick(state, settings, Date.now(), today()).state, settings, Date.now());
+  const r = tick(state, settings, Date.now(), today());
+  queue(r.done);
+  state = f(r.state, settings, Date.now());
   prefs.set(K_STATE, JSON.stringify(state));
   schedule();
   emit();

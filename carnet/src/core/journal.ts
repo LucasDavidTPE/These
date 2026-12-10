@@ -9,6 +9,8 @@ export const JOURNAL_DIR = "journal";
 const TASK = /^(\s*[-*]\s+)\[( |x|X)\]\s+(.*)$/;
 const TODO_HEADING = /^##\s+À faire\s*$/i;
 const NOTES_HEADING = /^##\s+Notes\s*$/i;
+const FOCUS_HEADING = /^##\s+Concentration\s*$/i;
+const FOCUS_LINE = /^\s*[-*]\s+(\d{2}:\d{2})\s+·\s+(\d+)\s*min(?:\s+·\s+(.*))?$/;
 
 export const journalPath = (day: string) => `${JOURNAL_DIR}/${day}.md`;
 
@@ -137,3 +139,32 @@ export function previousDay(days: readonly string[], day: string): string | null
   for (const d of days) if (d < day && (best === null || d > best)) best = d;
   return best;
 }
+
+/** A focus session, as written in « ## Concentration »: `- 14:05 · 50 min · Rédaction chapitre 2`. */
+export interface FocusLine {
+  /** Start, « HH:MM ». */
+  heure: string;
+  minutes: number;
+  sujet: string;
+}
+
+/** Adds a focus session at the end of « ## Concentration » (created at the end of the note if needed). */
+export function addFocusLine(md: string, f: FocusLine): string {
+  const sujet = f.sujet.replace(/\s+/g, " ").trim();
+  return appendToSection(md, FOCUS_HEADING, "## Concentration", `- ${f.heure} · ${Math.max(1, Math.round(f.minutes))} min${sujet ? ` · ${sujet}` : ""}`);
+}
+
+/** The focus sessions of a note, in the order written. */
+export function focusLines(md: string): FocusLine[] {
+  const ls = lines(md);
+  const start = ls.findIndex((l) => FOCUS_HEADING.test(l.trim()));
+  if (start < 0) return [];
+  const out: FocusLine[] = [];
+  for (const l of ls.slice(start + 1, sectionEnd(ls, start))) {
+    const m = FOCUS_LINE.exec(l);
+    if (m) out.push({ heure: m[1]!, minutes: Number(m[2]), sujet: (m[3] ?? "").trim() });
+  }
+  return out;
+}
+
+export const focusMinutes = (md: string): number => focusLines(md).reduce((n, f) => n + f.minutes, 0);

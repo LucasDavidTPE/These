@@ -7,7 +7,8 @@
 import { libraryNotes } from "./annotations/library";
 import { campaignFigures, campaignNotes, campaigns, trials } from "./campaigns";
 import { isoWeek, mediumDay, shiftDay, weekOf } from "./dates";
-import { journalPath, notesSection, tasks } from "./journal";
+import { focusLines, journalPath, notesSection, tasks } from "./journal";
+import { minutesText } from "./focus";
 import { citation } from "./library";
 import { MANUSCRIPTS_DIR, manuscripts, parseState, partVersions, statePath, totals } from "./manuscripts";
 import { deadlines, isMilestone, itemsOnDay } from "./planning";
@@ -37,6 +38,8 @@ export interface WeekReview {
   meetings: { day: string; title: string; time: string }[];
   requestsSent: { document: string; to: string; followUp: string }[];
   next: { day: string; title: string }[];
+  /** Focus sessions of the week (« ## Concentration » of the notes), and the time per topic. */
+  focus: { sessions: number; minutes: number; days: number; topics: { sujet: string; minutes: number }[] };
 }
 
 const inWeek = (day: string, monday: string, sunday: string) => !!day && day >= monday && day <= sunday;
@@ -78,7 +81,9 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
     meetings: [],
     requestsSent: [],
     next: [],
+    focus: { sessions: 0, minutes: 0, days: 0, topics: [] },
   };
+  const topics = new Map<string, number>();
 
   // Journal: a task counts once, on the first day it is seen done (notes carry tasks over).
   const seenDone = new Set<string>();
@@ -95,7 +100,15 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
     }
     const n = notesSection(md);
     if (n) r.notes.push({ day, text: n });
+    const f = focusLines(md);
+    if (f.length) r.focus.days++;
+    for (const x of f) {
+      r.focus.sessions++;
+      r.focus.minutes += x.minutes;
+      topics.set(x.sujet, (topics.get(x.sujet) ?? 0) + x.minutes);
+    }
   }
+  r.focus.topics = [...topics].map(([sujet, minutes]) => ({ sujet, minutes })).sort((a, b) => b.minutes - a.minutes || a.sujet.localeCompare(b.sujet, "fr"));
   if (lastNote)
     r.tasksOpen = tasks(lastNote)
       .filter((t) => !t.done)
@@ -171,6 +184,7 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
 
 export function isEmpty(r: WeekReview): boolean {
   return !(
+    r.focus.sessions ||
     r.tasksDone.length ||
     r.notes.length ||
     r.readings.length ||
@@ -211,6 +225,13 @@ export function reviewMarkdown(r: WeekReview): string {
     "Travail fait",
     r.tasksDone.map((t) => `- ${t.text}`),
   );
+  if (r.focus.sessions) {
+    const named = r.focus.topics.filter((t) => t.sujet);
+    section("Temps de concentration", [
+      `- ${minutesText(r.focus.minutes)} en ${r.focus.sessions} session${r.focus.sessions > 1 ? "s" : ""}, sur ${r.focus.days} jour${r.focus.days > 1 ? "s" : ""}`,
+      ...named.slice(0, 8).map((t) => `  - ${t.sujet} : ${minutesText(t.minutes)}`),
+    ]);
+  }
   section("Lectures", [
     ...r.readings.map((x) => `- ${x.label} — *${x.title}*`),
     ...readingNotesLines(r.readingNotes),

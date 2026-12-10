@@ -110,8 +110,13 @@ carnet/
 - **Concentration** (08/12/2026, demande de Lucas) : minuteur façon Pomodoro, sessions de
   concentration, pauses et grande pause réglables (préréglages 25/5, 50/10, 90/20), enchaînement
   automatique au choix ; son et notification en fin de phase ; temps restant dans le menu, la barre
-  du haut du téléphone et le titre de l'onglet. Propre à l'appareil (localStorage), rien dans le
-  dépôt ; le temps est calculé depuis l'heure de fin, juste même après une mise en veille.
+  du haut du téléphone et le titre de l'onglet. Le minuteur en cours est propre à l'appareil
+  (localStorage) ; le temps est calculé depuis l'heure de fin, juste même après une mise en veille.
+  Chaque session terminée est écrite dans la note du jour où elle a commencé, section
+  `## Concentration`, une ligne `- 14:05 · 50 min · sujet` (10/12/2026) : synchronisée avec le
+  journal, lisible par l'ancienne appli (Markdown libre). Sujet = une tâche du jour ou un texte libre ;
+  bouton minuteur sur chaque tâche d'« Aujourd'hui » ; temps par tâche, par jour (Journal) et par
+  semaine (Bilan, section « Temps de concentration »).
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)

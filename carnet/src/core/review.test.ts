@@ -30,6 +30,9 @@ describe("weekly review", () => {
     expect(r.meetings.map((m) => m.title)).toContain("Point avec le directeur");
     expect(r.next.map((n) => n.title)).toContain("Rendu du résumé de congrès");
     expect(isEmpty(r)).toBe(false);
+    // Focus sessions of Thursday and Friday, by topic.
+    expect(r.focus).toMatchObject({ sessions: 5, minutes: 225, days: 2 });
+    expect(r.focus.topics[0]).toEqual({ sujet: "Relire la section 2.3", minutes: 150 });
   });
 
   it("writes Markdown ready for an email, and names the file of the week", async () => {
@@ -42,6 +45,7 @@ describe("weekly review", () => {
     expect(md).toContain(
       "- 7 passages annotés : Bernard & Moreau (2017) (7)\n  - « The strain amplitude was kept below fifty microstrains » — Même limite que dans nos essais E3–E4 : à citer dans le protocole. (Bernard & Moreau (2017), p. 1)",
     );
+    expect(md).toContain("## Temps de concentration\n\n- 3 h 45 en 5 sessions, sur 2 jours\n  - Relire la section 2.3 : 2 h 30");
     expect(reviewPath("2026-11-23")).toBe("bilans/2026-S48.md");
   });
 

@@ -28,7 +28,7 @@ describe("views", () => {
       "journal/brouillon.md": "pas une note du jour",
     });
     const entries = journalEntries(w);
-    expect(entries.map(({ text: _, doneTasks: __, ...e }) => e)).toEqual([
+    expect(entries.map(({ text: _, doneTasks: __, focus: ___, ...e }) => e)).toEqual([
       { day: "2026-11-27", open: 0, done: 0, excerpt: "" },
       { day: "2026-11-26", open: 1, done: 1, excerpt: "Bonne journée." },
     ]);
