@@ -143,6 +143,15 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   et la première chose à faire. Les tâches déplacées quittent la note du jour ; la trace reste dans
   une section `## Fermeture` (`- Reporté : …`, `- Dans la boîte : …`, `- Abandonné : …`). La note du
   jour ouvré suivant est créée tout de suite, avec ses tâches récurrentes.
+- **Ta thèse cette année** (`#/annee`, `#/annee/AAAA`, 10/12/2026, choisi par Lucas) : rétrospective
+  de l'année en cartes qui se dévoilent au défilement (chiffres qui montent, sauf mouvement réduit) :
+  jours actifs et barres par mois, plus longue série (les week-ends sans activité ne la cassent pas)
+  et jour de la semaine favori, concentration (total, sessions, trois sujets), lectures (références
+  lues dans l'année, passages annotés, lecture la plus annotée), écriture (mots gagnés par manuscrit,
+  paragraphes d'état de l'art), laboratoire (notes de carnet de bord, figures), jalons franchis.
+  Tout est lu dans les fichiers existants, rien n'est écrit. « Télécharger l'image » : une affiche
+  1080 × 1350 (SVG dessiné par `src/core/yearReview.ts`, polices de l'appli intégrées, converti en
+  PNG dans le navigateur). Lien depuis le Tableau de bord, Plus et Ctrl+K.
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)

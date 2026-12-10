@@ -34,6 +34,7 @@ export function MorePage() {
         ["#/boite", "boite", "Boîte", "pilotage", captures(ws).length],
         ["#/tableau", "tableau", "Tableau de bord", "pilotage"],
         ["#/rapport", "note", "Rapport d'avancement", "pilotage"],
+        ["#/annee", "tableau", "Ta thèse cette année", "pilotage"],
         ["#/recherche", "recherche", "Recherche", "pilotage"],
         ["#/a-regler", "alerte", "À régler", "pilotage", issueCount(ws)],
         ["#/reglages", "reglages", "Réglages", "pilotage"],

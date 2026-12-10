@@ -25,6 +25,7 @@ import { FocusRecorder } from "./components/FocusRecorder";
 const ManuscriptPage = lazy(() => import("./pages/ManuscriptPage").then((m) => ({ default: m.ManuscriptPage })));
 const CampaignPage = lazy(() => import("./pages/CampaignPage").then((m) => ({ default: m.CampaignPage })));
 const CampaignsPage = lazy(() => import("./pages/CampaignsPage").then((m) => ({ default: m.CampaignsPage })));
+const YearPage = lazy(() => import("./pages/YearPage").then((m) => ({ default: m.YearPage })));
 const EveningPage = lazy(() => import("./pages/EveningPage").then((m) => ({ default: m.EveningPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const LeadsPage = lazy(() => import("./pages/LeadsPage").then((m) => ({ default: m.LeadsPage })));
@@ -199,6 +200,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "soir":
       page = <EveningPage />;
       break;
+    case "annee":
+      page = <YearPage key={route.args[0] ?? ""} year={route.args[0] && /^\d{4}$/.test(route.args[0]) ? Number(route.args[0]) : undefined} />;
+      break;
     case "reglages":
       page = <SettingsPage />;
       break;
@@ -252,7 +256,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <NavLink href="#/manuscrits" icon="manuscrit" tone="ecriture" label="Manuscrits" active={p === "manuscrits"} />
           <NavLink href="#/campagnes" icon="essai" tone="essais" label="Campagnes" active={p === "campagnes"} />
           <span className="nav-separateur" aria-hidden />
-          <NavLink href="#/tableau" icon="tableau" tone="pilotage" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
+          <NavLink href="#/tableau" icon="tableau" tone="pilotage" label="Tableau de bord" active={p === "tableau" || p === "rapport" || p === "annee"} />
           <FocusNavLink active={p === "concentration"} />
           <NavLink href="#/boite" icon="boite" tone="pilotage" label="Boîte" active={p === "boite"} count={inbox} />
           <NavLink href="#/recherche" icon="recherche" tone="pilotage" label="Recherche" active={p === "recherche"} />
@@ -324,6 +328,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
             "echeances",
             "concentration",
             "soir",
+            "annee",
             "recherche",
             "reglages",
             "a-regler",

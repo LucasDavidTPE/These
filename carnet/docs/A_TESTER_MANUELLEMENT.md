@@ -504,3 +504,9 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     sur un autre jour → il se déplace. Cliquer sur une heure vide → choisir une tâche, une durée.
     Téléphone : une rangée de jours, toucher une heure libre → même choix. La Frise n'affiche pas
     les blocs ; la vue choisie est retenue.
+
+57. **Ta thèse cette année** (PC puis téléphone) : Tableau de bord → « Ta thèse en 2026 » (ou
+    Plus → « Ta thèse cette année ») → les cartes montent une à une en faisant défiler, les chiffres
+    comptent jusqu'à leur valeur. Vérifier qu'ils sont justes : jours de travail (Journal), plus
+    longue série, heures de concentration, articles lus, mots écrits. « Télécharger l'image » →
+    un PNG à partager, avec les bonnes polices. Les pastilles d'années mènent aux années passées.

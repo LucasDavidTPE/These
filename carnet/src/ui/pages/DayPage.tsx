@@ -27,6 +27,9 @@ import { TaskList } from "../components/TaskList";
 const CHIP_ICON: Record<GlanceChip["kind"], string> = { taches: "tache", reunions: "semaine", concentration: "minuteur", echeance: "echeances" };
 
 /** One day: tasks, what the planning holds, notes. Today also shows deadlines and the inbox. */
+/** In December and early January, Today points to the year in review (the year that ends or just ended). */
+const reviewYear = (day: string) => (day.slice(5, 7) === "12" ? Number(day.slice(0, 4)) : day.slice(5, 7) === "01" && day.slice(8) <= "15" ? Number(day.slice(0, 4)) - 1 : 0);
+
 export function DayPage({ day: wanted }: { day?: string }) {
   const ws = useWs();
   const today = useToday();
@@ -92,15 +95,22 @@ export function DayPage({ day: wanted }: { day?: string }) {
             ) : (
               <p className="accueil-vide">Une page blanche : ajoute une première tâche ci-dessous.</p>
             )}
-            {isClosed(note.content) ? (
-              <a className="accueil-soir fermee" href="#/soir">
-                <Icon name="lune" size={16} /> Journée fermée
-              </a>
-            ) : new Date().getHours() >= 16 ? (
-              <a className="accueil-soir" href="#/soir">
-                <Icon name="lune" size={16} /> Fermer la journée
-              </a>
-            ) : null}
+            <div className="accueil-liens">
+              {isClosed(note.content) ? (
+                <a className="accueil-soir fermee" href="#/soir">
+                  <Icon name="lune" size={16} /> Journée fermée
+                </a>
+              ) : new Date().getHours() >= 16 ? (
+                <a className="accueil-soir" href="#/soir">
+                  <Icon name="lune" size={16} /> Fermer la journée
+                </a>
+              ) : null}
+              {reviewYear(day) ? (
+                <a className="accueil-soir annee" href={`#/annee/${reviewYear(day)}`}>
+                  <Icon name="tableau" size={16} /> Ta thèse en {reviewYear(day)}
+                </a>
+              ) : null}
+            </div>
           </div>
           <div className="accueil-nav">
             <a className="icone" href="#/soir" aria-label="Fermer la journée" title="Fermer la journée">

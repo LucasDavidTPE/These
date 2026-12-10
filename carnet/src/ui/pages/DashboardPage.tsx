@@ -68,6 +68,9 @@ export function DashboardPage() {
           <p className="discret">Où en est la thèse, d'un coup d'œil</p>
         </div>
         <span className="espace" />
+        <a className="bouton petit" href="#/annee" title="L'année en quelques cartes, et sur une image">
+          Ta thèse en {today.slice(5, 7) === "01" ? Number(today.slice(0, 4)) - 1 : today.slice(0, 4)}
+        </a>
         <a className="bouton petit" href="#/rapport" title="Pour le comité de suivi ou le directeur, en Word">
           Rapport d'avancement
         </a>

@@ -404,3 +404,5 @@ These/                    ← dossier choisi une fois par PC
       regard sur le prochain jour ouvré, trace `## Fermeture`)
 - [x] 0.69.0 : Semaine en heures (blocs de tâches et de concentration, glisser, allonger, « À placer »,
       un jour à la fois sur le téléphone ; blocs hors de la Frise)
+- [x] 0.70.0 : « Ta thèse en 2026 », rétrospective de l'année en cartes animées et affiche PNG à
+      télécharger

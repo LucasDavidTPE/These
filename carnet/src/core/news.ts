@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.70.0",
+    title: "Ta thèse en 2026",
+    detail:
+      "Ton année en cartes : jours de travail, plus longue série, ton jour favori, heures de concentration, articles lus et annotés, mots écrits, essais, jalons franchis. Fais défiler, les chiffres montent ; et garde-la sur une image à partager.",
+    href: "#/annee",
+  },
+  {
     version: "0.69.0",
     title: "Planifier la semaine heure par heure",
     detail:

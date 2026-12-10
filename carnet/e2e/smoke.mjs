@@ -41,6 +41,7 @@ const PAGES = [
   "#/echeances",
   "#/concentration",
   "#/soir",
+  "#/annee",
   "#/bilan",
   "#/journal",
   "#/boite",
@@ -733,7 +734,7 @@ try {
     if (!(await page.isVisible(".accueil-soir >> text=Fermer la journée"))) fail("fermer la journée : proposé le soir sur Aujourd'hui");
     await page.click(".accueil-soir");
     await page.waitForSelector(".soir-etape");
-    if (!(await page.isVisible('.soir-etape h2 >> text=/Lundi, 14 décembre/'))) fail("fermer la journée : le vendredi, la suite est lundi");
+    if (!(await page.isVisible(".soir-etape h2 >> text=/Lundi, 14 décembre/"))) fail("fermer la journée : le vendredi, la suite est lundi");
     await page.click('[aria-label="Que faire de : Préparer les figures σ(T) pour la réunion"] >> text=Plus tard');
     await page.fill('textarea[aria-label="Un mot sur la journée"]', "Semaine dense mais E4 tient.");
     await page.fill(".soir-premiere input", "Écrire l'introduction du chapitre 3");
@@ -764,11 +765,13 @@ try {
     await friday.click({ position: { x: 30, y: 2 * 60 * 0.9 + 10 } });
     if (!(await page.isVisible("text=Le 11 déc. 2026 à 10:00"))) fail("semaine en heures : un clic sur une heure propose de la bloquer");
     await page.click(".bloc-taches >> text=Relire la section 2.3");
-    if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"] .heures-ev.bloc.tache >> text=Relire la section 2.3', { timeout: 3000 }).catch(() => null))) fail("semaine en heures : bloc créé");
+    if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"] .heures-ev.bloc.tache >> text=Relire la section 2.3', { timeout: 3000 }).catch(() => null)))
+      fail("semaine en heures : bloc créé");
     if (!(await page.isVisible('[data-heures-jour="2026-12-11"] .heures-ev.bloc >> text=10:00–11:00'))) fail("semaine en heures : bloc d'une heure à 10:00");
     if (await page.isVisible(".a-placer >> text=Relire la section 2.3")) fail("semaine en heures : la tâche bloquée quitte « À placer »");
     await page.dragAndDrop(".a-placer-puce.concentration", '[data-heures-jour="2026-12-11"]', { targetPosition: { x: 30, y: 6 * 60 * 0.9 + 14 } });
-    if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"] .heures-ev.bloc.concentration >> text=14:00–14:25', { timeout: 3000 }).catch(() => null))) fail("semaine en heures : session de concentration glissée à 14:00");
+    if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"] .heures-ev.bloc.concentration >> text=14:00–14:25', { timeout: 3000 }).catch(() => null)))
+      fail("semaine en heures : session de concentration glissée à 14:00");
     await page.reload();
     if (!(await page.waitForSelector(".heures-ev.bloc.tache", { timeout: 4000 }).catch(() => null))) fail("semaine en heures : vue « Heures » retenue, blocs gardés");
     await page.goto(BASE + "#/jour/2026-12-11");
@@ -778,6 +781,25 @@ try {
     await page.goto(BASE + "#/frise");
     await page.waitForSelector("main h1 >> text=Frise");
     if ((await page.locator("main").innerText()).includes("Relire la section 2.3")) fail("semaine en heures : les blocs restent hors de la Frise");
+    await ctx.close();
+  }
+
+  // The year in review: every card, the count-up reaches its value, the poster downloads as a PNG.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block", acceptDownloads: true });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`ta thèse cette année : ${e.message}`));
+    await page.clock.install({ time: new Date("2026-12-10T09:00:00") });
+    await page.goto(BASE + "#/tableau");
+    await page.click("text=Ta thèse en 2026");
+    await page.waitForSelector(".annee-ouverture >> text=Ta thèse en 2026");
+    for (const t of ["jours de travail", "jours d'affilée", "Ton jour", "Ton meilleur mois"]) if (!(await page.isVisible(`main >> text=${t}`))) fail(`ta thèse cette année : « ${t} »`);
+    await page.locator(".annee-fin").scrollIntoViewIfNeeded();
+    await page.clock.runFor(3000);
+    const days = await page.locator(".annee-creme .annee-nombre").first().innerText();
+    if (!/^\d+$/.test(days.trim()) || days.trim() === "0") fail(`ta thèse cette année : le compteur arrive à sa valeur (${days})`);
+    const [img] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }), page.click("text=Télécharger l'image")]);
+    if (!img.suggestedFilename().endsWith(".png")) fail(`ta thèse cette année : image PNG (${img.suggestedFilename()})`);
     await ctx.close();
   }
 

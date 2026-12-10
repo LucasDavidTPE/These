@@ -45,6 +45,7 @@
   --surface-2: #f0e8da;
   --bord: #e3d8c5;
   --texte: #2a221c;
+  --encre: #2a221c;
   --discret: #6b5f53;
   --accent: #ab3d26;
   --accent-texte: #ffffff;
@@ -93,6 +94,7 @@
     --surface-2: #222d28;
     --bord: #33403a;
     --texte: #ece4d6;
+    --encre: #ece4d6;
     --discret: #a99f91;
     --accent: #ec8d6c;
     --accent-texte: #2a1209;
@@ -124,6 +126,7 @@
   --surface-2: #222d28;
   --bord: #33403a;
   --texte: #ece4d6;
+  --encre: #ece4d6;
   --discret: #a99f91;
   --accent: #ec8d6c;
   --accent-texte: #2a1209;
@@ -6276,6 +6279,31 @@ details.carte:not([open]) {
   background: #f6b59a;
 }
 
+.accueil-liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.accueil-liens:empty {
+  display: none;
+}
+
+.accueil-liens .accueil-soir {
+  margin-top: 0;
+}
+
+.accueil-soir.annee {
+  background: rgb(255 255 255 / 11%);
+  color: #f4ede1;
+  box-shadow: none;
+}
+
+.accueil-soir.annee:hover {
+  background: rgb(255 255 255 / 18%);
+}
+
 .accueil-soir.fermee {
   background: rgb(255 255 255 / 11%);
   color: #f4ede1;
@@ -6829,5 +6857,342 @@ li.avec-action > .element {
 
   .heures-ev {
     font-size: 0.85rem;
+  }
+}
+
+/* ---- « Ta thèse en 2026 » ---- */
+
+.annee {
+  gap: 20px;
+}
+
+.annee-carte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-height: 360px;
+  padding: 36px 28px;
+  border-radius: 28px;
+  background: var(--foret);
+  color: #f4ede1;
+  box-shadow: var(--ombre-forte);
+  overflow: hidden;
+  --texte: #f4ede1;
+}
+
+.annee-carte h1,
+.annee-carte h2 {
+  color: #fffaf1;
+}
+
+.annee-carte h2 {
+  font-size: clamp(2rem, 7vw, 3.2rem);
+  font-weight: 520;
+  line-height: 1.1;
+}
+
+.annee-carte p {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 1.05rem;
+}
+
+.annee-sur {
+  color: #f3b49a;
+  font-weight: 700;
+  font-size: 0.82rem !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.annee-nombre {
+  font-variant-numeric: tabular-nums;
+}
+
+.annee-ouverture {
+  min-height: 480px;
+  background:
+    radial-gradient(110% 120% at 100% 0%, rgb(243 163 131 / 32%), transparent 55%),
+    linear-gradient(160deg, #24493e, #14271f);
+}
+
+.annee-ouverture h1 {
+  font-size: clamp(2.6rem, 10vw, 4.6rem);
+  font-weight: 500;
+}
+
+.annee-chapo {
+  font-size: 1.2rem !important;
+}
+
+.annee-ouverture > svg {
+  margin-top: 12px;
+  transform: rotate(90deg);
+  color: #f3b49a;
+  animation: annee-fleche 1.8s ease-in-out infinite;
+}
+
+@keyframes annee-fleche {
+  50% {
+    translate: 0 8px;
+  }
+}
+
+.annee-annees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.annee-annees a {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  color: #f4ede1;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.annee-annees a.actif {
+  background: #f4ede1;
+  color: #1f3d34;
+}
+
+.annee-creme {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--bord) 55%, transparent);
+  --texte: var(--encre);
+}
+
+.annee-creme,
+.annee-creme h2 {
+  color: var(--encre);
+}
+
+.annee-creme .annee-sur {
+  color: var(--accent);
+}
+
+.annee-terre {
+  background: linear-gradient(160deg, #b5452b, #8e3320);
+}
+
+.annee-terre .annee-sur,
+.annee-sauge .annee-sur,
+.annee-ocre .annee-sur,
+.annee-prune .annee-sur {
+  color: #fff3e6;
+  opacity: 0.85;
+}
+
+.annee-nuit {
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgb(243 163 131 / 20%), transparent 60%),
+    linear-gradient(160deg, #26324a, #171f30);
+}
+
+.annee-sauge {
+  background: linear-gradient(160deg, #2f6a55, #1f4a3b);
+}
+
+.annee-ocre {
+  background: linear-gradient(160deg, #8f6210, #6c4a0c);
+}
+
+.annee-prune {
+  background: linear-gradient(160deg, #7a466e, #57304f);
+}
+
+.annee-fin {
+  background:
+    radial-gradient(120% 140% at 0% 100%, rgb(243 163 131 / 24%), transparent 55%),
+    linear-gradient(160deg, #24493e, #14271f);
+}
+
+.annee-fin .bouton:not(.principal) {
+  background: rgb(255 255 255 / 10%);
+  border-color: transparent;
+  color: #f4ede1;
+}
+
+.annee-fin .bouton.principal {
+  background: #f3a383;
+  border-color: #f3a383;
+  color: #2a1209;
+}
+
+/* Months as bars, the best one in terracotta. */
+.annee-mois {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  height: 170px;
+  margin: 8px 0;
+}
+
+.annee-mois > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.annee-mois span {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ton-lecture) 45%, var(--surface-2));
+  transform-origin: bottom;
+}
+
+.annee-mois .meilleur span {
+  background: var(--accent);
+}
+
+.annee-mois small {
+  color: var(--discret);
+  font-weight: 700;
+}
+
+.annee-semaine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.annee-semaine > div {
+  position: relative;
+  height: 28px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 12%);
+  overflow: hidden;
+}
+
+.annee-semaine span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgb(255 255 255 / 28%);
+  transform-origin: left;
+}
+
+.annee-semaine .meilleur span {
+  background: #fff3e6;
+}
+
+.annee-semaine small {
+  position: relative;
+  padding-left: 10px;
+  line-height: 28px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.annee-semaine .meilleur small {
+  color: #8e3320;
+}
+
+.annee-podium,
+.annee-jalons {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  counter-reset: podium;
+}
+
+.annee-podium li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 9%);
+  counter-increment: podium;
+}
+
+.annee-podium li::before {
+  content: counter(podium);
+  font-family: var(--titres);
+  font-size: 1.4rem;
+  color: #f3b49a;
+}
+
+.annee-podium span {
+  flex: 1;
+}
+
+.annee-titres {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.annee-titres li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 13%);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.annee-jalons li {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+
+.annee-jalons span {
+  min-width: 110px;
+  color: var(--discret);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .annee-carte.attend {
+    opacity: 0;
+    transform: translateY(40px) scale(0.98);
+  }
+
+  .annee-carte.vue {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .annee-carte.vue .annee-mois span {
+    animation: annee-barre 0.9s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .annee-carte.vue .annee-semaine span {
+    animation: annee-barre-h 0.9s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes annee-barre {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes annee-barre-h {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (min-width: 900px) {
+  .annee-carte {
+    padding: 48px 56px;
   }
 }

@@ -39,3 +39,57 @@ export function dataUrl(path: string, base64: string): string {
   const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
   return `data:${mime};base64,${base64}`;
 }
+
+/** An SVG drawn into a PNG (for « garder en image »), through a canvas. */
+export async function svgToPng(svg: string, width: number, height: number): Promise<Blob> {
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    await new Promise<void>((ok, ko) => {
+      img.onload = () => ok();
+      img.onerror = () => ko(new Error("Image illisible"));
+      img.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
+    return await new Promise<Blob>((ok, ko) => canvas.toBlob((b) => (b ? ok(b) : ko(new Error("Image non créée"))), "image/png"));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** The app's own fonts as data URLs, for an SVG drawn outside the page (an image does not load fonts). */
+export async function embeddedFontCss(): Promise<string> {
+  const faces: [string, string, string][] = [
+    ["Fraunces", "100 900", "./fonts/fraunces-latin-wght-normal.woff2"],
+    ["Manrope", "200 800", "./fonts/manrope-latin-wght-normal.woff2"],
+  ];
+  const parts = await Promise.all(
+    faces.map(async ([family, weight, url]) => {
+      try {
+        const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
+        let bin = "";
+        for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+        return `@font-face{font-family:"${family}";font-weight:${weight};src:url(data:font/woff2;base64,${btoa(bin)}) format("woff2");}`;
+      } catch {
+        return "";
+      }
+    }),
+  );
+  return parts.join("");
+}
+
+/** Saves a blob as a file. */
+export function downloadBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
