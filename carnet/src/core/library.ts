@@ -11,6 +11,7 @@
  * state-of-the-art paragraphs (`bibliotheque/paragraphes/…md`).
  */
 import { isDay } from "./dates";
+import { linksAsText } from "./markdown";
 import { stableJson } from "./store/files";
 
 export const LIBRARY_DIR = "bibliotheque";
@@ -393,7 +394,10 @@ export function byTheme(paragraphs: readonly Paragraph[]): [string, Paragraph[]]
   return [...m].sort((a, b) => a[0].localeCompare(b[0], "fr")).map(([t, ps]) => [t, [...ps].sort((a, b) => a.date.localeCompare(b.date) || a.path.localeCompare(b.path))]);
 }
 
-/** A paragraph of the draft: `[@BIB-020]` → « Olard & Di Benedetto (2003) », its reference cited at the end if not already. */
+/**
+ * A paragraph of the draft: `[@BIB-020]` and `[[BIB-020]]` → « Olard & Di Benedetto (2003) », its
+ * reference cited at the end if not already; other links → their text.
+ */
 export function draftText(p: Pick<Paragraph, "text" | "reference">, refs: ReadonlyMap<string, Reference>, used: Set<string>): string {
   const cite = (id: string) => {
     const r = refs.get(id);
@@ -401,7 +405,12 @@ export function draftText(p: Pick<Paragraph, "text" | "reference">, refs: Readon
     used.add(id);
     return citation(r) || r.titre;
   };
-  let text = p.text.replace(/\[@(BIB-\d{3,})\]/g, (_, id: string) => cite(id));
+  // A link to a reference is a citation too: [[BIB-020]] (or [[BIB-020|text]], which keeps its text).
+  let text = p.text.replace(/\[@(BIB-\d{3,})\]/g, (_, id: string) => cite(id)).replace(/\[\[(BIB-\d{3,})(?:\|([^[\]\n]+))?\]\]/g, (_, id: string, label?: string) => {
+    const c = cite(id);
+    return label ? label.trim() : c;
+  });
+  text = linksAsText(text);
   if (p.reference && refs.has(p.reference) && !p.text.includes(`[@${p.reference}]`)) text = `${text} (${cite(p.reference)})`;
   return text;
 }

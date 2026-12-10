@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.73.0",
+    title: "Des liens entre tes notes",
+    detail:
+      "Tape [[ dans n'importe quelle note : le Carnet propose tes références, tes jours, tes notations, tes campagnes et tes pistes, Entrée crée le lien. Survole-le pour un aperçu, et chaque référence ou jour cité montre « Cité dans » : tous les endroits qui pointent vers lui.",
+    href: "#/",
+  },
+  {
     version: "0.72.0",
     title: "Le lexique de ta thèse",
     detail:

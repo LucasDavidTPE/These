@@ -1,6 +1,7 @@
 /**
  * Small Markdown: headings, paragraphs, lists (- or 1.), tasks (- [ ]), **bold**, *italic*,
- * `code`, [links](https://…), bare links, citations [@BIB-020] and formulas in TeX: `$E^*$` in a
+ * `code`, [links](https://…), bare links, citations [@BIB-020], links between notes
+ * `[[BIB-020]]` / `[[2026-12-08|ce jour-là]]` and formulas in TeX: `$E^*$` in a
  * line, `$$…$$` on lines of their own (a block). Produces a structure, not
  * HTML: the interface renders it as elements, never injecting markup from the text.
  */
@@ -10,7 +11,12 @@ export type Inline =
   | { type: "code"; text: string }
   | { type: "link"; text: string; url: string }
   | { type: "cite"; raw: string }
+  /** `[[target]]` or `[[target|label]]`: a link to another note, resolved by the interface. */
+  | { type: "wiki"; target: string; label?: string; raw: string }
   | { type: "math"; tex: string; display?: boolean };
+
+/** `[[target]]`, `[[target|label]]`: no brackets, no line break inside. */
+export const WIKI = /\[\[([^[\]|\n]+?)(?:\|([^[\]\n]+?))?\]\]/;
 
 export type Block =
   | { type: "heading"; level: 1 | 2 | 3; content: Inline[] }
@@ -32,7 +38,9 @@ export type Block =
  */
 export const MATH = String.raw`(\$\$[^$\n]+?\$\$)|((?<![\\\w$])\$(?![\s$])(?:[^$\n\\]|\\.)+?(?<!\s)\$(?![\d$]))`;
 const TOKEN = new RegExp(
-  String.raw`(\`[^\`\n]+\`)|${MATH}|(\\\$)|` + /(\[@[^\]\n]+\])|(\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/.source,
+  String.raw`(\`[^\`\n]+\`)|${MATH}|(\\\$)|` +
+    /(\[@[^\]\n]+\])|(\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/.source +
+    `|(${WIKI.source})`,
   "g",
 );
 
@@ -52,7 +60,10 @@ export function inline(text: string): Inline[] {
       out.push({ type: "link", text: t.slice(1, i), url: t.slice(i + 2, -1) });
     } else if (m[7]) out.push({ type: "text", text: t.slice(2, -2), bold: true });
     else if (m[8]) out.push({ type: "text", text: t.slice(1, -1), italic: true });
-    else out.push({ type: "link", text: t, url: t });
+    else if (m[10]) {
+      const label = m[12]?.trim();
+      out.push({ type: "wiki", target: m[11]!.trim(), ...(label ? { label } : {}), raw: t });
+    } else out.push({ type: "link", text: t, url: t });
     last = m.index + t.length;
   }
   if (last < text.length) out.push({ type: "text", text: text.slice(last) });
@@ -121,4 +132,9 @@ export function hasMath(text: string): boolean {
   if (!text.includes("$")) return false;
   const walk = (parts: Inline[]) => parts.some((p) => p.type === "math");
   return parseMarkdown(text).some((b) => b.type === "math" || (b.type === "list" ? b.items.some(walk) : walk(b.content)));
+}
+
+/** A text for Word or the clipboard: `[[target|label]]` → its label (or what `label` gives), `[[target]]` → the target. */
+export function linksAsText(text: string, label: (target: string) => string | undefined = () => undefined): string {
+  return text.replace(new RegExp(WIKI.source, "g"), (_, target: string, alias?: string) => alias?.trim() || label(target.trim()) || target.trim());
 }

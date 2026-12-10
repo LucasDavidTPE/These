@@ -1,17 +1,43 @@
 import { Fragment, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { describe, formulaInfo, lexiconLookup, splitWords, type Lookup } from "../../core/lexicon";
+import { LINK_KINDS, resolveLink } from "../../core/links";
 import { hasMath, inline, parseMarkdown, type Inline } from "../../core/markdown";
+import type { Workspace } from "../../core/store/workspace";
 import { texPlain } from "../../core/tex";
 import { drawMath, loadedMath, loadMath } from "../../platform/math";
 import { AppContext } from "../context";
 
 const noSubscription = () => () => undefined;
 
+/** The workspace when the text is shown inside the app (null in a test or a printout). */
+function useOptionalWs(): Workspace | null {
+  const ws = useContext(AppContext)?.ws ?? null;
+  useSyncExternalStore(ws ? (l: () => void) => ws.subscribe(l) : noSubscription, () => ws?.version ?? 0);
+  return ws;
+}
+
 /** The lexicon, to recognise its notations in the notes (null outside the app or while it is empty). */
 function useLookup(): Lookup | null {
-  const ws = useContext(AppContext)?.ws;
-  useSyncExternalStore(ws ? (l: () => void) => ws.subscribe(l) : noSubscription, () => ws?.version ?? 0);
+  const ws = useOptionalWs();
   return ws ? lexiconLookup(ws) : null;
+}
+
+/** `[[target]]`: a link to the note it names, coloured by its family; a link to nothing shows it. */
+function WikiLink({ target, label }: { target: string; label?: string }) {
+  const ws = useOptionalWs();
+  if (!ws) return <>{label ?? target}</>;
+  const t = resolveLink(ws, target);
+  if (!t)
+    return (
+      <span className="lien-casse" title={`Rien ne s'appelle « ${target} » : ce lien ne mène nulle part`}>
+        {label ?? target}
+      </span>
+    );
+  return (
+    <a className="lien-interne" href={t.href} data-ton={LINK_KINDS[t.kind].tone} data-lien={t.key}>
+      {label ? label : t.tex ? <Formula tex={t.tex} plain /> : t.title}
+    </a>
+  );
 }
 
 /** A TeX formula; the TeX shows (dimmed) the time the library loads, or if it cannot. */
@@ -95,6 +121,8 @@ function Inlines({ parts }: { parts: Inline[] }) {
                 {p.text}
               </a>
             );
+          case "wiki":
+            return <WikiLink key={i} target={p.target} label={p.label} />;
           default: {
             const text: ReactNode = <Words text={p.text} lookup={lookup} />;
             if (p.bold) return <strong key={i}>{text}</strong>;

@@ -17,7 +17,9 @@ import {
   type Kind,
   type Notation,
 } from "../../core/lexicon";
-import { lexiconUsage, usageOf, type Place, type Usage } from "../../core/lexiconUsage";
+import { linksTo } from "../../core/links";
+import { lexiconUsage, usageOf, type Usage } from "../../core/lexiconUsage";
+import type { Place } from "../../core/sources";
 import { texPlain } from "../../core/tex";
 import { normalize } from "../../core/text";
 import { library } from "../../core/views";
@@ -26,6 +28,7 @@ import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
 import { Formula, Markdown, MathPreview } from "../components/Markdown";
+import { Places } from "../components/Places";
 
 const UNITS = ["MPa", "GPa", "kPa", "Pa", "°C", "K", "s", "Hz", "rad", "rad\\,s^{-1}", "°", "%", "mm", "m", "µm/m", "N", "kN", "kg\\,m^{-3}", "J", "W"];
 
@@ -40,28 +43,10 @@ function Unit({ unit }: { unit: string }) {
   return <span className="notation-unite">{/[\\^_{}]/.test(u) ? <Formula tex={`\\mathrm{${u}}`} plain /> : u}</span>;
 }
 
-function Places({ places, limit = 6 }: { places: readonly Place[]; limit?: number }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? places : places.slice(0, limit);
-  return (
-    <ul className="notation-lieux">
-      {shown.map((p) => (
-        <li key={`${p.href}|${p.label}`}>
-          <a href={p.href}>{p.label}</a>
-          <div className="notation-contexte">
-            <Markdown text={p.context} />
-          </div>
-        </li>
-      ))}
-      {places.length > shown.length ? (
-        <li>
-          <button className="lien-texte petit" onClick={() => setAll(true)}>
-            et {places.length - shown.length} autre{places.length - shown.length > 1 ? "s" : ""}
-          </button>
-        </li>
-      ) : null}
-    </ul>
-  );
+/** A notation's uses: its formulas, and the links `[[LEX-…]]` to it. */
+function withLinks(u: { count: number; places: Place[] }, links: readonly Place[]): { count: number; places: Place[] } {
+  const extra = links.filter((p) => !u.places.some((q) => q.href === p.href && q.label === p.label));
+  return { count: u.count + links.length, places: [...u.places, ...extra] };
 }
 
 type Form = Omit<Notation, "id" | "references" | "variantes"> & { references: string; variantes: string };
@@ -410,7 +395,7 @@ export function LexiconPage({ focus, view: initialView, define }: { focus?: stri
               </h2>
               <ul className="lexique-liste">
                 {g.notations.map((n) => {
-                  const u = usageOf(usage, n);
+                  const u = withLinks(usageOf(usage, n), linksTo(ws, n.id));
                   // A term is its own title: « courbe maîtresse », then what it means.
                   const term = kindOf(n) === "terme";
                   return (

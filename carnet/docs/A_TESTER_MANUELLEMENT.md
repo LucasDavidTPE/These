@@ -530,3 +530,13 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     le lexique ; Échap la ferme. Un sigle défini (`WLF`) est souligné en pointillé dans les notes.
     « Word » → ouvrir dans Word : un tableau par groupe, symboles et unités en équations, rien de
     coupé. Sur un portable (1366 × 768), tout le menu de gauche tient sans défiler.
+
+60. **Liens entre les notes** (PC puis téléphone) : dans la note du jour, « Écrire », taper `[[` →
+    une liste s'ouvre sous le curseur (aujourd'hui, hier, tes références…). Taper `bern` (ou le
+    début d'un auteur à toi) → ↓ ↑ pour choisir, Entrée → `[[BIB-…]]` est écrit ; Ctrl+Z l'annule.
+    Essayer aussi `[[hier`, `[[serie` (une campagne), `[[PIS` (une piste). « Enregistrer » : chaque
+    lien est coloré, un clic ouvre la référence, le jour, la campagne ou la piste (mise en avant).
+    Sur PC, laisser la souris sur un lien → un aperçu ; il reste ouvert si on passe dessus. Taper
+    `[[n'importe quoi]]` → barré en rouge. Ouvrir la référence citée : section « Cité dans » avec
+    la phrase autour ; même chose sur le jour cité. Sur le téléphone, la liste tient au-dessus du
+    clavier. Un export Word de l'état de l'art avec `[[BIB-001]]` → la citation (Auteur, année).

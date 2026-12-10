@@ -75,7 +75,7 @@ export function ParagraphEditor({
             rows={9}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ce que l'article apporte, en une ou deux phrases que tu pourras reprendre. Le micro du clavier permet de dicter. [@BIB-020] cite une autre référence. Formules : $E^*$, ou $$…$$ sur une ligne."
+            placeholder="Ce que l'article apporte, en une ou deux phrases que tu pourras reprendre. Le micro du clavier permet de dicter. [@BIB-020] cite une autre référence, [[ relie à une note, un jour, une notation. Formules : $E^*$, ou $$…$$ sur une ligne."
           />
           <MathPreview text={text} />
         </label>

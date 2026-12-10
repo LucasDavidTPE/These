@@ -858,6 +858,46 @@ try {
     await ctx.close();
   }
 
+  // Links between notes: [[…]] drawn as links, proposed while typing, previewed on hover,
+  // « Cité dans » on what they point to, a broken link shown as such.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.clock.install({ time: new Date("2026-12-10T09:00:00") });
+    await page.goto(BASE + "#/jour/2026-12-09");
+    await page.waitForSelector(".zone-notes a.lien-interne", { timeout: 8000 });
+    const shown = await page.locator(".zone-notes a.lien-interne").allInnerTexts();
+    if (shown.join("|") !== "Bernard & Moreau (2017)|Vieillissement du liant sur piste aéronautique|Série A|8 déc. 2026") fail(`liens : les quatre liens de la note (${shown.join("|")})`);
+    await page.hover(".zone-notes a.lien-interne >> nth=0");
+    await page.clock.runFor(500);
+    if (!(await page.waitForSelector(".apercu-lien >> text=A unified model", { timeout: 3000 }).catch(() => null))) fail("liens : aperçu de la référence au survol");
+    await page.mouse.move(5, 5);
+    await page.clock.runFor(400);
+    await page.click(".zone-notes >> text=Écrire");
+    const area = page.locator(".zone-notes textarea");
+    await area.click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("\n\nVoir [[bern");
+    if (!(await page.waitForSelector(".liens-propositions >> text=Bernard & Moreau (2017)", { timeout: 3000 }).catch(() => null))) fail("liens : propositions pendant la frappe");
+    await page.keyboard.press("Enter");
+    if (!(await area.inputValue()).endsWith("Voir [[BIB-001]]")) fail("liens : Entrée écrit [[BIB-001]]");
+    if (await page.isVisible(".liens-propositions")) fail("liens : la liste se ferme après le choix");
+    await page.keyboard.type(" et [[INCONNU-9]]");
+    await page.click(".zone-notes >> text=Enregistrer");
+    if (!(await page.waitForSelector(".zone-notes .lien-casse >> text=INCONNU-9", { timeout: 3000 }).catch(() => null))) fail("liens : lien vers rien signalé");
+    await page.goto(BASE + "#/lectures/BIB-001");
+    if (!(await page.waitForSelector(".liens-retour >> text=Note du 9 déc. 2026", { timeout: 5000 }).catch(() => null))) fail("liens : « Cité dans » sur la référence");
+    await page.goto(BASE + "#/jour/2026-12-08");
+    if (!(await page.waitForSelector(".liens-retour >> text=Note du 9 déc. 2026", { timeout: 5000 }).catch(() => null))) fail("liens : « Ce jour est cité dans » sur le jour");
+    await page.goto(BASE + "#/pistes?p=PIS-001");
+    if (!(await page.waitForSelector("#piste-PIS-001.vise .cite-dans", { timeout: 5000 }).catch(() => null))) fail("liens : la piste visée, avec « Cité 1 fois »");
+    for (const e of errors) fail(`liens : ${e}`);
+    await ctx.close();
+  }
+
   // The year in review: every card, the count-up reaches its value, the poster downloads as a PNG.
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block", acceptDownloads: true });

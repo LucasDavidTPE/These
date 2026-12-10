@@ -410,3 +410,5 @@ These/                    ← dossier choisi une fois par PC
       équations dans les exports Word)
 - [x] 0.72.0 : Lexique et notations (symboles lus dans les formules, « À définir », bulles dans
       les notes, liste des notations du manuscrit en Word) ; menu du PC qui tient sur un portable
+- [x] 0.73.0 : liens `[[…]]` entre les notes (propositions en tapant, aperçu au survol, « Cité dans »
+      sur les références, jours, campagnes, pistes et demandes, liens cassés signalés)

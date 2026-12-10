@@ -6,7 +6,7 @@
  */
 import { zipSync, strToU8 } from "fflate";
 import { citedReferences, draftText, type Paragraph, type Reference } from "./library";
-import { MATH } from "./markdown";
+import { linksAsText, MATH } from "./markdown";
 import { OMML_NS, ommlXml } from "./omml";
 
 export interface Run {
@@ -26,7 +26,9 @@ export interface Block {
 }
 
 /** **bold**, *italic*, _italic_ and formulas ($…$, $$…$$) in a paragraph typed or dictated in the Carnet. */
-export function inlineRuns(text: string): Run[] {
+export function inlineRuns(source: string): Run[] {
+  // Links between notes become their text (callers that know the notes resolve them first).
+  const text = linksAsText(source);
   const out: Run[] = [];
   let last = 0;
   for (const m of text.matchAll(new RegExp(String.raw`\\\$|` + MATH, "g"))) {

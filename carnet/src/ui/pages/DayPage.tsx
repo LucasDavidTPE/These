@@ -22,6 +22,7 @@ import { FileHistory } from "../components/FileHistory";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
 import { Markdown, MathPreview } from "../components/Markdown";
+import { Backlinks } from "../components/Places";
 import { TaskList } from "../components/TaskList";
 
 const CHIP_ICON: Record<GlanceChip["kind"], string> = { taches: "tache", reunions: "semaine", concentration: "minuteur", echeance: "echeances" };
@@ -321,7 +322,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
                 rows={8}
                 value={editingNotes}
                 onChange={(e) => setEditingNotes(e.target.value)}
-                placeholder="Ce qui s'est passé, une idée, un résultat… (Markdown ; formules : $E^*$)"
+                placeholder="Ce qui s'est passé, une idée, un résultat… (Markdown ; formules : $E^*$ ; [[ pour un lien)"
               />
               <MathPreview text={editingNotes} />
               <div className="actions">
@@ -365,6 +366,8 @@ export function DayPage({ day: wanted }: { day?: string }) {
           )}
         </section>
       </div>
+
+      <Backlinks keys={[day]} title="Ce jour est cité dans" />
 
       {open ? <ItemDialog item={open === "new" ? undefined : open} day={day} onClose={() => setOpen(null)} /> : null}
       {history ? <FileHistory path={journalPath(day)} title={dayTitle(day)} onClose={() => setHistory(false)} /> : null}

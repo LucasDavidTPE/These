@@ -6,6 +6,8 @@ import { library, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
 import { LecturesNav } from "../components/LecturesNav";
+import { CitedIn } from "../components/Places";
+import { useFocus } from "../components/useFocus";
 
 const fr = (d: string) => (d ? d.split("-").reverse().join("/") : "—");
 
@@ -88,12 +90,14 @@ function RequestDialog({ request, onClose }: { request?: DocRequest; onClose: ()
 }
 
 /** Documents to ask for: deadline to send, follow-up, received (sheet « Demandes » of the workbook). */
-export function RequestsPage() {
+export function RequestsPage({ focus }: { focus?: string }) {
   const ws = useWs();
   const today = useToday();
   const { params } = library(ws);
   const [open, setOpen] = useState<DocRequest | "new" | null>(null);
-  const [all, setAll] = useState(false);
+  // Reached from a link: the request shows even if it is received or given up.
+  const [all, setAll] = useState(() => !!focus && requests(ws).some((d) => d.id === focus && (d.statut === "Reçue" || d.statut === "Abandonnée")));
+  useFocus(focus, "demande");
   const list = requests(ws)
     .map((d) => ({ d, alert: requestAlert(d, params, today), limit: deadline(d, params), relance: followUp(d, params) }))
     .filter((x) => all || (x.d.statut !== "Reçue" && x.d.statut !== "Abandonnée"))
@@ -119,7 +123,7 @@ export function RequestsPage() {
       {list.length === 0 ? <p className="discret">Aucune demande en cours.</p> : null}
       <ul className="liste">
         {list.map(({ d, alert, limit, relance }) => (
-          <li key={d.id} className="carte demande">
+          <li key={d.id} id={`demande-${d.id}`} className={`carte demande${focus === d.id ? " vise" : ""}`}>
             <div className="carte-tete">
               <button className="lien-texte liste-titre" onClick={() => setOpen(d)}>
                 {d.document} {alert ? <span className={`badge ${isUrgent(alert) ? "rouge" : ""}`}>{alert.toLowerCase()}</span> : null}
@@ -149,6 +153,7 @@ export function RequestsPage() {
                 </button>
               </span>
             ) : null}
+            <CitedIn id={d.id} />
           </li>
         ))}
       </ul>

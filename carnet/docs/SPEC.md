@@ -182,6 +182,21 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   pointillé. Export « Word » : la liste des notations du manuscrit, un tableau par groupe
   (Symbole | Signification | Unité), symboles et unités en équations Word ; et en Markdown.
   Notations dans la recherche, Ctrl+K, le menu (sous Manuscrits) et Plus.
+- **Liens entre les notes** (0.73.0) : `[[cible]]` ou `[[cible|texte affiché]]` dans n'importe
+  quelle note (journal, état de l'art, fiches, notes de lecture, carnet de bord, plan, Boîte,
+  notes du planning). Cibles (`src/core/links.ts`) : une référence (`BIB-001` ou sa clé), un jour
+  (`2026-12-08`), une notation (`LEX-003` ou son symbole TeX), une campagne (son dossier), une
+  piste (`PIS-001`), une demande (`DEM-001`), un élément du planning. Le texte reste lisible tel
+  quel dans le dépôt. Affichage : un lien coloré selon le genre, qui ouvre la cible (une piste ou
+  une demande est mise en avant dans sa page, `?p=` / `?d=`) ; au survol sur PC, un aperçu (genre,
+  titre, début du contenu, « cité n fois ») ; un lien vers rien est barré en rouge avec sa cible.
+  Saisie : `[[` dans une zone de texte ouvre une liste de propositions sous le curseur (au-dessus
+  s'il manque de place) : vide, aujourd'hui et hier puis les références et notations ; « hier »,
+  « demain »… donnent le jour ; ↑ ↓, Entrée ou Tab, Échap ; Ctrl+Z annule l'insertion. Chaque
+  référence, jour et campagne a une section « Cité dans » (les endroits qui la citent, avec la
+  phrase autour ; pour une référence, les citations `[@…]` comptent aussi) ; une piste ou une
+  demande affiche « Cité n fois » ; une notation compte ses liens avec ses usages. Exports Word :
+  `[[BIB-001]]` devient la citation (Auteur, année) dans le brouillon, les autres liens leur texte.
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)

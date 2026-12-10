@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { CitedIn } from "../components/Places";
+import { useFocus } from "../components/useFocus";
 import { citation, referenceLabel } from "../../core/library";
 import { LEAD_STATUSES, isOpenLead, leadPath, matchReference, nextLeadId, patchLead, sortLeads, type Lead } from "../../core/leads";
 import { leads, library } from "../../core/views";
@@ -69,13 +71,15 @@ function LeadDialog({ lead, onClose }: { lead?: Lead; onClose: () => void }) {
 }
 
 /** Subjects the bibliography does not cover yet (sheet « Pistes non couvertes » of the workbook). */
-export function LeadsPage() {
+export function LeadsPage({ focus }: { focus?: string }) {
   const ws = useWs();
   const { refs } = library(ws);
   const [open, setOpen] = useState<Lead | "new" | null>(null);
   const [finding, setFinding] = useState<Lead | null>(null);
-  const [all, setAll] = useState(false);
   const every = leads(ws);
+  // Reached from a link: the lead shows even if it is found or given up.
+  const [all, setAll] = useState(() => !!focus && every.some((l) => l.id === focus && !isOpenLead(l)));
+  useFocus(focus, "piste");
   const list = sortLeads(every).filter((l) => all || isOpenLead(l));
   const closed = every.filter((l) => !isOpenLead(l)).length;
   const set = (l: Lead, patch: Partial<Lead>) => ws.write(leadPath(l.id), patchLead(l.id, ws.read(leadPath(l.id)), patch));
@@ -103,7 +107,7 @@ export function LeadsPage() {
         {list.map((l) => {
           const ref = matchReference(l.referenceTrouvee, refs);
           return (
-            <li key={l.id} className="carte piste">
+            <li key={l.id} id={`piste-${l.id}`} className={`carte piste${focus === l.id ? " vise" : ""}`}>
               <div className="carte-tete">
                 <button className="lien-texte liste-titre" onClick={() => setOpen(l)}>
                   {l.sujet || "Sans sujet"} {l.axe !== null ? <span className="badge">axe {l.axe}</span> : null}
@@ -116,6 +120,7 @@ export function LeadsPage() {
                 </select>
               </div>
               {l.constat ? <p className="petit">{l.constat}</p> : null}
+              <CitedIn id={l.id} />
               {l.suite ? (
                 <p className="petit discret">
                   <strong>Suite :</strong> {l.suite}

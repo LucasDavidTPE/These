@@ -20,6 +20,8 @@ import { typing } from "./keys";
 import { FocusChip, FocusNavLink } from "./components/FocusChip";
 import { FocusRecorder } from "./components/FocusRecorder";
 import { NotationBubble } from "./components/NotationBubble";
+import { LinkAssist } from "./components/LinkAssist";
+import { LinkPreview } from "./components/LinkPreview";
 
 // Pages of everyday use are in the main file; the others are loaded when opened (a lighter start
 // on the phone). All are downloaded at installation by the service worker, so they open offline.
@@ -167,7 +169,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       page = <ReviewPage key={route.args[0]} start={route.args[0]} />;
       break;
     case "demandes":
-      page = <RequestsPage />;
+      page = <RequestsPage key={route.query.get("d") ?? ""} focus={route.query.get("d") ?? undefined} />;
       break;
     case "rapport":
       page = <ReportPage />;
@@ -179,7 +181,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       page = <ImportPdfPage />;
       break;
     case "pistes":
-      page = <LeadsPage />;
+      page = <LeadsPage key={route.query.get("p") ?? ""} focus={route.query.get("p") ?? undefined} />;
       break;
     case "frise":
       page = <TimelinePage />;
@@ -355,6 +357,8 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       ) : null}
       {palette ? <CommandPalette onClose={() => setPalette(false)} /> : null}
       <NotationBubble />
+      <LinkAssist />
+      <LinkPreview />
     </div>
   );
 }

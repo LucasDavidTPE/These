@@ -391,7 +391,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     note(
       d(-1),
       ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"],
-      "Idée : comparer la pente de la partie linéaire avec le module à 10 Hz.\n\nRéf. à retrouver : la thèse citée par Dubois et al.",
+      `Idée : comparer la pente de la partie linéaire avec le module à 10 Hz, calé comme dans [[BIB-001]].\n\nRéf. à retrouver : la thèse citée par Dubois et al. (piste [[PIS-001]]), à relier aux essais [[serie-a]] du [[${d(-2)}]].`,
       ["- 09:05 · 50 min · Relire la section 2.3", "- 10:05 · 50 min · Relire la section 2.3", "- 15:30 · 25 min · Préparer les figures σ(T) pour la réunion"],
     ),
     { path: `boite/${d(0)}-081200.md`, content: "Vérifier l'étalonnage du capteur de température de l'enceinte" },

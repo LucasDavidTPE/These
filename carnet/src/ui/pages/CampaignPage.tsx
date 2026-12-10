@@ -31,6 +31,7 @@ import { Icon } from "../components/Icon";
 import { TrialDialog } from "../components/TrialDialog";
 import { TsrstSection } from "../components/Tsrst";
 import { Markdown, MathPreview } from "../components/Markdown";
+import { Backlinks } from "../components/Places";
 
 /** The Python tool in the repository: installed (or updated) from here, in one click. */
 export function PythonTool() {
@@ -159,6 +160,8 @@ export function CampaignPage({ slug }: { slug: string }) {
       </header>
 
       {c.type === "tsrst" ? <TsrstSection slug={slug} titre={c.titre} /> : null}
+
+      <Backlinks keys={[slug]} />
 
       <section className="carte">
         <h2>Carnet de bord</h2>
