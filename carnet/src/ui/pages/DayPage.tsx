@@ -23,6 +23,7 @@ import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
 import { Markdown, MathPreview } from "../components/Markdown";
 import { Backlinks } from "../components/Places";
+import { EvidenceBar } from "../components/Evidence";
 import { TaskList } from "../components/TaskList";
 
 const CHIP_ICON: Record<GlanceChip["kind"], string> = { taches: "tache", reunions: "semaine", concentration: "minuteur", echeance: "echeances" };
@@ -367,6 +368,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
         </section>
       </div>
 
+      <EvidenceBar cible={day} />
       <Backlinks keys={[day]} title="Ce jour est cité dans" />
 
       {open ? <ItemDialog item={open === "new" ? undefined : open} day={day} onClose={() => setOpen(null)} /> : null}

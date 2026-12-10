@@ -1,5 +1,6 @@
 import { campaignFigures, campaignNotes, campaigns, typeOf } from "../../core/campaigns";
 import { readingDashboard } from "../../core/dashboard";
+import { researchCounts } from "../../core/research";
 import { mediumDay, relativeDay, shortDay } from "../../core/dates";
 import { manuscripts, parseProgress, parseState, progressPath, statePath, totals, writingPace } from "../../core/manuscripts";
 import { deadlines } from "../../core/planning";
@@ -58,6 +59,7 @@ export function DashboardPage() {
   const { items } = planning(ws);
   const coming = deadlines(items, today, 90).slice(0, 6);
   const camps = campaigns(ws).campaigns;
+  const research = researchCounts(ws);
   const maxHours = Math.max(rd.capacity, ...rd.months.map((m) => m.plannedHours));
 
   return (
@@ -112,6 +114,16 @@ export function DashboardPage() {
           icon="minuteur"
         />
         <Tile value={String(camps.filter((c) => c.statut === "en cours").length)} label="campagnes d'essais en cours" href="#/campagnes" family="essais" icon="essai" />
+        {research.hypotheses ? (
+          <Tile
+            value={`${research.settled} / ${research.hypotheses}`}
+            label={`hypothèses tranchées (${research.pieces} pièce${research.pieces > 1 ? "s" : ""} au dossier)`}
+            href="#/questions"
+            family="pilotage"
+            icon="boussole"
+            ratio={research.settled / research.hypotheses}
+          />
+        ) : null}
       </div>
 
       <section className="carte">

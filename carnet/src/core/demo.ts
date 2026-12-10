@@ -15,6 +15,7 @@ import { manuscriptRoot, sectionKey, type SectionStats } from "./manuscriptFile"
 import { ecrireManuscrit, manuscritVide } from "./word/plan";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
 import { IGNORED_PATH, ignoredJson, notationPath, patchNotation, type Notation } from "./lexicon";
+import { patchResearch, researchPath, type Hypothesis, type Piece, type Question, type StatusChange } from "./research";
 
 export function demoFiles(today: string): { path: string; content: string }[] {
   const monday = mondayOf(today);
@@ -385,7 +386,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     note(
       d(-2),
       ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"],
-      "Essai E4 : rupture à −24,1 °C, cohérent avec E3.\n\nCalage WLF à refaire avec $T_\\mathrm{ref} = 10$ °C :\n\n$$\\log a_T = -\\frac{C_1 (T - T_\\mathrm{ref})}{C_2 + T - T_\\mathrm{ref}}$$",
+      "Essai E4 : rupture à −24,1 °C, cohérent avec E3 : un point de plus pour [[HYP-001]].\n\nCalage WLF à refaire avec $T_\\mathrm{ref} = 10$ °C :\n\n$$\\log a_T = -\\frac{C_1 (T - T_\\mathrm{ref})}{C_2 + T - T_\\mathrm{ref}}$$",
       ["- 08:40 · 50 min · Lancer l'essai E4 (−10 °C)", "- 14:10 · 50 min · Relire la section 2.3"],
     ),
     note(
@@ -398,6 +399,98 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     { path: `boite/${d(-1)}-183045.md`, content: "Paragraphe état de l'art : l'essai à retrait empêché mesure la contrainte induite par le froid — à relier à la norme d'essai." },
     ...items.map((i) => ({ path: itemPath(i.id), content: itemJson(i) })),
     ...demoLexicon(),
+    ...demoResearch(d),
+  ];
+}
+
+/**
+ * Two research questions and five hypotheses, their pieces taken from the demo reading notes,
+ * references, figure and campaign; one more mention, `[[HYP-001]]` in a note, still to sort.
+ */
+function demoResearch(d: (n: number) => string): { path: string; content: string }[] {
+  const q = (id: string, ordre: number, titre: string, detail: string) => ({
+    path: researchPath(id),
+    content: patchResearch<Question>(id, null, { titre, detail, statut: "Ouverte", reponse: "", ordre, creee: d(-70) }),
+  });
+  const piece = (id: string, cible: string, sens: Piece["sens"], note: string, day: number, extra: Partial<Piece> = {}): Piece => ({ id, cible, sens, note, date: d(day), ...extra });
+  const change = (day: number, statut: string, note = ""): StatusChange => ({ date: d(day), statut, note });
+  const h = (id: string, question: string, ordre: number, enonce: string, statut: string, test: string, pieces: Piece[], historique: StatusChange[]) => ({
+    path: researchPath(id),
+    content: patchResearch<Hypothesis>(id, null, { question, ordre, enonce, statut, test, pieces, historique, creee: historique[0]?.date ?? d(-70) }),
+  });
+  return [
+    q(
+      "QUE-001",
+      1,
+      "Les essais de laboratoire suffisent-ils à prédire la fissuration thermique d'une chaussée aéronautique ?",
+      "Du module complexe mesuré sur éprouvette à la contrainte induite par le froid dans la structure, en hiver.",
+    ),
+    q("QUE-002", 2, "Comment transposer les résultats de l'éprouvette à la structure ?", "Conditions aux limites, échelle, vieillissement : ce qui change entre le laboratoire et la piste."),
+    h(
+      "HYP-001",
+      "QUE-001",
+      1,
+      "Le modèle 2S2P1D calé sur les essais de module prédit la contrainte thermique $\\sigma(T)$ des essais TSRST à 10 % près.",
+      "En test",
+      "Caler 2S2P1D sur la série A ([[serie-a]]), en déduire $\\sigma(T)$ par la loi de comportement, comparer aux essais E3 et E4 jusqu'à la rupture.",
+      [
+        piece("p1", "BIB-001/demo0004", "pour", "Écart de 3,8 % sur la norme : l'ordre de grandeur visé.", -6),
+        piece("p2", "campagnes/serie-a/figures/sigma-t.svg", "pour", "E3 et E4 se superposent jusqu'à −20 °C.", -2),
+        piece("p3", "BIB-001/demo0006", "contre", "Deux éprouvettes par essai : la dispersion peut masquer l'erreur du modèle.", -5),
+      ],
+      [change(-62, "À tester"), change(-3, "En test", "premiers essais TSRST de la série A")],
+    ),
+    h(
+      "HYP-002",
+      "QUE-001",
+      2,
+      "La température de rupture TSRST dépend peu de la vitesse de refroidissement entre 5 et 10 °C/h.",
+      "À tester",
+      "Deux vitesses sur la série B, trois éprouvettes chacune.",
+      [],
+      [change(-40, "À tester")],
+    ),
+    h(
+      "HYP-003",
+      "QUE-001",
+      3,
+      "Deux hivers de trafic abaissent le module du liant de plus de 15 %.",
+      "Étayée",
+      "Carottages sur la piste après deux hivers, module comparé au laboratoire.",
+      [
+        piece("p1", "BIB-002/demo0010", "pour", "−20 % sur piste par rapport au laboratoire : au-delà du seuil.", -20),
+        piece("p2", "BIB-002/demo0011", "pour", "Même protocole que nos carottages.", -20),
+        piece("p3", "", "pour", "D'accord pour retenir 15 % comme seuil.", -9, { titre: "Réunion avec le directeur" }),
+      ],
+      [change(-65, "À tester"), change(-9, "Étayée", "deux études concordantes, seuil validé en réunion")],
+    ),
+    h(
+      "HYP-004",
+      "QUE-002",
+      1,
+      "Les conditions aux limites expliquent l'écart entre le module du laboratoire et le module rétrocalculé sur piste.",
+      "Nuancée",
+      "",
+      [
+        piece("p1", "BIB-002/demo0008", "pour", "Les petites éprouvettes ne voient pas les mêmes conditions aux limites.", -24),
+        piece("p2", "BIB-003", "contre", "À déformation empêchée, l'écart persiste même quand les conditions aux limites sont maîtrisées.", -14),
+        piece("p3", "BIB-002/demo0009", "neutre", "Peu d'études comparent les deux échelles : à vérifier avec nos essais.", -24),
+      ],
+      [change(-50, "À tester"), change(-12, "Nuancée", "vrai pour le module, pas pour la rupture")],
+    ),
+    h(
+      "HYP-005",
+      "QUE-002",
+      2,
+      "Un seul facteur d'échelle suffit pour tous les matériaux de la thèse.",
+      "Réfutée",
+      "",
+      [
+        piece("p1", "BIB-004", "contre", "Les méthodes de dimensionnement emploient un facteur différent par matériau.", -30),
+        piece("p2", "serie-a", "contre", "La série A ne suit pas le facteur calé sur le BBSG.", -4),
+      ],
+      [change(-55, "À tester"), change(-4, "Réfutée")],
+    ),
   ];
 }
 
@@ -433,6 +526,8 @@ function demoLexicon(): { path: string; content: string }[] {
       [],
       "terme",
     ),
+    n("\\sigma", "contrainte thermique", "MPa", "Contrainte induite par le refroidissement d'une éprouvette dont le retrait est empêché."),
+    n("TSRST", "Thermal Stress Restrained Specimen Test", "", "Essai de retrait thermique empêché : l'éprouvette est refroidie à vitesse constante jusqu'à la rupture."),
   ];
   return [
     ...list.map((x, i) => {

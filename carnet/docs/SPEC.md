@@ -93,6 +93,7 @@ carnet/
 | `manuscrits/<projet>/retours/<id>/retour.json` | un retour reçu et ses remarques (format de l'ancienne appli) ; le fichier reçu est dans le dossier « espace » |
 | `bilans/2026-S48.md` | un bilan de la semaine gardé (Markdown) |
 | `lexique/LEX-001.json` | une notation du lexique ; `lexique/ignores.json` : les symboles et sigles mis de côté |
+| `questions/QUE-001.json`, `questions/HYP-001.json` | une question de recherche ; une hypothèse, avec ses pièces pour et contre et l'historique de son état |
 | `carnet.py` | l'outil Python, à la racine du dépôt |
 | `.carnet.json` | marque du dépôt (l'outil Python s'en sert pour trouver la racine) |
 
@@ -197,6 +198,28 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   phrase autour ; pour une référence, les citations `[@…]` comptent aussi) ; une piste ou une
   demande affiche « Cité n fois » ; une notation compte ses liens avec ses usages. Exports Word :
   `[[BIB-001]]` devient la citation (Auteur, année) dans le brouillon, les autres liens leur texte.
+- **Questions de recherche et hypothèses** (0.74.0) : le fil rouge de la thèse (`src/core/research.ts`).
+  Une question par fichier `questions/QUE-001.json` (`titre`, `detail`, `statut` Ouverte / Répondue
+  / Mise de côté, `reponse`, `ordre`) ; une hypothèse par fichier `questions/HYP-001.json`
+  (`question`, `enonce`, `test` : comment la tester, `statut` À tester / En test / Étayée / Nuancée
+  / Réfutée / Abandonnée, `ordre`, `pieces`, `historique`). Numérotation d'affichage Q1, H1.2
+  (ordre des questions puis des hypothèses), jamais écrite dans les fichiers. Une **pièce** :
+  `{id, cible, sens: pour | contre | neutre, note, date}` ; la cible est une note de lecture
+  (`BIB-001/<id de la note>`, avec son passage et sa couleur), une figure de campagne (chemin du
+  `.svg`, vignette), ou toute cible de lien `[[…]]` (référence, jour, campagne, notation, piste,
+  demande) ; sans cible, une remarque libre (`titre`, `lien` facultatif). Une cible compte une
+  seule fois par hypothèse. Page `#/questions` : bilan des états, questions avec leurs hypothèses
+  (balance pour / contre), ↑ ↓ pour l'ordre, export Word (vraies équations) et Markdown pour le
+  directeur ou le comité de suivi. Page `#/questions/HYP-001` : état (un changement demande
+  « pourquoi ? » et va dans l'historique ; une suggestion quand la balance penche, « n pour, aucune
+  contre : Étayée ? »), comment la tester, trois colonnes Pour / Contre / À voir (glisser une pièce
+  d'une colonne à l'autre, note modifiable, retirer), « Mentionnée dans tes notes » : les
+  endroits qui écrivent `[[HYP-001]]`, à classer d'un clic. Ailleurs : « → Hypothèse » sur chaque
+  note de lecture (lecteur et Notes de lecture, avec « H1.1 + » quand elle est déjà au dossier),
+  sur les figures, et une barre sur les références, campagnes et jours ; `[[HYP-001]]` et
+  `[[QUE-001]]` sont des cibles de liens ; questions et hypothèses dans la recherche et Ctrl+K ;
+  tuile du Tableau de bord ; section « Questions de recherche » du Bilan (états changés, pièces
+  ajoutées). Une question ou une hypothèse retirée va dans `.supprimes`.
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)

@@ -32,6 +32,8 @@ export function describePath(path: string): string {
   m = /^lexique\/(LEX-\d+)\.json$/.exec(path);
   if (m) return `Notation ${m[1]}`;
   if (path === "lexique/ignores.json") return "Notations mises de côté";
+  m = /^questions\/(QUE|HYP)-(\d+)\.json$/.exec(path);
+  if (m) return `${m[1] === "QUE" ? "Question de recherche" : "Hypothèse"} ${m[1]}-${m[2]}`;
   m = /^campagnes\/([^/]+)\/notes\//.exec(path);
   if (m) return `Note d'essai (${m[1]})`;
   return path.slice(path.lastIndexOf("/") + 1);

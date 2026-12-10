@@ -412,3 +412,5 @@ These/                    ← dossier choisi une fois par PC
       les notes, liste des notations du manuscrit en Word) ; menu du PC qui tient sur un portable
 - [x] 0.73.0 : liens `[[…]]` entre les notes (propositions en tapant, aperçu au survol, « Cité dans »
       sur les références, jours, campagnes, pistes et demandes, liens cassés signalés)
+- [x] 0.74.0 : questions de recherche et hypothèses (pièces pour et contre depuis les notes de lecture,
+      figures, références, jours ; état avec historique ; mentions à classer ; export Word)

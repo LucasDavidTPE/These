@@ -13,6 +13,7 @@ import { citation } from "./library";
 import { MANUSCRIPTS_DIR, manuscripts, parseState, partVersions, statePath, totals } from "./manuscripts";
 import { deadlines, isMilestone, itemsOnDay } from "./planning";
 import { followUp } from "./requests";
+import { researchActivity } from "./research";
 import { library, paragraphs, planning, requests, type Reader } from "./views";
 
 export const REVIEWS_DIR = "bilans";
@@ -40,6 +41,8 @@ export interface WeekReview {
   next: { day: string; title: string }[];
   /** Focus sessions of the week (« ## Concentration » of the notes), and the time per topic. */
   focus: { sessions: number; minutes: number; days: number; topics: { sujet: string; minutes: number }[] };
+  /** Hypotheses whose state changed, or that got pieces, this week. */
+  hypotheses: { number: string; enonce: string; changes: { statut: string; note: string }[]; added: { pour: number; contre: number; neutre: number } }[];
 }
 
 const inWeek = (day: string, monday: string, sunday: string) => !!day && day >= monday && day <= sunday;
@@ -78,6 +81,7 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
     versions: [],
     feedback: [],
     writing: [],
+    hypotheses: [],
     meetings: [],
     requestsSent: [],
     next: [],
@@ -179,6 +183,11 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
   for (const d of requests(ws)) {
     if (inWeek(d.dateEnvoi, monday, sunday)) r.requestsSent.push({ document: d.document, to: d.interlocuteur, followUp: followUp(d, lib.params) });
   }
+  for (const x of researchActivity(ws, monday, sunday)) {
+    const added = { pour: 0, contre: 0, neutre: 0 };
+    for (const p of x.added) added[p.sens]++;
+    r.hypotheses.push({ number: x.number, enonce: x.h.enonce, changes: x.changes.map((c) => ({ statut: c.statut, note: c.note })), added });
+  }
   return r;
 }
 
@@ -195,7 +204,8 @@ export function isEmpty(r: WeekReview): boolean {
     r.figures.length ||
     r.versions.length ||
     r.feedback.length ||
-    r.requestsSent.length
+    r.requestsSent.length ||
+    r.hypotheses.length
   );
 }
 
@@ -242,6 +252,14 @@ export function reviewMarkdown(r: WeekReview): string {
     ...r.campaignNotes.map((n) => `- ${n.campaign} — ${n.title} : ${short(n.text)}`),
     ...r.figures.map((f) => `- Figure : ${f.title} (${f.campaign})`),
   ]);
+  section(
+    "Questions de recherche",
+    r.hypotheses.map((h) => {
+      const pieces = [h.added.pour && `${h.added.pour} pour`, h.added.contre && `${h.added.contre} contre`, h.added.neutre && `${h.added.neutre} à voir`].filter(Boolean).join(", ");
+      const states = h.changes.map((c) => `passée à « ${c.statut} »${c.note ? ` (${c.note})` : ""}`).join(", puis ");
+      return `- ${h.number} — ${short(h.enonce, 110)} : ${[states, pieces && `pièces ajoutées : ${pieces}`].filter(Boolean).join(" ; ")}`;
+    }),
+  );
   section("Rédaction", [
     ...r.writing.map((w) => `- ${w.document} : ${w.words.toLocaleString("fr-FR")} mots${w.goal ? ` sur ${w.goal.toLocaleString("fr-FR")}` : ""}`),
     ...r.versions.map((v) => `- Version de « ${v.part} »${v.note ? ` : ${v.note}` : ""}`),

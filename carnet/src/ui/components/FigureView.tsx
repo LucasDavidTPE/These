@@ -4,6 +4,8 @@ import { downloadText } from "../../platform/download";
 import { useApp } from "../context";
 import { Icon } from "./Icon";
 import { Dialog } from "./Dialog";
+import { EvidencePicker } from "./Evidence";
+import { research } from "../../core/research";
 import { arrowsTaken, typing } from "../keys";
 
 /** SVG of a figure as an image (scripts inside an SVG never run in an <img>). */
@@ -64,6 +66,7 @@ export function FigureView({ figures, start, onClose }: { figures: CampaignFigur
               </button>
             </span>
           ) : null}
+          {research(ws).hypotheses.length ? <EvidencePicker cible={figure.path} small={false} /> : null}
           <button className="bouton" onClick={() => downloadText(`${figure.name}.svg`, "image/svg+xml", svg)} title="Pour l'insérer dans Word (Insertion → Images) ou une présentation">
             Télécharger (SVG)
           </button>

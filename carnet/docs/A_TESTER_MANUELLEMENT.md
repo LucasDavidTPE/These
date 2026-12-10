@@ -540,3 +540,16 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     `[[n'importe quoi]]` → barré en rouge. Ouvrir la référence citée : section « Cité dans » avec
     la phrase autour ; même chose sur le jour cité. Sur le téléphone, la liste tient au-dessus du
     clavier. Un export Word de l'état de l'art avec `[[BIB-001]]` → la citation (Auteur, année).
+61. **Questions et hypothèses** (PC puis téléphone) : menu « Questions » (téléphone : Plus →
+    Questions de recherche). « + Question » : écrire ta première question, « Enregistrer ». Sous
+    elle, « + Hypothèse » : un énoncé (essayer une formule `$\sigma(T)$`) et comment la tester →
+    la page de l'hypothèse s'ouvre. « + Ajouter une pièce » : chercher un mot d'une de tes notes
+    de lecture, la choisir, « Pour », une phrase, « Ajouter pour ». Recommencer « Contre » avec
+    une référence, puis « Une remarque » (une réunion). Glisser une pièce de « Pour » à « À voir »
+    (PC) ; changer son côté avec les boutons (téléphone). Cliquer « Étayée » → « pourquoi ? » →
+    « Changer l'état » : la ligne apparaît dans l'historique. Ouvrir une note de lecture dans le
+    lecteur : « → Hypothèse » → choisir H1.1 « Pour » ; la note affiche « H1.1 + ». Dans la note
+    du jour, écrire `[[HYP` → choisir l'hypothèse, enregistrer : elle apparaît dans
+    « Mentionnée dans tes notes », à classer d'un clic. « Word » sur la page des questions :
+    le document s'ouvre avec questions, hypothèses, état, pièces et formules. Tableau de bord :
+    tuile « hypothèses tranchées » ; Bilan : section « Questions de recherche ».

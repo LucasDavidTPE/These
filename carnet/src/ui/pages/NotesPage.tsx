@@ -30,6 +30,8 @@ import { LecturesNav } from "../components/LecturesNav";
 import { useWs } from "../context";
 import { NotesTriage } from "../components/NotesTriage";
 import { PlanPicker } from "../components/PlanPicker";
+import { EvidencePicker } from "../components/Evidence";
+import { evidenceIndex } from "../../core/research";
 import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
 import { SAVED_VIEWS_PATH, dropView, keepView, notesQuery, parseSavedViews, savedViewsJson, type SavedView } from "../../core/annotations/savedViews";
 import { TagMap } from "../components/TagMap";
@@ -543,6 +545,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                         <div key={key}>
                           <AnnotationCard
                             a={n.a}
+                            inHypotheses={evidenceIndex(ws).get(noteKey(n.refId, n.a.id))}
                             inPlan={(inPlan.get(noteKey(n.refId, n.a.id)) ?? []).map((s) => planNumbers.get(s)).join(", ")}
                             selected={selected === key}
                             tagSuggestions={tags}
@@ -572,6 +575,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                                 {done === key ? "Copié ✓" : "Copier"}
                               </button>
                               <PlanPicker refId={n.refId} id={n.a.id} />
+                              <EvidencePicker cible={noteKey(n.refId, n.a.id)} />
                             </p>
                           ) : null}
                         </div>

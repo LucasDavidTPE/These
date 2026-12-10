@@ -9,6 +9,7 @@ import { mediumDay } from "./dates";
 import { journalPath } from "./journal";
 import { citation } from "./library";
 import { parseMarkdown, type Inline } from "./markdown";
+import { research } from "./research";
 import { captures, journalDays, library, paragraphs, planning, type Reader } from "./views";
 
 export interface Place {
@@ -16,33 +17,37 @@ export interface Place {
   href: string;
   /** The sentence around (Markdown, formulas between dollars). */
   context: string;
+  /** What the text belongs to, when a link can point to it (a day, a reading note `BIB-001/id`…). */
+  key?: string;
 }
 
 export interface Source {
   label: string;
   href: string;
   text: string;
+  key?: string;
 }
 
 /** Every text where notations may be written. */
 export function textSources(ws: Reader): Source[] {
   const out: Source[] = [];
-  for (const day of journalDays(ws)) out.push({ label: `Note du ${mediumDay(day)}`, href: `#/jour/${day}`, text: ws.read(journalPath(day)) ?? "" });
+  for (const day of journalDays(ws)) out.push({ label: `Note du ${mediumDay(day)}`, href: `#/jour/${day}`, text: ws.read(journalPath(day)) ?? "", key: day });
   const lib = library(ws);
   for (const p of paragraphs(ws)) out.push({ label: `État de l'art · ${p.theme || "sans thème"}`, href: "#/etat-de-l-art", text: p.text });
   const analysis = ws.read("bibliotheque/analyse/analyse-croisee.md");
   if (analysis) out.push({ label: "Analyse croisée", href: "#/etat-de-l-art", text: analysis });
   for (const r of lib.refs) {
     const text = [r.commentaire, r.contribution, ...Object.values(r.fiche)].filter((t) => t.trim()).join("\n\n");
-    if (text) out.push({ label: `Fiche · ${citation(r) || r.id}`, href: `#/lectures/${r.id}`, text });
+    if (text) out.push({ label: `Fiche · ${citation(r) || r.id}`, href: `#/lectures/${r.id}`, text, key: r.id });
   }
   for (const f of ws.list(ANNOTATIONS_DIR)) {
     const m = /\/(BIB-\d+)\.json$/.exec(f.path);
     if (!m) continue;
     const r = lib.byId.get(m[1]!);
-    for (const a of parseAnnotations(m[1]!, f.content).annotations) if (a.note.trim()) out.push({ label: `Note de lecture · ${r ? citation(r) || r.cle : m[1]}, p. ${a.page}`, href: `#/lire/${m[1]}?note=${a.id}`, text: a.note });
+    for (const a of parseAnnotations(m[1]!, f.content).annotations)
+      if (a.note.trim()) out.push({ label: `Note de lecture · ${r ? citation(r) || r.cle : m[1]}, p. ${a.page}`, href: `#/lire/${m[1]}?note=${a.id}`, text: a.note, key: `${m[1]}/${a.id}` });
   }
-  for (const c of campaigns(ws).campaigns) for (const n of campaignNotes(ws, c.slug)) out.push({ label: `Carnet de bord · ${c.titre}`, href: `#/campagnes/${c.slug}`, text: n.text });
+  for (const c of campaigns(ws).campaigns) for (const n of campaignNotes(ws, c.slug)) out.push({ label: `Carnet de bord · ${c.titre}`, href: `#/campagnes/${c.slug}`, text: n.text, key: c.slug });
   for (const c of captures(ws)) out.push({ label: "Boîte", href: "#/boite", text: c.content });
   const plan = ws.read(PLAN_PATH);
   if (plan) {
@@ -52,7 +57,11 @@ export function textSources(ws: Reader): Source[] {
       // A plan that cannot be read is reported by its own page.
     }
   }
-  for (const i of planning(ws).items) if (i.notes.trim()) out.push({ label: i.titre, href: `#/semaine/${i.debut}?element=${i.id}`, text: i.notes });
+  for (const i of planning(ws).items) if (i.notes.trim()) out.push({ label: i.titre, href: `#/semaine/${i.debut}?element=${i.id}`, text: i.notes, key: i.id });
+  const { questions, hypotheses, numbers } = research(ws);
+  for (const q of questions) out.push({ label: `Question ${numbers.get(q.id)}`, href: `#/questions?q=${q.id}`, text: [q.titre, q.detail, q.reponse].filter((t) => t.trim()).join("\n\n"), key: q.id });
+  for (const h of hypotheses)
+    out.push({ label: `Hypothèse ${numbers.get(h.id)}`, href: `#/questions/${h.id}`, text: [h.enonce, h.test, ...h.pieces.map((p) => p.note)].filter((t) => t.trim()).join("\n\n"), key: h.id });
   return out;
 }
 
@@ -91,4 +100,3 @@ export function sourceLines(text: string): Inline[][] {
   }
   return out;
 }
-

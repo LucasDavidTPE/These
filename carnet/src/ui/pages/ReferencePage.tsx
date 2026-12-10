@@ -37,6 +37,7 @@ import { Photos } from "../components/Photos";
 import { readingSheet } from "../../core/sheets";
 import { StateBadge } from "./LibraryPage";
 import { Backlinks } from "../components/Places";
+import { EvidenceBar } from "../components/Evidence";
 
 // The QR code and the sheets: loaded when printing.
 const PrintSheets = lazy(() => import("../components/PrintSheets").then((m) => ({ default: m.PrintSheets })));
@@ -405,6 +406,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
         {kd ? <p className={`petit ${kd.ok && !kd.publicShare ? "discret" : "erreur"}`}>{kd.message}</p> : null}
       </section>
 
+      <EvidenceBar cible={id} />
       <Backlinks keys={[id]} />
 
       <section className="carte">

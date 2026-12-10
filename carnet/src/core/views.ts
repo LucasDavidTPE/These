@@ -4,6 +4,7 @@
  */
 import { ANNOTATIONS_DIR, COLOR_NAMES_PATH, colorLabel, parseAnnotations, parseColorNames } from "./annotations/model";
 import { memo } from "./memo";
+import { research } from "./research";
 import { normalize } from "./text";
 import { dayTitle, mediumDay, shortDay } from "./dates";
 import { INBOX_DIR, captureMoment, captureTitle } from "./inbox";
@@ -298,6 +299,13 @@ export function searchEntries(ws: Reader): SearchEntry[] {
     for (const p of paragraphs(ws)) {
       const r = lib.byId.get(p.reference);
       out.push({ id: `a:${p.path}`, kind: "État de l'art", title: p.theme, detail: r ? citation(r) : undefined, words: p.text, href: r ? `#/lectures/${r.id}` : "#/etat-de-l-art" });
+    }
+    const res = research(ws);
+    for (const q of res.questions)
+      out.push({ id: `q:${q.id}`, kind: "Question", title: `${res.numbers.get(q.id)} · ${q.titre}`, detail: q.statut, words: `${q.detail} ${q.reponse}`, href: `#/questions?q=${q.id}` });
+    for (const h of res.hypotheses) {
+      const words = `${h.id} ${h.test} ${h.pieces.map((x) => `${x.note} ${x.titre ?? ""}`).join(" ")}`;
+      out.push({ id: `h:${h.id}`, kind: "Hypothèse", title: `${res.numbers.get(h.id)} · ${h.enonce}`, detail: h.statut, words, href: `#/questions/${h.id}` });
     }
     for (const c of campaigns(ws).campaigns) {
       out.push({

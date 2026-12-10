@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.74.0",
+    title: "Tes questions et tes hypothèses",
+    detail:
+      "Le fil rouge de la thèse : tes questions de recherche, et pour chaque hypothèse les pièces pour et contre — un passage surligné, une figure d'essai, une référence, un jour du journal. Verse une note de lecture d'un clic depuis le lecteur, change l'état avec sa raison, et sors l'ensemble dans Word pour ton directeur.",
+    href: "#/questions",
+  },
+  {
     version: "0.73.0",
     title: "Des liens entre tes notes",
     detail:

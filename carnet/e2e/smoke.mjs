@@ -43,6 +43,8 @@ const PAGES = [
   "#/soir",
   "#/annee",
   "#/lexique",
+  "#/questions",
+  "#/questions/HYP-001",
   "#/bilan",
   "#/journal",
   "#/boite",
@@ -895,6 +897,63 @@ try {
     await page.goto(BASE + "#/pistes?p=PIS-001");
     if (!(await page.waitForSelector("#piste-PIS-001.vise .cite-dans", { timeout: 5000 }).catch(() => null))) fail("liens : la piste visée, avec « Cité 1 fois »");
     for (const e of errors) fail(`liens : ${e}`);
+    await ctx.close();
+  }
+
+  // Research questions: where the hypotheses stand, a mention sorted, a state changed with why,
+  // a piece added from the page and one from a reference, a new question, the document in Word.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block", acceptDownloads: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.clock.install({ time: new Date("2026-12-10T09:00:00") });
+    await page.goto(BASE + "#/questions");
+    await page.waitForSelector(".question .hyp-ligne", { timeout: 8000 });
+    if ((await page.locator(".question").count()) !== 2 || (await page.locator(".hyp-ligne").count()) !== 5) fail("questions : 2 questions, 5 hypothèses");
+    if (!(await page.isVisible(".bilan-legende >> text=étayée"))) fail("questions : le bilan des états");
+    await page.click(".hyp-ligne >> nth=0");
+    await page.waitForSelector(".hyp-tete >> text=H1.1");
+    const pour = page.locator('.hyp-colonne[data-sens="pour"] .piece');
+    const contre = page.locator('.hyp-colonne[data-sens="contre"] .piece');
+    if ((await pour.count()) !== 2 || (await contre.count()) !== 1) fail("questions : 2 pièces pour, 1 contre sur H1.1");
+    if (!(await page.isVisible(".piece img"))) fail("questions : la figure σ(T) dessinée dans sa pièce");
+    await page.click(".hyp-mentions li >> nth=0 >> button:has-text('Pour')");
+    await page.waitForTimeout(300);
+    if ((await page.locator(".hyp-mentions").count()) || (await pour.count()) !== 3) fail("questions : la note qui écrit [[HYP-001]] classée pour");
+    await page.click(".segments.etats >> text=Étayée");
+    await page.fill(".hyp-pourquoi input", "E3 et E4 concordent");
+    await page.click(".hyp-pourquoi >> text=Changer l'état");
+    if (!(await page.waitForSelector(".hyp-historique li >> nth=0 >> text=E3 et E4 concordent", { timeout: 3000 }).catch(() => null))) fail("questions : le changement d'état gardé avec sa raison");
+    await page.click(".hyp-pieces-tete >> text=+ Ajouter une pièce");
+    await page.fill('.feuille input[type="search"]', "boundary");
+    await page.click(".choix-pieces button >> nth=0");
+    await page.click('.ajout-piece-sens button:has-text("Contre")');
+    await page.click(".feuille-pied >> text=Ajouter contre");
+    await page.waitForTimeout(300);
+    if ((await contre.count()) !== 2) fail("questions : une note de lecture ajoutée contre");
+    await page.goto(BASE + "#/lectures/BIB-003");
+    await page.click(".barre-pieces button");
+    await page.click('.choix-hyp li:has-text("H1.2") button:has-text("Pour")');
+    await page.keyboard.press("Escape");
+    await page.goto(BASE + "#/questions/HYP-002");
+    if (!(await page.waitForSelector('.hyp-colonne[data-sens="pour"] .piece >> text=Dubois et al. (2021)', { timeout: 3000 }).catch(() => null))) fail("questions : une référence versée à H1.2 depuis sa fiche");
+    await page.goto(BASE + "#/questions");
+    await page.click(".page-tete >> text=+ Question");
+    await page.fill(".feuille textarea >> nth=0", "Quel critère de rupture retenir ?");
+    await page.click(".feuille-pied >> text=Enregistrer");
+    await page.waitForSelector(".question >> text=Q3");
+    await page.click(".question:has-text('Q3') >> text=+ Hypothèse");
+    await page.fill(".feuille textarea >> nth=0", "La contrainte de rupture suffit");
+    await page.click(".feuille-pied >> text=Enregistrer");
+    if (!(await page.waitForSelector(".hyp-tete >> text=H3.1", { timeout: 3000 }).catch(() => null))) fail("questions : nouvelle hypothèse H3.1, ouverte aussitôt");
+    await page.goto(BASE + "#/questions");
+    const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click(".page-tete button:has-text('Word')")]);
+    const { unzipSync, strFromU8 } = createRequire(import.meta.url)("fflate");
+    const xml = strFromU8(unzipSync(readFileSync(await docx.path()))["word/document.xml"]);
+    if (!xml.includes("H1.1. ") || !xml.includes("<m:oMath>") || !xml.includes("Étayée — 3 pour, 2 contre")) fail("questions en Word : hypothèses, formules, état et pièces");
+    for (const e of errors) fail(`questions : ${e}`);
     await ctx.close();
   }
 

@@ -11,12 +11,13 @@ import { findSymbol, isSymbol, kindOf, lexicon, lexiconIndex } from "./lexicon";
 import { citation } from "./library";
 import type { Inline } from "./markdown";
 import { memo } from "./memo";
+import { balance, hypothesisOf, questionOf, research } from "./research";
 import { around, sourceLines, textSources, type Place } from "./sources";
 import { texPlain } from "./tex";
 import { normalize } from "./text";
 import { itemWhen, journalDays, leads, library, planning, requests, type Reader } from "./views";
 
-export type LinkKind = "reference" | "jour" | "notation" | "piste" | "demande" | "campagne" | "element";
+export type LinkKind = "reference" | "jour" | "notation" | "piste" | "demande" | "campagne" | "element" | "question" | "hypothese";
 
 /** How each kind is named, and the family colour of its pages. */
 export const LINK_KINDS: Record<LinkKind, { label: string; tone: string }> = {
@@ -27,6 +28,8 @@ export const LINK_KINDS: Record<LinkKind, { label: string; tone: string }> = {
   demande: { label: "Demande", tone: "lecture" },
   campagne: { label: "Campagne", tone: "essais" },
   element: { label: "Planning", tone: "temps" },
+  question: { label: "Question", tone: "pilotage" },
+  hypothese: { label: "Hypothèse", tone: "pilotage" },
 };
 
 export interface LinkTarget {
@@ -44,6 +47,15 @@ export interface LinkTarget {
   words: string;
 }
 
+/** About 48 characters, cut between words. */
+const short = (s: string, n = 48) => (s.length > n ? `${s.slice(0, n).replace(/\s\S*$/, "")}…` : s);
+/** A statement without its Markdown marks (formulas kept between dollars). */
+const plainText = (s: string) =>
+  s
+    .replace(/\s*\n\s*/g, " ")
+    .replace(/\*\*|__|\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (m, t: string, l: string) => (m.startsWith("[[") ? l || t : ""))
+    .trim();
+
 const firstLine = (s: string) =>
   s
     .split("\n")
@@ -60,14 +72,36 @@ export function linkTargets(ws: Reader): LinkTarget[] {
     const out: LinkTarget[] = [];
     for (const r of library(ws).refs)
       out.push({ key: r.id, kind: "reference", title: citation(r) || r.cle || r.id, detail: r.titre, href: `#/lectures/${r.id}`, words: `${r.cle} ${r.titre} ${r.auteurs}` });
+    const { questions, hypotheses, numbers } = research(ws);
+    const titles = new Map(questions.map((q) => [q.id, q.titre]));
+    for (const h of hypotheses)
+      out.push({
+        key: h.id,
+        kind: "hypothese",
+        title: `${numbers.get(h.id)} · ${short(plainText(h.enonce))}`,
+        detail: [h.statut, titles.get(h.question)].filter(Boolean).join(" · "),
+        href: `#/questions/${h.id}`,
+        words: h.enonce,
+      });
+    for (const q of questions) out.push({ key: q.id, kind: "question", title: `${numbers.get(q.id)} · ${short(q.titre)}`, detail: q.statut, href: `#/questions?q=${q.id}`, words: q.titre });
     for (const n of lexicon(ws)) {
       const symbol = isSymbol(kindOf(n));
-      out.push({ key: n.id, kind: "notation", title: symbol ? texPlain(n.symbole) : n.symbole, detail: n.nom, href: `#/lexique?n=${n.id}`, ...(symbol ? { tex: n.symbole } : {}), words: `${n.symbole} ${n.nom}` });
+      out.push({
+        key: n.id,
+        kind: "notation",
+        title: symbol ? texPlain(n.symbole) : n.symbole,
+        detail: n.nom,
+        href: `#/lexique?n=${n.id}`,
+        ...(symbol ? { tex: n.symbole } : {}),
+        words: `${n.symbole} ${n.nom}`,
+      });
     }
     for (const day of [...journalDays(ws)].reverse()) out.push(dayTarget(day, notesSection(ws.read(journalPath(day)) ?? "")));
-    for (const c of campaigns(ws).campaigns) out.push({ key: c.slug, kind: "campagne", title: c.titre, detail: [c.statut, c.materiau].filter(Boolean).join(" · "), href: `#/campagnes/${c.slug}`, words: c.type });
+    for (const c of campaigns(ws).campaigns)
+      out.push({ key: c.slug, kind: "campagne", title: c.titre, detail: [c.statut, c.materiau].filter(Boolean).join(" · "), href: `#/campagnes/${c.slug}`, words: c.type });
     for (const l of leads(ws)) out.push({ key: l.id, kind: "piste", title: l.sujet || l.id, detail: [l.statut, l.constat].filter(Boolean).join(" · "), href: `#/pistes?p=${l.id}`, words: l.suite });
-    for (const d of requests(ws)) out.push({ key: d.id, kind: "demande", title: d.document || d.id, detail: [d.statut, d.interlocuteur].filter(Boolean).join(" · "), href: `#/demandes?d=${d.id}`, words: d.references });
+    for (const d of requests(ws))
+      out.push({ key: d.id, kind: "demande", title: d.document || d.id, detail: [d.statut, d.interlocuteur].filter(Boolean).join(" · "), href: `#/demandes?d=${d.id}`, words: d.references });
     for (const i of planning(ws).items) out.push({ key: i.id, kind: "element", title: i.titre || i.id, detail: itemWhen(i), href: `#/semaine/${i.debut}?element=${i.id}`, words: i.notes });
     return out;
   });
@@ -163,14 +197,14 @@ export function backlinks(ws: Reader): Backlinks {
         parts.forEach((p: Inline, k) => {
           if (p.type === "wiki") {
             const t = resolveLink(ws, p.target);
-            const place = { label: src.label, href: src.href, context: around(parts, k) };
+            const place: Place = { label: src.label, href: src.href, context: around(parts, k), ...(src.key ? { key: src.key } : {}) };
             // A note that links to itself is not a backlink.
             if (t && t.href !== src.href) add(t.key, place);
             else if (!t) broken.push({ target: p.target, place });
           } else if (p.type === "cite") {
             for (const id of citedIds(p.raw)) {
               const t = resolveLink(ws, id);
-              if (t?.kind === "reference" && t.href !== src.href) add(t.key, { label: src.label, href: src.href, context: around(parts, k) });
+              if (t?.kind === "reference" && t.href !== src.href) add(t.key, { label: src.label, href: src.href, context: around(parts, k), ...(src.key ? { key: src.key } : {}) });
             }
           }
         });
@@ -194,11 +228,29 @@ export function linkPreview(ws: Reader, t: LinkTarget): string {
     }
     case "jour": {
       const notes = notesSection(ws.read(journalPath(t.key)) ?? "").trim();
-      return notes ? notes.split("\n").filter((l) => l.trim()).slice(0, 4).join("\n") : "Pas encore de note ce jour-là.";
+      return notes
+        ? notes
+            .split("\n")
+            .filter((l) => l.trim())
+            .slice(0, 4)
+            .join("\n")
+        : "Pas encore de note ce jour-là.";
     }
     case "notation": {
       const n = lexicon(ws).find((x) => x.id === t.key);
       return n ? [n.nom + (n.unite.trim() ? ` [${n.unite}]` : ""), n.definition].filter((s) => s.trim()).join("\n") : t.detail;
+    }
+    case "hypothese": {
+      const h = hypothesisOf(ws, t.key);
+      if (!h) return t.detail;
+      const b = balance(h);
+      const counts = [b.pour && `${b.pour} pour`, b.contre && `${b.contre} contre`, b.neutre && `${b.neutre} à voir`].filter(Boolean).join(" · ");
+      return [h.enonce, `**${h.statut}**${counts ? ` — ${counts}` : ""}`].join("\n");
+    }
+    case "question": {
+      const q = questionOf(ws, t.key);
+      const n = q ? (research(ws).byQuestion.get(q.id) ?? []).length : 0;
+      return q ? [q.titre, `**${q.statut}** — ${n} hypothèse${n > 1 ? "s" : ""}`, q.detail].filter((s) => s.trim()).join("\n") : t.detail;
     }
     case "piste": {
       const l = leads(ws).find((x) => x.id === t.key);
@@ -213,4 +265,3 @@ export function linkPreview(ws: Reader, t: LinkTarget): string {
 export function linkLabel(ws: Reader) {
   return (target: string) => resolveLink(ws, target)?.title;
 }
-

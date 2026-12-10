@@ -34,6 +34,8 @@ import { Icon } from "../components/Icon";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { PageThumbs } from "../components/reader/PageThumbs";
 import { PlanPicker } from "../components/PlanPicker";
+import { EvidencePicker } from "../components/Evidence";
+import { evidenceIndex } from "../../core/research";
 import { ColorPicker } from "../components/ColorPicker";
 import { anchorPassages } from "../../core/annotations/aiReading";
 import { PLAN_PATH, noteKey, numbering, parsePlan, placements } from "../../core/annotations/plan";
@@ -668,6 +670,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
           {i === 0 || shown[i - 1]!.page !== a.page ? <h3 className="annotations-page">Page {a.page}</h3> : null}
           <AnnotationCard
             a={a}
+            inHypotheses={evidenceIndex(ws).get(noteKey(id, a.id))}
             inPlan={(inPlan.get(noteKey(id, a.id)) ?? []).map((s) => planNumbers.get(s)).join(", ")}
             selected={selected === a.id}
             focusNote={focusNote}
@@ -694,6 +697,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
                   </button>
                 ) : null}
                 <PlanPicker refId={id} id={a.id} />
+                <EvidencePicker cible={`${id}/${a.id}`} />
               </>
             }
           />

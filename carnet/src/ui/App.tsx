@@ -29,6 +29,8 @@ const ManuscriptPage = lazy(() => import("./pages/ManuscriptPage").then((m) => (
 const CampaignPage = lazy(() => import("./pages/CampaignPage").then((m) => ({ default: m.CampaignPage })));
 const CampaignsPage = lazy(() => import("./pages/CampaignsPage").then((m) => ({ default: m.CampaignsPage })));
 const LexiconPage = lazy(() => import("./pages/LexiconPage").then((m) => ({ default: m.LexiconPage })));
+const QuestionsPage = lazy(() => import("./pages/QuestionsPage").then((m) => ({ default: m.QuestionsPage })));
+const HypothesisPage = lazy(() => import("./pages/QuestionsPage").then((m) => ({ default: m.HypothesisPage })));
 const YearPage = lazy(() => import("./pages/YearPage").then((m) => ({ default: m.YearPage })));
 const EveningPage = lazy(() => import("./pages/EveningPage").then((m) => ({ default: m.EveningPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
@@ -192,6 +194,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "lexique":
       page = <LexiconPage key={route.query.toString()} focus={route.query.get("n") ?? undefined} view={route.query.get("vue") ?? undefined} define={route.query.get("definir") ?? undefined} />;
       break;
+    case "questions":
+      page = route.args[0] ? <HypothesisPage key={route.args[0]} id={route.args[0]} /> : <QuestionsPage key={route.query.get("q") ?? ""} focus={route.query.get("q") ?? undefined} />;
+      break;
     case "echeances":
       page = <DeadlinesPage />;
       break;
@@ -252,6 +257,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <NavLink href="#/journal" icon="journal" tone="temps" label="Journal" active={p === "journal"} />
           <NavLink href="#/bilan" icon="tache" tone="temps" label="Bilan de la semaine" active={p === "bilan"} />
           <span className="nav-separateur" aria-hidden />
+          <NavLink href="#/questions" icon="boussole" tone="pilotage" label="Questions" active={p === "questions"} />
           <NavLink
             href="#/lectures"
             icon="livre"
@@ -333,6 +339,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
             "campagnes",
             "manuscrits",
             "lexique",
+            "questions",
             "journal",
             "echeances",
             "concentration",

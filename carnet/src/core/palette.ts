@@ -24,6 +24,7 @@ export const PAGES: readonly SearchEntry[] = [
   page("Campagnes d'essais", "#/campagnes", "essais figures python"),
   page("Manuscrits", "#/manuscrits", "word rédaction fusion versions retours"),
   page("Lexique et notations", "#/lexique", "notations nomenclature symboles sigles glossaire unités formules"),
+  page("Questions de recherche", "#/questions", "hypothèses problématique fil rouge pour contre pièces preuves csi comité de suivi"),
   page("Ta thèse cette année", "#/annee", "année rétrospective bilan annuel wrapped souvenirs image"),
   page("Fermer la journée", "#/soir", "soir rituel bilan du jour reporter demain fin de journée"),
   page("Concentration", "#/concentration", "pomodoro minuteur chrono session focus pause travail"),

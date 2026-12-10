@@ -23,6 +23,7 @@ export function MorePage() {
     [
       "Le travail",
       [
+        ["#/questions", "boussole", "Questions de recherche", "pilotage"],
         ["#/etat-de-l-art", "note", "État de l'art", "lecture"],
         ["#/manuscrits", "manuscrit", "Manuscrits", "ecriture"],
         ["#/lexique", "sigma", "Lexique et notations", "ecriture"],

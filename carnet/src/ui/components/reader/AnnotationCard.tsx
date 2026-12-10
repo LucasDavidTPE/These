@@ -24,6 +24,8 @@ interface Props {
   extra?: ReactNode;
   /** The sections of the writing plan where the note is placed (« 1.2 »). */
   inPlan?: string;
+  /** The hypotheses it counts for (« H1.1 +, H2.1 − »). */
+  inHypotheses?: string;
 }
 
 export const parseTags = (s: string) => [
@@ -36,7 +38,7 @@ export const parseTags = (s: string) => [
 ];
 
 /** One reading note: the passage, its colour, what you think of it and its tags. */
-export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onGoTo, onChange, onRemove, extra, inPlan }: Props) {
+export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onGoTo, onChange, onRemove, extra, inPlan, inHypotheses }: Props) {
   const [note, setNote] = useState(a.note);
   const [tags, setTags] = useState(a.tags.join(", "));
   const area = useRef<HTMLTextAreaElement>(null);
@@ -66,6 +68,11 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, 
       <button className="annotation-tete" onClick={onSelect} aria-expanded={editable ? selected : undefined}>
         <span className="annotation-couleur">{label}</span>
         <span className="discret petit">
+          {inHypotheses ? (
+            <span className="dans-hypothese" title={`Pièce des hypothèses ${inHypotheses} (+ pour, − contre, ? à voir)`}>
+              {inHypotheses} ·{" "}
+            </span>
+          ) : null}
           {inPlan ? (
             <span className="dans-plan" title={`Dans le plan de rédaction : ${inPlan}`}>
               plan {inPlan} ·{" "}
