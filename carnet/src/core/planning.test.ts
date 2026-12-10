@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readingSession, deadlines, emptyItem, idOfPath, itemJson, itemsOnDay, nextId, parseCategories, parseItem, validate, DEFAULT_CATEGORIES } from "./planning";
+import { readingSession, deadlines, weekBars, isPeriod, emptyItem, idOfPath, itemJson, itemsOnDay, nextId, parseCategories, parseItem, validate, DEFAULT_CATEGORIES } from "./planning";
+import type { PlanningItem } from "./planning";
 
 // An item written by the old app (planning/PH-0003.json).
 const OLD = `{
@@ -92,3 +93,41 @@ describe("planning", () => {
     expect(readingSession(new Date(2026, 10, 28, 11, 0), 1)).toMatchObject({ debut: "2026-11-30", heureDebut: "09:00" });
   });
 });
+
+describe("weekBars", () => {
+  const week = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
+  const p = (id: string, debut: string, fin: string, m: Partial<PlanningItem> = {}) => emptyItem(id, debut, { titre: id, fin, ...m });
+
+  it("keeps only the periods of several days that cross the week", () => {
+    const items = [
+      p("PH-0001", "2026-12-01", "2026-12-18"),
+      p("PH-0002", "2026-12-09", ""), // milestone
+      p("PH-0003", "2026-12-09", "2026-12-09"), // one day
+      p("PH-0004", "2026-12-09", "2026-12-10", { heureDebut: "09:00", heureFin: "10:00" }),
+      p("PH-0005", "2026-12-14", "2026-12-20"), // next week
+      p("PH-0006", "2026-12-08", "2026-12-09", { actif: false }),
+    ];
+    expect(weekBars(items, week).map((b) => b.item.id)).toEqual(["PH-0001"]);
+    expect(isPeriod(items[0]!)).toBe(true);
+    expect(isPeriod(items[2]!)).toBe(false);
+  });
+
+  it("clips to the week and says when a period goes on", () => {
+    const [bar] = weekBars([p("PH-0001", "2026-12-01", "2026-12-09")], week);
+    expect(bar).toMatchObject({ from: 0, to: 2, before: true, after: false, lane: 0 });
+    const [end] = weekBars([p("PH-0001", "2026-12-12", "2026-12-30")], week);
+    expect(end).toMatchObject({ from: 5, to: 6, before: false, after: true });
+  });
+
+  it("packs the bars on as few rows as possible", () => {
+    const items = [p("A", "2026-12-07", "2026-12-08"), p("B", "2026-12-09", "2026-12-11"), p("C", "2026-12-08", "2026-12-12"), p("D", "2026-12-01", "2026-12-31")];
+    const lanes = Object.fromEntries(weekBars(items, week).map((b) => [b.item.id, b.lane]));
+    expect(lanes).toEqual({ D: 0, A: 1, C: 2, B: 1 });
+  });
+
+  it("hides the periods of a hidden category", () => {
+    const cats = [{ id: "essais", nom: "Essais", couleur: "#000", active: false }];
+    expect(weekBars([p("PH-0001", "2026-12-08", "2026-12-09", { categorie: "essais" })], week, cats)).toEqual([]);
+  });
+});
+

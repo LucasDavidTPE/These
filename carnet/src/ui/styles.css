@@ -814,8 +814,64 @@ main {
 }
 
 .semaine {
+  --colonnes: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.7fr));
   display: grid;
   gap: 8px;
+}
+
+/* Periods of several days: a list on top of the week on the phone, bars across the days on the PC. */
+.periodes {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.periodes-titre {
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--discret);
+}
+
+.periode {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-left: 3px solid var(--couleur);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--couleur) 22%, var(--surface));
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.periode:hover {
+  background: color-mix(in srgb, var(--couleur) 32%, var(--surface));
+}
+
+.periode-titre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.periode-dates {
+  flex: none;
+  color: var(--discret);
+  font-size: 0.78rem;
+}
+
+.jour-place {
+  display: none;
 }
 
 .jour {
@@ -915,12 +971,108 @@ main {
 
 @media (min-width: 900px) {
   .semaine {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.7fr));
+    grid-template-columns: var(--colonnes);
+    grid-template-rows: auto auto 1fr;
+    row-gap: 0;
     align-items: stretch;
   }
 
+  /* Each day spans the three rows (name, periods, content): the bars lie across the columns. */
   .jour {
+    grid-row: 1 / 4;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 240px;
+  }
+
+  .jour-place {
+    display: block;
+  }
+
+  /* Placed by hand: the periods row lies across all the columns. */
+  .jour:nth-child(1) {
+    grid-column: 1;
+  }
+  .jour:nth-child(2) {
+    grid-column: 2;
+  }
+  .jour:nth-child(3) {
+    grid-column: 3;
+  }
+  .jour:nth-child(4) {
+    grid-column: 4;
+  }
+  .jour:nth-child(5) {
+    grid-column: 5;
+  }
+  .jour:nth-child(6) {
+    grid-column: 6;
+  }
+  .jour:nth-child(7) {
+    grid-column: 7;
+  }
+
+  .jour-corps {
+    align-content: start;
+  }
+
+  .periodes {
+    order: 0;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: var(--colonnes);
+    column-gap: 8px;
+    row-gap: 3px;
+    padding-bottom: 6px;
+    pointer-events: none;
+  }
+
+  .periodes-titre,
+  .periode-dates {
+    display: none;
+  }
+
+  .periode {
+    pointer-events: auto;
+    margin-inline: 6px;
+    padding-block: 3px;
+  }
+
+  /* A period that goes on before or after the week: a point at that end. */
+  .periode.avant {
+    margin-left: 0;
+    padding-left: 14px;
+    border-left: 0;
+    border-radius: 0 5px 5px 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 8px 50%);
+  }
+
+  .periode.apres {
+    margin-right: 0;
+    padding-right: 14px;
+    border-radius: 5px 0 0 5px;
+    clip-path: polygon(
+      0 0,
+      calc(100% - 8px) 0,
+      100% 50%,
+      calc(100% - 8px) 100%,
+      0 100%
+    );
+  }
+
+  .periode.avant.apres {
+    border-radius: 0;
+    clip-path: polygon(
+      0 0,
+      calc(100% - 8px) 0,
+      100% 50%,
+      calc(100% - 8px) 100%,
+      0 100%,
+      8px 50%
+    );
   }
 
   .jour.weekend {
@@ -2651,7 +2803,8 @@ body.imprimer {
 /* ---- What's new ---- */
 .nouveautes {
   border-color: var(--accent);
-  background: linear-gradient(var(--accent-doux), var(--accent-doux)) padding-box;
+  background: linear-gradient(var(--accent-doux), var(--accent-doux))
+    padding-box;
 }
 
 .nouveautes ul {
@@ -2743,7 +2896,7 @@ body.imprimer {
   }
 
   body.imprimer-semaine .semaine {
-    grid-template-columns: repeat(7, 1fr) !important;
+    --colonnes: repeat(7, minmax(0, 1fr));
   }
 
   body.imprimer-semaine .jour {
@@ -3070,7 +3223,8 @@ body.imprimer {
   font-size: calc(var(--text-scale-factor) * var(--font-height));
   --scale-x: 1;
   --rotate: 0deg;
-  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
 }
 
 .textLayer .markedContent {
@@ -3290,12 +3444,20 @@ body.imprimer {
   transition: opacity 0.15s ease;
 }
 
-.couleur-option:not([aria-checked="true"]):is(:hover, :focus-visible, :active)::after {
+.couleur-option:not([aria-checked="true"]):is(
+    :hover,
+    :focus-visible,
+    :active
+  )::after {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
 }
 
-.couleur-option:not([aria-checked="true"]):is(:hover, :focus-visible, :active)::before {
+.couleur-option:not([aria-checked="true"]):is(
+    :hover,
+    :focus-visible,
+    :active
+  )::before {
   opacity: 1;
 }
 
@@ -3409,7 +3571,12 @@ body.imprimer {
 
   .panneau-poignee:hover,
   .panneau-poignee.actif {
-    background: linear-gradient(90deg, transparent 4px, var(--accent) 4px 6px, transparent 6px);
+    background: linear-gradient(
+      90deg,
+      transparent 4px,
+      var(--accent) 4px 6px,
+      transparent 6px
+    );
   }
 
   .lecteur.avec-pdf .lecteur-panneau {
@@ -4046,7 +4213,11 @@ kbd {
   cursor: pointer;
   font-weight: 600;
   color: var(--texte);
-  background: color-mix(in srgb, var(--accent) calc(var(--f) * 55%), var(--surface));
+  background: color-mix(
+    in srgb,
+    var(--accent) calc(var(--f) * 55%),
+    var(--surface)
+  );
 }
 
 .case-vide {
@@ -5290,4 +5461,10 @@ kbd {
 
 details.carte:not([open]) {
   gap: 0;
+}
+
+/* In the narrow columns of the week, a milestone is read in full rather than cut. */
+.semaine .puce {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

@@ -158,6 +158,50 @@ export function itemsOnDay(items: readonly PlanningItem[], day: string, categori
     });
 }
 
+/** A period of several days, outside timed items and milestones. */
+export const isPeriod = (i: PlanningItem) => !isTimed(i) && !isMilestone(i) && lastDay(i) > i.debut;
+
+/** A period drawn across the days of a week: columns `from`..`to` (0 = Monday), on row `lane`. */
+export interface WeekBar {
+  item: PlanningItem;
+  from: number;
+  to: number;
+  /** Started before this week / goes on after it. */
+  before: boolean;
+  after: boolean;
+  lane: number;
+}
+
+/**
+ * The periods of a week, as bars packed on as few rows as possible: the longest first, so the
+ * big periods stay on top from one week to the next.
+ */
+export function weekBars(items: readonly PlanningItem[], days: readonly string[], categories: readonly Category[] = []): WeekBar[] {
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (first === undefined || last === undefined) return [];
+  const hidden = new Set(categories.filter((c) => !c.active).map((c) => c.id));
+  const bars = items
+    .filter((i) => i.actif && !hidden.has(i.categorie) && isPeriod(i) && i.debut <= last && lastDay(i) >= first)
+    .map((item) => ({
+      item,
+      from: Math.max(0, daysBetween(first, item.debut)),
+      to: Math.min(days.length - 1, daysBetween(first, lastDay(item))),
+      before: item.debut < first,
+      after: lastDay(item) > last,
+      lane: 0,
+    }))
+    .sort((a, b) => a.from - b.from || b.to - b.from - (a.to - a.from) || daysBetween(b.item.debut, lastDay(b.item)) - daysBetween(a.item.debut, lastDay(a.item)) || a.item.titre.localeCompare(b.item.titre, "fr"));
+  const ends: number[] = [];
+  for (const bar of bars) {
+    let lane = ends.findIndex((end) => end < bar.from);
+    if (lane < 0) lane = ends.length;
+    ends[lane] = bar.to;
+    bar.lane = lane;
+  }
+  return bars;
+}
+
 export interface Deadline {
   item: PlanningItem;
   /** The date that matters: the milestone, or the end of a period. */
