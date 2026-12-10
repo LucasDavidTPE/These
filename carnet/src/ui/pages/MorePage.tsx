@@ -17,6 +17,7 @@ export function MorePage() {
         ["#/journal", "journal", "Journal", "temps"],
         ["#/bilan", "tache", "Bilan de la semaine", "temps"],
         ["#/concentration", "minuteur", "Concentration", "temps"],
+        ["#/soir", "lune", "Fermer la journée", "temps"],
       ],
     ],
     [

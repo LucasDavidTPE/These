@@ -489,3 +489,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     téléphone, Plus → trois groupes ; Tableau de bord → tuiles avec icône et jauge. Les titres
     sont à empattements, même hors connexion (polices dans l'appli). Après réinstallation, la
     nouvelle icône (carnet crème, marque-page terracotta) apparaît sur l'écran d'accueil.
+
+55. **Fermer la journée** (le soir, après 16 h) : Aujourd'hui → « Fermer la journée » (ou l'icône
+    lune) → les tâches cochées et le temps de concentration ; pour chaque tâche restante choisir
+    Demain / Plus tard / Abandon / Fait ; écrire un mot ; noter « la première chose à faire » →
+    « Fermer la journée » → « Bonne soirée ». Vérifier : demain (lundi si on est vendredi) a les
+    tâches reportées et la première chose ; la Boîte a les « Plus tard » ; la note du jour garde le
+    mot et une section « Fermeture » ; Aujourd'hui affiche « Journée fermée ».

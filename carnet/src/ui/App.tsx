@@ -25,6 +25,7 @@ import { FocusRecorder } from "./components/FocusRecorder";
 const ManuscriptPage = lazy(() => import("./pages/ManuscriptPage").then((m) => ({ default: m.ManuscriptPage })));
 const CampaignPage = lazy(() => import("./pages/CampaignPage").then((m) => ({ default: m.CampaignPage })));
 const CampaignsPage = lazy(() => import("./pages/CampaignsPage").then((m) => ({ default: m.CampaignsPage })));
+const EveningPage = lazy(() => import("./pages/EveningPage").then((m) => ({ default: m.EveningPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const LeadsPage = lazy(() => import("./pages/LeadsPage").then((m) => ({ default: m.LeadsPage })));
 const ManuscriptsPage = lazy(() => import("./pages/ManuscriptsPage").then((m) => ({ default: m.ManuscriptsPage })));
@@ -195,6 +196,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "concentration":
       page = <FocusPage />;
       break;
+    case "soir":
+      page = <EveningPage />;
+      break;
     case "reglages":
       page = <SettingsPage />;
       break;
@@ -319,6 +323,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
             "journal",
             "echeances",
             "concentration",
+            "soir",
             "recherche",
             "reglages",
             "a-regler",

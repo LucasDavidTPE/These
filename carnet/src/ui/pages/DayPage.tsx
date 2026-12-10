@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { dayTitle, daysBetween, relativeDay, shiftDay, shortDay } from "../../core/dates";
 import { focusLines, journalPath, notesSection, setNotesSection, tasks } from "../../core/journal";
 import { glance, greeting, type GlanceChip } from "../../core/welcome";
+import { isClosed } from "../../core/closing";
 import { choosePhase, minutesText, setTopic, start } from "../../core/focus";
 import { plural } from "../../core/text";
 import { unlockSound } from "../../platform/alert";
@@ -90,8 +91,20 @@ export function DayPage({ day: wanted }: { day?: string }) {
             ) : (
               <p className="accueil-vide">Une page blanche : ajoute une première tâche ci-dessous.</p>
             )}
+            {isClosed(note.content) ? (
+              <a className="accueil-soir fermee" href="#/soir">
+                <Icon name="lune" size={16} /> Journée fermée
+              </a>
+            ) : new Date().getHours() >= 16 ? (
+              <a className="accueil-soir" href="#/soir">
+                <Icon name="lune" size={16} /> Fermer la journée
+              </a>
+            ) : null}
           </div>
           <div className="accueil-nav">
+            <a className="icone" href="#/soir" aria-label="Fermer la journée" title="Fermer la journée">
+              <Icon name="lune" />
+            </a>
             <a className="icone" href={`#/jour/${shiftDay(day, -1)}`} aria-label="Jour précédent">
               <Icon name="gauche" />
             </a>

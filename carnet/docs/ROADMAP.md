@@ -400,3 +400,5 @@ These/                    ← dossier choisi une fois par PC
       un effacement des données du navigateur, stockage persistant
 - [x] 0.67.0 : nouveau look « Atelier » (polices Fraunces et Manrope hébergées, menu vert forêt,
       accent terracotta, accueil d'Aujourd'hui, couleurs par famille de pages, icône, thème sombre)
+- [x] 0.68.0 : « Fermer la journée », rituel du soir (sort de chaque tâche restante, mot du soir,
+      regard sur le prochain jour ouvré, trace `## Fermeture`)

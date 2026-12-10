@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.68.0",
+    title: "Fermer la journée",
+    detail:
+      "Le soir, « Fermer la journée » (sur Aujourd'hui à partir de 16 h, ou l'icône lune) : ce que tu as fait, un sort pour chaque tâche restante (demain, plus tard dans la Boîte, abandon, ou fait finalement), un mot sur la journée, un regard sur demain et la première chose à faire. Le lendemain commence propre ; le vendredi, la suite va à lundi.",
+    href: "#/soir",
+  },
+  {
     version: "0.67.0",
     title: "Un nouveau look : « Atelier »",
     detail:

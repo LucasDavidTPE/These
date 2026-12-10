@@ -40,6 +40,7 @@ const PAGES = [
   "#/manuscrits/these",
   "#/echeances",
   "#/concentration",
+  "#/soir",
   "#/bilan",
   "#/journal",
   "#/boite",
@@ -718,6 +719,36 @@ try {
     if ((await page.locator(".focus-sessions li").count()) !== 1) fail("concentration : session écrite une seule fois");
     await page.goto(BASE + "#/");
     if (!(await page.waitForSelector(".jour-concentration >> text=1 session de concentration · 50 min", { timeout: 3000 }).catch(() => null))) fail("concentration : dans la note du jour");
+    await ctx.close();
+  }
+
+  // Evening ritual: on a Friday, one task to Monday, one to the inbox, a sentence, a first task.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`fermer la journée : ${e.message}`));
+    await page.clock.install({ time: new Date("2026-12-11T18:30:00") });
+    await page.goto(BASE + "#/");
+    await page.waitForSelector(".accueil");
+    if (!(await page.isVisible(".accueil-soir >> text=Fermer la journée"))) fail("fermer la journée : proposé le soir sur Aujourd'hui");
+    await page.click(".accueil-soir");
+    await page.waitForSelector(".soir-etape");
+    if (!(await page.isVisible('.soir-etape h2 >> text=/Lundi, 14 décembre/'))) fail("fermer la journée : le vendredi, la suite est lundi");
+    await page.click('[aria-label="Que faire de : Préparer les figures σ(T) pour la réunion"] >> text=Plus tard');
+    await page.fill('textarea[aria-label="Un mot sur la journée"]', "Semaine dense mais E4 tient.");
+    await page.fill(".soir-premiere input", "Écrire l'introduction du chapitre 3");
+    await page.click(".soir-fermer button");
+    if (!(await page.waitForSelector("text=Bonne soirée", { timeout: 4000 }).catch(() => null))) fail("fermer la journée : écran de fin");
+    await page.goto(BASE + "#/jour/2026-12-14");
+    await page.waitForSelector(".taches");
+    for (const t of ["Relire la section 2.3", "Écrire l'introduction du chapitre 3"]) if (!(await page.isVisible(`.taches >> text=${t}`))) fail(`fermer la journée : « ${t} » lundi`);
+    if (await page.isVisible(".taches >> text=Préparer les figures")) fail("fermer la journée : la tâche « plus tard » n'est pas lundi");
+    await page.goto(BASE + "#/boite");
+    if (!(await page.waitForSelector("text=Préparer les figures σ(T) pour la réunion", { timeout: 3000 }).catch(() => null))) fail("fermer la journée : « plus tard » dans la boîte");
+    await page.goto(BASE + "#/");
+    if (!(await page.waitForSelector(".accueil-soir.fermee", { timeout: 3000 }).catch(() => null))) fail("fermer la journée : « Journée fermée » sur Aujourd'hui");
+    if (!(await page.isVisible("text=Semaine dense mais E4 tient."))) fail("fermer la journée : le mot du soir dans les notes");
+    if (await page.isVisible(".zone-faire >> text=Relire la section 2.3")) fail("fermer la journée : la tâche reportée quitte aujourd'hui");
     await ctx.close();
   }
 

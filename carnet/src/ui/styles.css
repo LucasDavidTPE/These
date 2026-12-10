@@ -6250,3 +6250,207 @@ details.carte:not([open]) {
 .plus-liste li + li {
   border-top: 1px solid color-mix(in srgb, var(--bord) 60%, transparent);
 }
+
+/* ---- Evening ritual ---- */
+
+.accueil-soir {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #f3a383;
+  color: #2a1209;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 18px -10px rgb(0 0 0 / 60%);
+}
+
+.accueil-soir:hover {
+  background: #f6b59a;
+}
+
+.accueil-soir.fermee {
+  background: rgb(255 255 255 / 11%);
+  color: #f4ede1;
+  box-shadow: none;
+}
+
+.accueil.soir {
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgb(243 163 131 / 20%), transparent 60%),
+    linear-gradient(160deg, #26324a, #171f30);
+}
+
+:root[data-theme="dark"] .accueil.soir {
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgb(243 163 131 / 14%), transparent 60%),
+    linear-gradient(160deg, #1e2840, #121827);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .accueil.soir {
+    background:
+      radial-gradient(90% 120% at 100% 0%, rgb(243 163 131 / 14%), transparent 60%),
+      linear-gradient(160deg, #1e2840, #121827);
+  }
+}
+
+.accueil.soir .accueil-motif {
+  top: 0;
+  right: 40px;
+  bottom: auto;
+  width: 240px;
+  height: 150px;
+}
+
+.accueil.soir .accueil-motif circle {
+  fill: rgb(255 244 220 / 55%);
+}
+
+.accueil.soir .icone {
+  position: relative;
+  color: #f4ede1;
+}
+
+.accueil.soir .icone:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+.soir-fini {
+  align-items: center;
+  gap: 18px;
+}
+
+.soir-fini > svg {
+  flex: none;
+  color: #f3b49a;
+}
+
+.soir-etape h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.soir-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-doux);
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.soir-faites,
+.soir-reste,
+.soir-demain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.soir-faites li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.soir-faites svg {
+  flex: none;
+  color: var(--succes);
+  margin-top: 2px;
+}
+
+.soir-focus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ton-temps);
+  font-weight: 700;
+}
+
+.soir-reste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 0;
+}
+
+.soir-reste li + li,
+.soir-demain li + li {
+  border-top: 1px solid color-mix(in srgb, var(--bord) 60%, transparent);
+}
+
+.soir-tache {
+  flex: 1 1 220px;
+  font-weight: 600;
+  transition: color 0.15s;
+}
+
+.soir-tache.abandon {
+  color: var(--discret);
+  text-decoration: line-through;
+}
+
+.soir-tache.fait {
+  color: var(--succes);
+}
+
+.segments.petits button {
+  min-height: 30px;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 899px) {
+  .soir-reste .segments {
+    width: 100%;
+  }
+}
+
+.soir-demain li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+.soir-heure {
+  flex: none;
+  min-width: 64px;
+  color: var(--discret);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.soir-echeance {
+  color: var(--attente);
+  font-weight: 600;
+}
+
+.soir-premiere {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.soir-fermer {
+  justify-content: center;
+}
+
+.bouton.grand {
+  min-height: 50px;
+  padding: 0 28px;
+  font-size: 1.05rem;
+}

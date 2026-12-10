@@ -125,6 +125,14 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   journal, lisible par l'ancienne appli (Markdown libre). Sujet = une tâche du jour ou un texte libre ;
   bouton minuteur sur chaque tâche d'« Aujourd'hui » ; temps par tâche, par jour (Journal) et par
   semaine (Bilan, section « Temps de concentration »).
+- **Fermer la journée** (`#/soir`, 10/12/2026, choisi par Lucas) : rituel du soir en quatre temps,
+  proposé sur Aujourd'hui à partir de 16 h. Ce qui a été fait (tâches cochées, concentration) ; un
+  sort pour chaque tâche restante : le prochain jour ouvré (« Demain », ou « Lundi » le vendredi),
+  « Plus tard » (une capture dans la Boîte), « Abandon » ou « Fait » ; un mot sur la journée (dans
+  `## Notes`) ; un regard sur le prochain jour ouvré (planning, Outlook, échéances à 3 jours, tâches)
+  et la première chose à faire. Les tâches déplacées quittent la note du jour ; la trace reste dans
+  une section `## Fermeture` (`- Reporté : …`, `- Dans la boîte : …`, `- Abandonné : …`). La note du
+  jour ouvré suivant est créée tout de suite, avec ses tâches récurrentes.
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)
