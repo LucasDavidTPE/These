@@ -78,7 +78,13 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, 
           {source.label}
         </a>
       ) : null}
-      {a.quote ? <blockquote className="annotation-texte" onClick={onGoTo ?? onSelect} title="Aller au passage dans le PDF">{a.quote}</blockquote> : a.kind === "zone" ? <p className="discret petit">Zone de la page (figure, tableau, équation…)</p> : null}
+      {a.quote ? (
+        <blockquote className="annotation-texte" onClick={onGoTo ?? onSelect} title="Aller au passage dans le PDF">
+          {a.quote}
+        </blockquote>
+      ) : a.kind === "zone" ? (
+        <p className="discret petit">Zone de la page (figure, tableau, équation…)</p>
+      ) : null}
       {editable && selected ? (
         <div className="annotation-edition">
           <textarea

@@ -44,7 +44,12 @@ export function ActivityCalendar() {
   return (
     <div className="activite">
       <div className="activite-defile" ref={box} tabIndex={0} role="region" aria-label="Calendrier d'activité : défiler dans l'année">
-        <svg width={width} height={height} role="img" aria-label={`Activité de l'année : ${s.activeDays30} jours actifs sur les 30 derniers, ${s.total} choses faites en tout`}>
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          style={{ minWidth: width, maxWidth: width * 1.6 }}
+          role="img"
+          aria-label={`Activité de l'année : ${s.activeDays30} jours actifs sur les 30 derniers, ${s.total} choses faites en tout`}
+        >
           {weeks.map((w, i) => {
             // A label on the week of the 1st of each month; January shows the year.
             const first = w.find((d) => d.endsWith("-01"));
@@ -57,7 +62,7 @@ export function ActivityCalendar() {
             );
           })}
           {["lun.", "mer.", "ven."].map((d, k) => (
-            <text key={d} x={0} y={TOP + (k * 2) * STEP + 9}>
+            <text key={d} x={0} y={TOP + k * 2 * STEP + 9}>
               {d}
             </text>
           ))}

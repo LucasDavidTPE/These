@@ -7,7 +7,15 @@ import { Dialog } from "./Dialog";
 
 /** A new reference, with the fields that matter; the rest can be completed in the old app or by hand. */
 /** `onCreated`: called with the new reference instead of opening its page. */
-export function NewReferenceDialog({ onClose, onCreated, preset }: { onClose: () => void; onCreated?: (ref: { id: string; cle: string }) => void | Promise<void>; preset?: { titre?: string; url?: string; doi?: string } }) {
+export function NewReferenceDialog({
+  onClose,
+  onCreated,
+  preset,
+}: {
+  onClose: () => void;
+  onCreated?: (ref: { id: string; cle: string }) => void | Promise<void>;
+  preset?: { titre?: string; url?: string; doi?: string };
+}) {
   const ws = useWs();
   const [v, setV] = useState({ titre: preset?.titre ?? "", auteurs: "", annee: "", support: "", doi: preset?.doi ?? "", url: preset?.url ?? "", priorite: "Important" });
   const [error, setError] = useState<string | null>(null);

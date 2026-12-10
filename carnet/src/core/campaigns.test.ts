@@ -33,7 +33,21 @@ function files(m: Record<string, string>) {
 }
 
 // As written by the old app.
-const OLD = JSON.stringify({ titre: "TSRST Lucas", type: "tsrst", statut: "en cours", materiau: "BBSG 0/10", donnees: "essais:tsrst-lucas", machine: { operateur: "LD", poste: "", bati: "", logiciel: "" }, notes: "", prevu: { debut: "", fin: "" } }, null, 2) + "\n";
+const OLD =
+  JSON.stringify(
+    {
+      titre: "TSRST Lucas",
+      type: "tsrst",
+      statut: "en cours",
+      materiau: "BBSG 0/10",
+      donnees: "essais:tsrst-lucas",
+      machine: { operateur: "LD", poste: "", bati: "", logiciel: "" },
+      notes: "",
+      prevu: { debut: "", fin: "" },
+    },
+    null,
+    2,
+  ) + "\n";
 
 describe("campaigns", () => {
   const ws = files({
@@ -44,7 +58,15 @@ describe("campaigns", () => {
     "campagnes/tsrst-lucas/notes/2026-06-22_incident-essai-3.md": "# Incident essai 3\n\nCapteur décollé.\n",
     "campagnes/tsrst-lucas/notes/2026-06-25_bilan.md": "Bilan sans titre.",
     "campagnes/tsrst-lucas/figures/sigma-t.svg": "<svg/>",
-    "campagnes/tsrst-lucas/figures/sigma-t.json": JSON.stringify({ titre: "σ(T)", script: "campagnes/tsrst-lucas/scripts/sigma_T.py", ligne: 18, date: "2026-11-28T14:30:05", poste: "PC-BUREAU", donnees: ["essais:tsrst/E3.csv"], commande: "python campagnes/tsrst-lucas/scripts/sigma_T.py" }),
+    "campagnes/tsrst-lucas/figures/sigma-t.json": JSON.stringify({
+      titre: "σ(T)",
+      script: "campagnes/tsrst-lucas/scripts/sigma_T.py",
+      ligne: 18,
+      date: "2026-11-28T14:30:05",
+      poste: "PC-BUREAU",
+      donnees: ["essais:tsrst/E3.csv"],
+      commande: "python campagnes/tsrst-lucas/scripts/sigma_T.py",
+    }),
     "campagnes/tsrst-lucas/figures/vieille.svg": "<svg/>",
     "campagnes/tsrst-lucas/figures/sous/x.svg": "<svg/>",
     "campagnes/tsrst-lucas/scripts/sigma_T.py": "import carnet",
@@ -117,7 +139,13 @@ describe("campaigns", () => {
 
 describe("trials from the phone", () => {
   it("patching keeps the old app's fields (regressions, sheet, channel)", () => {
-    const old = JSON.stringify({ eprouvette: "P3", debut: "2026-11-20 08:30:00", regressions: [{ panneau: "a", trace: "b", de: 1, a: 2 }], voieTemperature: "T_surf", fiche: { forme: "prisme", largeur: 50, vides: 4.2 } });
+    const old = JSON.stringify({
+      eprouvette: "P3",
+      debut: "2026-11-20 08:30:00",
+      regressions: [{ panneau: "a", trace: "b", de: 1, a: 2 }],
+      voieTemperature: "T_surf",
+      fiche: { forme: "prisme", largeur: 50, vides: 4.2 },
+    });
     const out = JSON.parse(patchTrial(old, { validite: "ecarte", motif: "Rupture au collage", fiche: { vieillissement: "PAV 20 h" } })) as Record<string, unknown>;
     expect(out).toEqual({
       eprouvette: "P3",
@@ -159,4 +187,3 @@ describe("same note names as carnet.py", () => {
     expect(noteContent("Dépouillement E3 : pente σ(T)", "Pente : 1,8 MPa/°C.")).toBe("# Dépouillement E3 : pente σ(T)\n\nPente : 1,8 MPa/°C.\n");
   });
 });
-

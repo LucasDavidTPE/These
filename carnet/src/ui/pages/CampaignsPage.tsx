@@ -99,7 +99,14 @@ export function CampaignsPage() {
                   <span className="pastille" aria-hidden /> {c.titre} <span className="badge">{c.statut}</span>
                 </span>
                 <span className="discret petit">
-                  {[ty.label, c.materiau, p ? `${mediumDay(p.debut)} → ${mediumDay(p.fin)}` : "", `${trials(ws, c.slug).length} essais`, nf ? `${nf} figure${nf > 1 ? "s" : ""}` : "", notes[0] ? `dernière note le ${mediumDay(notes[0].date)}` : ""]
+                  {[
+                    ty.label,
+                    c.materiau,
+                    p ? `${mediumDay(p.debut)} → ${mediumDay(p.fin)}` : "",
+                    `${trials(ws, c.slug).length} essais`,
+                    nf ? `${nf} figure${nf > 1 ? "s" : ""}` : "",
+                    notes[0] ? `dernière note le ${mediumDay(notes[0].date)}` : "",
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

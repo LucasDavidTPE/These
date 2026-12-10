@@ -26,6 +26,7 @@ import { PARAMETERS_PATH, patchReference, readAxisNames, referencePath } from ".
 import { library } from "../../core/views";
 import { copyRich } from "../../platform/clipboard";
 import { downloadBytes, downloadText } from "../../platform/download";
+import { LecturesNav } from "../components/LecturesNav";
 import { useWs } from "../context";
 import { NotesTriage } from "../components/NotesTriage";
 import { PlanPicker } from "../components/PlanPicker";
@@ -175,6 +176,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
           </button>
         </div>
       </header>
+      <LecturesNav current="notes" />
       {aiOpen ? <AiReadingDialog onClose={() => setAiOpen(false)} /> : null}
 
       {all.length === 0 ? (

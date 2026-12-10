@@ -2,7 +2,25 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMETERS } from "./library";
 import { deadline, followUp, nextRequestId, parseRequest, patchRequest, requestAlert } from "./requests";
 
-const OLD = JSON.stringify({ id: "DEM-002", cles: "Dupont2010", references: "Dupont (2010)", interlocuteur: "Bibliothèque", document: "Rapport interne", pourquoi: "Chap. 1", delaiIndicatif: "2 sem.", delaiMaxSemaines: 3, moisUsage: 3, dateEnvoi: "", statut: "À envoyer", commentaire: "" }, null, 2) + "\n";
+const OLD =
+  JSON.stringify(
+    {
+      id: "DEM-002",
+      cles: "Dupont2010",
+      references: "Dupont (2010)",
+      interlocuteur: "Bibliothèque",
+      document: "Rapport interne",
+      pourquoi: "Chap. 1",
+      delaiIndicatif: "2 sem.",
+      delaiMaxSemaines: 3,
+      moisUsage: 3,
+      dateEnvoi: "",
+      statut: "À envoyer",
+      commentaire: "",
+    },
+    null,
+    2,
+  ) + "\n";
 const p = DEFAULT_PARAMETERS; // plan from October 2026, follow-up after 21 days
 
 describe("document requests", () => {

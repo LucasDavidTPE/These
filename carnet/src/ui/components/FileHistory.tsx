@@ -62,7 +62,13 @@ export function FileHistory({ path, title, onClose }: { path: string; title: str
           <p className="petit discret">
             {when(shown.v.date)} · {shown.v.message.split("\n")[0]}
           </p>
-          {shown.content === null ? <p className="discret">Le fichier n'existait pas à cette version.</p> : text ? <pre className="version-texte">{shown.content}</pre> : <p className="discret">Fichier non textuel.</p>}
+          {shown.content === null ? (
+            <p className="discret">Le fichier n'existait pas à cette version.</p>
+          ) : text ? (
+            <pre className="version-texte">{shown.content}</pre>
+          ) : (
+            <p className="discret">Fichier non textuel.</p>
+          )}
         </div>
       ) : versions === null ? (
         <p className="discret">Lecture de l'historique…</p>

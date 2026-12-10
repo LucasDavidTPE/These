@@ -100,7 +100,11 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
           const ol = agendaOn(outlook, day);
           const weekend = n >= 5;
           return (
-            <section key={day} className={`jour${day === today ? " aujourdhui" : ""}${weekend ? " weekend" : ""}${list.length + ol.length === 0 ? " vide" : ""}${target === day ? " cible" : ""}`} {...drop}>
+            <section
+              key={day}
+              className={`jour${day === today ? " aujourdhui" : ""}${weekend ? " weekend" : ""}${list.length + ol.length === 0 ? " vide" : ""}${target === day ? " cible" : ""}`}
+              {...drop}
+            >
               <header className="jour-tete">
                 <a href={`#/jour/${day}`} title="Ouvrir la note du jour">
                   <span className="jour-nom">{DAY_NAMES[n]}</span> <span className="jour-num">{Number(day.slice(8))}</span>
@@ -124,24 +128,30 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
                     </div>
                   ))}
                 {[
-                  ...timed.map((i) => ({ k: i.heureDebut, el: (
-                  <button key={i.id} className="rdv" style={{ ["--couleur" as string]: color(i) }} onClick={() => setOpen(i)} {...drag(i)}>
-                    <span className="rdv-heure">
-                      {i.heureDebut}–{i.heureFin}
-                    </span>
-                    <span className="rdv-titre">{i.titre}</span>
-                  </button>
-                  ) })),
+                  ...timed.map((i) => ({
+                    k: i.heureDebut,
+                    el: (
+                      <button key={i.id} className="rdv" style={{ ["--couleur" as string]: color(i) }} onClick={() => setOpen(i)} {...drag(i)}>
+                        <span className="rdv-heure">
+                          {i.heureDebut}–{i.heureFin}
+                        </span>
+                        <span className="rdv-titre">{i.titre}</span>
+                      </button>
+                    ),
+                  })),
                   ...ol
                     .filter((e) => e.start)
-                    .map((e) => ({ k: e.start, el: (
-                      <div key={`${e.uid}-${e.start}`} className="rdv outlook" title={e.location ? `Outlook : ${e.title} — ${e.location}` : `Outlook : ${e.title}`}>
-                        <span className="rdv-heure">
-                          {e.start}–{e.end} · Outlook
-                        </span>
-                        <span className="rdv-titre">{e.title}</span>
-                      </div>
-                    ) })),
+                    .map((e) => ({
+                      k: e.start,
+                      el: (
+                        <div key={`${e.uid}-${e.start}`} className="rdv outlook" title={e.location ? `Outlook : ${e.title} — ${e.location}` : `Outlook : ${e.title}`}>
+                          <span className="rdv-heure">
+                            {e.start}–{e.end} · Outlook
+                          </span>
+                          <span className="rdv-titre">{e.title}</span>
+                        </div>
+                      ),
+                    })),
                 ]
                   .sort((a, b) => a.k.localeCompare(b.k))
                   .map((x) => x.el)}
@@ -155,8 +165,7 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
           <>Les rendez-vous marqués « Outlook » viennent de ton agenda (relevé toutes les 2 heures en semaine) ; ils se modifient dans Outlook.</>
         ) : (
           <>
-            Pour voir ici ton agenda Outlook : <a href="#/reglages">Réglages → Agenda Outlook</a>. En attendant, « Ajouter à Outlook » sur un élément l'envoie dans ton
-            agenda.
+            Pour voir ici ton agenda Outlook : <a href="#/reglages">Réglages → Agenda Outlook</a>. En attendant, « Ajouter à Outlook » sur un élément l'envoie dans ton agenda.
           </>
         )}
       </p>

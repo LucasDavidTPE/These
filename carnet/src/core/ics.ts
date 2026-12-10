@@ -43,7 +43,10 @@ const compactDay = (d: string) => d.replace(/-/g, "");
 const compactTime = (t: string) => `${t.replace(":", "")}00`;
 
 function utcStamp(now: Date): string {
-  return now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return now
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 }
 
 export function toIcs(events: readonly CalendarEvent[], now: Date): string {

@@ -32,7 +32,12 @@ describe("leads", () => {
   });
 
   it("lists open leads first", () => {
-    const sorted = sortLeads([lead({ id: "1", sujet: "B", statut: "Trouvé" }), lead({ id: "2", sujet: "C", axe: 2 }), lead({ id: "3", sujet: "A", axe: 1 }), lead({ id: "4", sujet: "D", statut: "En cours" })]);
+    const sorted = sortLeads([
+      lead({ id: "1", sujet: "B", statut: "Trouvé" }),
+      lead({ id: "2", sujet: "C", axe: 2 }),
+      lead({ id: "3", sujet: "A", axe: 1 }),
+      lead({ id: "4", sujet: "D", statut: "En cours" }),
+    ]);
     expect(sorted.map((l) => l.id)).toEqual(["4", "3", "2", "1"]);
     expect(isOpenLead(sorted[0]!)).toBe(true);
     expect(isOpenLead(sorted[3]!)).toBe(false);

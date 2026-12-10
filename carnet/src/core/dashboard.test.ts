@@ -26,11 +26,16 @@ describe("reading dashboard", () => {
       ["novembre 2026", 2, 0, 1, 4, 3, "En cours"],
       ["décembre 2026", 1, 0, 1, 6, 6, "À venir"],
     ]);
-    expect(d.nextAction).toBe("Télécharger 1 PDF libre(s)");
+    expect(d.nextAction).toBe("Télécharger 1 PDF libre");
   });
 
   it("the next action is the best reading when nothing else waits", () => {
-    const d = readingDashboard(refs.map((r) => ({ ...r, accesDocument: "" })), [], p, "2026-11-28");
+    const d = readingDashboard(
+      refs.map((r) => ({ ...r, accesDocument: "" })),
+      [],
+      p,
+      "2026-11-28",
+    );
     expect(d.nextAction).toMatch(/^Lire /);
   });
 });

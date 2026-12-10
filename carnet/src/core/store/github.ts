@@ -171,7 +171,10 @@ export class GitHubRemote implements Remote, RemoteHistory {
     if (list.status !== 200) this.fail(list.status, list.data, "Historique du dépôt");
     const out: RemovedFile[] = [];
     for (const { sha } of list.data) {
-      const one = await this.call<{ sha: string; parents: { sha: string }[]; commit: { message: string; author: { date: string } | null }; files?: { filename: string; status: string }[] }>("GET", `/commits/${sha}`);
+      const one = await this.call<{ sha: string; parents: { sha: string }[]; commit: { message: string; author: { date: string } | null }; files?: { filename: string; status: string }[] }>(
+        "GET",
+        `/commits/${sha}`,
+      );
       if (one.status !== 200) this.fail(one.status, one.data, "Lecture d'un commit");
       const parent = one.data.parents[0]?.sha;
       if (!parent) continue;

@@ -104,7 +104,10 @@ export interface EssaiTsrst {
 const nombre = (v: unknown): number => {
   if (typeof v === "number") return v;
   if (typeof v !== "string") return NaN;
-  const x = v.trim().replace(/\s|\u00a0|\u202f/g, "").replace(",", ".");
+  const x = v
+    .trim()
+    .replace(/\s|\u00a0|\u202f/g, "")
+    .replace(",", ".");
   return x === "" ? NaN : Number(x);
 };
 
@@ -121,7 +124,10 @@ const norm = (s: string) =>
 export function lireMesures(source: string | readonly (readonly unknown[])[]): Mesures {
   let lignes: unknown[][];
   if (typeof source === "string") {
-    const brutes = source.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+    const brutes = source
+      .replace(/^\uFEFF/, "")
+      .split(/\r?\n/)
+      .filter((l) => l.trim());
     const premiere = brutes[0] ?? "";
     const sep = premiere.includes("\t") ? "\t" : premiere.includes(";") ? ";" : ",";
     lignes = brutes.map((l) => l.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, "$1")));

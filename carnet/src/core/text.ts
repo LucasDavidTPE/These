@@ -1,13 +1,6 @@
 /** Lowercase, no accents, single spaces: the form we search on. */
 export function normalize(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/œ/g, "oe")
-    .replace(/æ/g, "ae")
-    .replace(/\s+/g, " ")
-    .trim();
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/\s+/g, " ").trim();
 }
 
 /** Text around the first occurrence of a word, for a search result. */
@@ -42,4 +35,9 @@ export function slugify(title: string): string {
   const cut = slug.slice(0, 40);
   const dash = cut.lastIndexOf("-");
   return (dash > 20 ? cut.slice(0, dash) : cut).replace(/-+$/, "");
+}
+
+/** « 1 figure », « 3 figures », « 0 figure » (French: plural from 2). */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n.toLocaleString("fr-FR")} ${Math.abs(n) >= 2 ? many : one}`;
 }

@@ -27,7 +27,10 @@ describe("Gantt", () => {
 
   it("groupe par catégorie active, dans l'ordre des catégories, dates croissantes", () => {
     const cats = CATEGORIES_PAR_DEFAUT.map((c) => (c.id === "congres" ? { ...c, active: false } : c));
-    const g = grouper([b("r2", "redaction", "2027-05-01"), b("r1", "redaction", "2027-01-01"), b("bib", "biblio", "2026-10-01"), b("c", "congres", "2027-06-01"), b("?", "inconnue", "2026-12-01")], cats);
+    const g = grouper(
+      [b("r2", "redaction", "2027-05-01"), b("r1", "redaction", "2027-01-01"), b("bib", "biblio", "2026-10-01"), b("c", "congres", "2027-06-01"), b("?", "inconnue", "2026-12-01")],
+      cats,
+    );
     expect(g.map((x) => [x.categorie.nom, x.barres.map((y) => y.id)])).toEqual([
       ["Bibliographie", ["bib"]],
       ["Rédaction", ["r1", "r2"]],
@@ -53,7 +56,11 @@ describe("Gantt", () => {
 describe("export SVG du Gantt", () => {
   const groupes = () =>
     grouper(
-      [b("Revue <bibliographique> & état de l'art", "biblio", "2026-01-01", "2026-06-30"), b("Comité de suivi", "reunion", "2026-05-15"), { ...b("Mois 3", "biblio", "2026-03-01", "2026-03-31"), source: "bibliotheque", avancement: 40 }],
+      [
+        b("Revue <bibliographique> & état de l'art", "biblio", "2026-01-01", "2026-06-30"),
+        b("Comité de suivi", "reunion", "2026-05-15"),
+        { ...b("Mois 3", "biblio", "2026-03-01", "2026-03-31"), source: "bibliotheque", avancement: 40 },
+      ],
       CATEGORIES_PAR_DEFAUT,
     );
 

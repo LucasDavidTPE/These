@@ -21,7 +21,12 @@ export function WritingChart({ points, title }: { points: ProgressPoint[]; title
   const h = hover === null ? null : points[hover]!;
   return (
     <figure className="courbe-redaction">
-      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title} : de ${fr(points[0]!.mots)} mots le ${mediumDay(points[0]!.date)} à ${fr(points.at(-1)!.mots)} le ${mediumDay(points.at(-1)!.date)}${goal ? `, objectif ${fr(goal)}` : ""}`} onMouseLeave={() => setHover(null)}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="group"
+        aria-label={`${title} : de ${fr(points[0]!.mots)} mots le ${mediumDay(points[0]!.date)} à ${fr(points.at(-1)!.mots)} le ${mediumDay(points.at(-1)!.date)}${goal ? `, objectif ${fr(goal)}` : ""}`}
+        onMouseLeave={() => setHover(null)}
+      >
         <line className="axe" x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} />
         <text className="graduation" x={PAD.left - 6} y={y(0) + 4} textAnchor="end">
           0

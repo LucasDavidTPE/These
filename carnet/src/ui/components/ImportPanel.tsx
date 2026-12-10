@@ -60,9 +60,9 @@ export function ImportPanel() {
   return (
     <div className="import">
       <p>
-        Choisis le dossier <strong>Espace</strong> de l'ancienne appli (dans OneDrive, par exemple <code>OneDrive\Thèse\Espace</code>). Seuls les fichiers
-        texte légers sont copiés : journal, planning, fiches de la bibliothèque, plans des manuscrits, fiches de campagne. Les PDF, les Word et les données brutes
-        restent où ils sont. L'ancien dossier n'est pas modifié, et l'import peut être relancé.
+        Choisis le dossier <strong>Espace</strong> de l'ancienne appli (dans OneDrive, par exemple <code>OneDrive\Thèse\Espace</code>). Seuls les fichiers texte légers sont copiés : journal, planning,
+        fiches de la bibliothèque, plans des manuscrits, fiches de campagne. Les PDF, les Word et les données brutes restent où ils sont. L'ancien dossier n'est pas modifié, et l'import peut être
+        relancé.
       </p>
       <input ref={input} type="file" multiple hidden onChange={(e) => void read(e.target.files)} />
       <button className="bouton" onClick={() => input.current?.click()} disabled={reading}>
@@ -71,8 +71,8 @@ export function ImportPanel() {
       {plan ? (
         <div className="carte encart">
           <p>
-            <strong>{plan.added.length}</strong> nouveaux fichiers, <strong>{plan.changed.length}</strong> différents de ceux du Carnet, {plan.same} identiques ({plan.ignored}{" "}
-            ignorés : PDF, Word, images, données, autres modules).
+            <strong>{plan.added.length}</strong> nouveaux fichiers, <strong>{plan.changed.length}</strong> différents de ceux du Carnet, {plan.same} identiques ({plan.ignored} ignorés : PDF, Word,
+            images, données, autres modules).
           </p>
           {plan.added.length ? (
             <ul className="petit">
@@ -85,8 +85,8 @@ export function ImportPanel() {
           ) : null}
           {plan.changed.length ? (
             <label className="case">
-              <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Remplacer aussi les {plan.changed.length} fichiers différents par
-              la version de l'ancienne appli
+              <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Remplacer aussi les {plan.changed.length} fichiers différents par la version de l'ancienne
+              appli
             </label>
           ) : null}
           <div className="actions">

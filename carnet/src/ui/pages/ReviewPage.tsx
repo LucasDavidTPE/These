@@ -59,8 +59,7 @@ export function ReviewPage({ start }: { start?: string }) {
           </button>
         </div>
         <p className="discret petit sans-impression">
-          Calculé depuis ton journal, tes lectures, tes campagnes et tes manuscrits. Le texte se colle tel quel dans un mail à ton directeur ; « Garder » le range dans{" "}
-          <code>{path}</code>.
+          Calculé depuis ton journal, tes lectures, tes campagnes et tes manuscrits. Le texte se colle tel quel dans un mail à ton directeur ; « Garder » le range dans <code>{path}</code>.
         </p>
       </section>
 

@@ -22,7 +22,11 @@ describe("drag on the Gantt", () => {
   });
 
   it("draws the Carnet's planning as the old app did", () => {
-    const items = [period, emptyItem("PH-0002", "2027-01-15", { titre: "CSI", fin: "", categorie: "reunion" }), emptyItem("PH-0004", "2026-12-02", { titre: "Caché", fin: "2026-12-03", actif: false })];
+    const items = [
+      period,
+      emptyItem("PH-0002", "2027-01-15", { titre: "CSI", fin: "", categorie: "reunion" }),
+      emptyItem("PH-0004", "2026-12-02", { titre: "Caché", fin: "2026-12-03", actif: false }),
+    ];
     const bars = barresDuPlanning(items);
     expect(bars.map((b) => b.id)).toEqual(["PH-0001", "PH-0002"]);
     const svg = ganttSvg(grouper(bars, DEFAULT_CATEGORIES), "2026-12-05", { titre: "Planning" });

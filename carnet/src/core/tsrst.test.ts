@@ -4,7 +4,18 @@ import { essaiTsrstContent, essaisTsrst, masseRetenue, variationMasse, veilleDe,
 /** Essai synthétique : 20 °C → refroidissement à 10 °C/h ; relaxation puis droite à partir de 5 °C ; rupture à −20 °C. */
 function essai(sep = "\t", negatif = false): string {
   const l = [
-    ["Temps (h)", "Temps de cycle écoulé (s)", "Position(8800 (0,1):Position) (mm)", "Force(8800 (0,1):Charge) (kN)", "Modale(8800 (0,1):Modal:Déconnecté) (mm)", "Déformation(8800 (0,1):G3) (%)", "Déformation(103 (0,3):G2) (%)", "Déformation(103 (0,3):G1) (%)", "Personnalisée(103 (0,4):TEMP) (°C)", "Contrainte (MPa)"].join(sep),
+    [
+      "Temps (h)",
+      "Temps de cycle écoulé (s)",
+      "Position(8800 (0,1):Position) (mm)",
+      "Force(8800 (0,1):Charge) (kN)",
+      "Modale(8800 (0,1):Modal:Déconnecté) (mm)",
+      "Déformation(8800 (0,1):G3) (%)",
+      "Déformation(103 (0,3):G2) (%)",
+      "Déformation(103 (0,3):G1) (%)",
+      "Personnalisée(103 (0,4):TEMP) (°C)",
+      "Contrainte (MPa)",
+    ].join(sep),
   ];
   for (let i = 0; i <= 4200; i++) {
     const h = i / 1000; // 0 → 4,2 h
@@ -62,7 +73,16 @@ describe("TSRST : fichiers et synthèse", () => {
   it("relit ce qu'il écrit ; moyennes sans les essais écartés", () => {
     const m = lireMesures(essai());
     const r = resultats(m);
-    const base: Omit<EssaiTsrst, "formulation" | "nom"> = { date: "2026-12-05", pesees: { initiale: { date: "2026-11-20", masses: { "Masse (g)": 1240 } }, veille: { date: "2026-12-04", masses: { "Masse (g)": 1234.5 } } }, validite: "", notes: "", fichier: "E1.txt", lignes: 4201, resultats: r, courbe: reduire(m, r) };
+    const base: Omit<EssaiTsrst, "formulation" | "nom"> = {
+      date: "2026-12-05",
+      pesees: { initiale: { date: "2026-11-20", masses: { "Masse (g)": 1240 } }, veille: { date: "2026-12-04", masses: { "Masse (g)": 1234.5 } } },
+      validite: "",
+      notes: "",
+      fichier: "E1.txt",
+      lignes: 4201,
+      resultats: r,
+      courbe: reduire(m, r),
+    };
     const ws = {
       read: () => null,
       list: () => [

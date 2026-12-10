@@ -5,7 +5,10 @@ const r = (path: string, commit: string) => ({ path, commit, parent: `${commit}^
 
 describe("recently deleted files", () => {
   it("latest deletion of each path, not those back, not conflict copies", () => {
-    const list = restorable([r("boite/a.md", "c5"), r("journal/2026-11-20.md", "c4"), r("boite/a.md", "c2"), r(".conflits/2026-11-28/x.md", "c3"), r("planning/PH-0002.json", "c1")], (p) => p === "planning/PH-0002.json");
+    const list = restorable(
+      [r("boite/a.md", "c5"), r("journal/2026-11-20.md", "c4"), r("boite/a.md", "c2"), r(".conflits/2026-11-28/x.md", "c3"), r("planning/PH-0002.json", "c1")],
+      (p) => p === "planning/PH-0002.json",
+    );
     expect(list.map((x) => [x.path, x.commit])).toEqual([
       ["boite/a.md", "c5"],
       ["journal/2026-11-20.md", "c4"],

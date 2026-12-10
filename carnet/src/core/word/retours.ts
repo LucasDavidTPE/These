@@ -195,16 +195,16 @@ export function remarquesDocx(octets: Uint8Array): ExtractionDocx {
     liste.push({
       pos: c.paragraphe,
       r: {
-      id: `c${c.id}`,
-      genre: "commentaire",
-      auteur: c.auteur,
-      date: iso(c.date),
-      texte: c.texte,
-      ancre: c.ancre,
-      titre: c.paragraphe >= 0 ? titreA(titres, c.paragraphe) : c.titre,
-      page: null,
-      etat: c.resolu ? "traitee" : "a-traiter",
-      note: "",
+        id: `c${c.id}`,
+        genre: "commentaire",
+        auteur: c.auteur,
+        date: iso(c.date),
+        texte: c.texte,
+        ancre: c.ancre,
+        titre: c.paragraphe >= 0 ? titreA(titres, c.paragraphe) : c.titre,
+        page: null,
+        etat: c.resolu ? "traitee" : "a-traiter",
+        note: "",
       },
     });
   }
@@ -325,7 +325,10 @@ export function aTraiterParPartie(retours: readonly Retour[]): Map<string, numbe
 
 /** Partie la plus probable pour un fichier reçu, d'après son nom (« Chapitre3_relu_Sergio.docx » → chapitre 3). */
 export function partieProbable(nomFichier: string, parties: readonly { id: string; nom: string }[]): string | null {
-  const mots = (s: string) => slugifier(s.replace(/\.(docx|pdf)$/i, "")).split("-").filter((m) => m.length > 2 || /^\d+$/.test(m));
+  const mots = (s: string) =>
+    slugifier(s.replace(/\.(docx|pdf)$/i, ""))
+      .split("-")
+      .filter((m) => m.length > 2 || /^\d+$/.test(m));
   const fichier = new Set(mots(nomFichier));
   const chiffres = [...fichier].filter((m) => /^\d+$/.test(m));
   let meilleur: { id: string; score: number } | null = null;

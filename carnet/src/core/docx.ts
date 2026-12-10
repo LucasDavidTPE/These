@@ -86,7 +86,10 @@ function blockXml(b: Block): string {
   const style = STYLE[b.kind];
   // A bullet without a numbering part: the character, then a tab to the hanging indent.
   const bullet = b.kind === "li" ? '<w:r><w:t xml:space="preserve">•</w:t></w:r><w:r><w:tab/></w:r>' : "";
-  return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${bullet}${b.runs.filter((r) => r.text).map(runXml).join("")}</w:p>`;
+  return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${bullet}${b.runs
+    .filter((r) => r.text)
+    .map(runXml)
+    .join("")}</w:p>`;
 }
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';

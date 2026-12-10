@@ -12,9 +12,7 @@ export interface RemoteSnapshot {
   files: Map<string, string>;
 }
 
-export type Change =
-  | { path: string; delete: true }
-  | { path: string; delete?: false; content: string; encoding: Encoding };
+export type Change = { path: string; delete: true } | { path: string; delete?: false; content: string; encoding: Encoding };
 
 export interface Remote {
   snapshot(): Promise<RemoteSnapshot>;

@@ -44,7 +44,10 @@ interface RawEvent {
 
 /** Unfolds continuation lines (RFC 5545 §3.1). */
 function lines(ics: string): string[] {
-  return ics.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/);
+  return ics
+    .replace(/\r\n[ \t]/g, "")
+    .replace(/\n[ \t]/g, "")
+    .split(/\r?\n/);
 }
 
 function unescape(v: string): string {

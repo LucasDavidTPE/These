@@ -26,7 +26,10 @@ export function TrialDialog({ slug, trial, names, onClose }: { slug: string; tri
     if (!name || taken) return;
     const path = trialPath(slug, name);
     const { eprouvette, validite, motif, etat, notes, vides, vieillissement, fabrication } = v;
-    await ws.write(path, patchTrial(ws.read(path), { eprouvette, validite, motif, etat, notes, fiche: { vides, vieillissement, fabrication }, ...(v.start ? { debut: machineTime(new Date()) } : {}) }));
+    await ws.write(
+      path,
+      patchTrial(ws.read(path), { eprouvette, validite, motif, etat, notes, fiche: { vides, vieillissement, fabrication }, ...(v.start ? { debut: machineTime(new Date()) } : {}) }),
+    );
     onClose();
   };
 

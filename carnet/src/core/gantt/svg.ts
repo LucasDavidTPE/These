@@ -43,7 +43,9 @@ export function ganttSvg(groupes: Groupe[], aujourdhui: string, o: OptionsSvg = 
   // Frise : graduations et libellés des mois (ou des trimestres).
   for (const t of graduations(e, "these")) {
     out.push(`<line x1="${n(x0 + t.x)}" x2="${n(x0 + t.x)}" y1="${n(y0 + H_ENTETE - 8)}" y2="${n(y0 + H_ENTETE + hauteurCorps)}" stroke="${t.majeure ? "#9a9a9a" : "#dddddd"}" stroke-width="1"/>`);
-    out.push(`<text x="${n(x0 + t.x + 3)}" y="${n(y0 + 18)}" ${POLICE} font-size="11" fill="${t.majeure ? "#1d1d1b" : "#666666"}"${t.majeure ? ` font-weight="600"` : ""}>${echapperXml(t.libelle)}</text>`);
+    out.push(
+      `<text x="${n(x0 + t.x + 3)}" y="${n(y0 + 18)}" ${POLICE} font-size="11" fill="${t.majeure ? "#1d1d1b" : "#666666"}"${t.majeure ? ` font-weight="600"` : ""}>${echapperXml(t.libelle)}</text>`,
+    );
   }
 
   let y = y0 + H_ENTETE;

@@ -5,20 +5,7 @@
  */
 // Ported from the old app (modules/bibliotheque/core/import.ts) as is; only this import changes.
 import { dateExcel, readXlsx, type Cell, type Sheet } from "./xlsx";
-import {
-  FICHE_VIDE,
-  lireCorrection,
-  lireDemande,
-  lireParametres,
-  lirePiste,
-  lireReference,
-  NOTES_VIDES,
-  type Correction,
-  type Demande,
-  type Parametres,
-  type Piste,
-  type Reference,
-} from "./modele";
+import { FICHE_VIDE, lireCorrection, lireDemande, lireParametres, lirePiste, lireReference, NOTES_VIDES, type Correction, type Demande, type Parametres, type Piste, type Reference } from "./modele";
 
 export interface ImportClasseur {
   references: { id: string; valeur: Reference }[];
@@ -114,11 +101,14 @@ export function importerClasseur(octets: Uint8Array): ImportClasseur {
   const categoriesDe = new Map<string, string[]>();
   for (const r of matrice.rows.slice(6)) {
     const id = texte(r[0]);
-    if (id) categoriesDe.set(id, r.flatMap((c, i) => (texte(c) === "●" && nomCategorie[i] ? [nomCategorie[i]!] : [])));
+    if (id)
+      categoriesDe.set(
+        id,
+        r.flatMap((c, i) => (texte(c) === "●" && nomCategorie[i] ? [nomCategorie[i]!] : [])),
+      );
   }
 
-  const chaines = (o: Record<string, Cell | undefined> | undefined, modele: object) =>
-    Object.fromEntries(Object.keys(modele).map((k) => [k, k === "date" ? date(o?.[k]) : texte(o?.[k])]));
+  const chaines = (o: Record<string, Cell | undefined> | undefined, modele: object) => Object.fromEntries(Object.keys(modele).map((k) => [k, k === "date" ? date(o?.[k]) : texte(o?.[k])]));
 
   const references: ImportClasseur["references"] = [];
   const excelRefs: ImportClasseur["excel"]["references"] = {};
@@ -282,7 +272,11 @@ export function importerClasseur(octets: Uint8Array): ImportClasseur {
     corrections,
     pistes,
     parametres,
-    analyse: md.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n",
+    analyse:
+      md
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim() + "\n",
     excel: { aujourdhui: date(cellule(6, 3)), references: excelRefs },
   };
 }

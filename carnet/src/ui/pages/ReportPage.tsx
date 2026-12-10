@@ -25,7 +25,12 @@ function Preview({ blocks }: { blocks: Block[] }) {
     if (b.kind === "title") out.push(<h2 key={i}>{runs}</h2>);
     else if (b.kind === "h1") out.push(<h3 key={i}>{runs}</h3>);
     else if (b.kind === "h2") out.push(<h4 key={i}>{runs}</h4>);
-    else out.push(<p key={i} className={b.kind === "note" ? "discret" : undefined}>{runs}</p>);
+    else
+      out.push(
+        <p key={i} className={b.kind === "note" ? "discret" : undefined}>
+          {runs}
+        </p>,
+      );
   });
   flush();
   return <div className="rapport-apercu">{out}</div>;
@@ -41,7 +46,8 @@ export function ReportPage() {
   const [copied, setCopied] = useState(false);
   const blocks = useMemo(() => progressReport(ws, from <= to ? from : to, to, author.trim()), [ws, from, to, author]);
 
-  const word = () => downloadBytes(`rapport-avancement-${to}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docxFromBlocks(blocks, "Rapport d'avancement", new Date().toISOString()));
+  const word = () =>
+    downloadBytes(`rapport-avancement-${to}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docxFromBlocks(blocks, "Rapport d'avancement", new Date().toISOString()));
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(reportText(blocks));

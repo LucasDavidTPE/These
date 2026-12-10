@@ -4,7 +4,16 @@ import { addActions, minutesActions } from "./minutes";
 
 describe("meeting minutes", () => {
   it("finds the actions however they are written", () => {
-    const notes = ["Point sur les essais E3 et E4.", "- [ ] Refaire E4 à −15 °C", "→ Envoyer les courbes au partenaire", "-> Lire Dubois 2021", "TODO: commander des éprouvettes", "Action : réserver l'enceinte", "- [x] déjà fait", "→ Envoyer les courbes au partenaire"].join("\n");
+    const notes = [
+      "Point sur les essais E3 et E4.",
+      "- [ ] Refaire E4 à −15 °C",
+      "→ Envoyer les courbes au partenaire",
+      "-> Lire Dubois 2021",
+      "TODO: commander des éprouvettes",
+      "Action : réserver l'enceinte",
+      "- [x] déjà fait",
+      "→ Envoyer les courbes au partenaire",
+    ].join("\n");
     expect(minutesActions(notes)).toEqual(["Refaire E4 à −15 °C", "Envoyer les courbes au partenaire", "Lire Dubois 2021", "commander des éprouvettes", "réserver l'enceinte"]);
     expect(minutesActions("Rien à faire.")).toEqual([]);
   });

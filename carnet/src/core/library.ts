@@ -176,8 +176,7 @@ export function parseParameters(text: string | null): LibraryParameters {
   }
   const d = DEFAULT_PARAMETERS;
   const bar = obj(b.bareme);
-  const numbers = (v: unknown, def: Record<string, number>) =>
-    Object.fromEntries(Object.entries({ ...def, ...obj(v) }).filter((e): e is [string, number] => typeof e[1] === "number"));
+  const numbers = (v: unknown, def: Record<string, number>) => Object.fromEntries(Object.entries({ ...def, ...obj(v) }).filter((e): e is [string, number] => typeof e[1] === "number"));
   return {
     debutPlan: isDay(txt(b.debutPlan)) ? txt(b.debutPlan) : d.debutPlan,
     nbMois: num(b.nbMois) ?? d.nbMois,
@@ -391,9 +390,7 @@ export function paragraphPath(reference: string, now: Date, taken: (p: string) =
 export function byTheme(paragraphs: readonly Paragraph[]): [string, Paragraph[]][] {
   const m = new Map<string, Paragraph[]>();
   for (const p of paragraphs) m.set(p.theme, [...(m.get(p.theme) ?? []), p]);
-  return [...m]
-    .sort((a, b) => a[0].localeCompare(b[0], "fr"))
-    .map(([t, ps]) => [t, [...ps].sort((a, b) => a.date.localeCompare(b.date) || a.path.localeCompare(b.path))]);
+  return [...m].sort((a, b) => a[0].localeCompare(b[0], "fr")).map(([t, ps]) => [t, [...ps].sort((a, b) => a.date.localeCompare(b.date) || a.path.localeCompare(b.path))]);
 }
 
 /** A paragraph of the draft: `[@BIB-020]` → « Olard & Di Benedetto (2003) », its reference cited at the end if not already. */
@@ -523,6 +520,8 @@ export function kdriveLink(text: string): { ok: boolean; publicShare: boolean; m
   return {
     ok: true,
     publicShare,
-    message: publicShare ? "Lien de partage public : toute personne qui l'a peut lire le PDF. Préfère le lien privé (adresse du fichier ouvert dans kDrive)." : "Lien privé : il s'ouvre une fois connecté à kDrive.",
+    message: publicShare
+      ? "Lien de partage public : toute personne qui l'a peut lire le PDF. Préfère le lien privé (adresse du fichier ouvert dans kDrive)."
+      : "Lien privé : il s'ouvre une fois connecté à kDrive.",
   };
 }

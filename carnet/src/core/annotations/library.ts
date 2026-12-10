@@ -10,7 +10,20 @@ import { normalize } from "../text";
 import { keywords } from "./suggest";
 import type { Reader } from "../views";
 import { library } from "../views";
-import { ANNOTATIONS_DIR, COLORS, COLOR_NAMES_PATH, annotationsJson, annotationsPath, colorLabel, parseAnnotations, parseColorNames, type Annotation, type AnnotationDoc, type Color, type ColorNames } from "./model";
+import {
+  ANNOTATIONS_DIR,
+  COLORS,
+  COLOR_NAMES_PATH,
+  annotationsJson,
+  annotationsPath,
+  colorLabel,
+  parseAnnotations,
+  parseColorNames,
+  type Annotation,
+  type AnnotationDoc,
+  type Color,
+  type ColorNames,
+} from "./model";
 
 export interface LibraryNote {
   refId: string;
@@ -235,7 +248,12 @@ export function notesBlocks(title: string, subtitle: string, groups: readonly { 
  * Files to write to change the tags of many notes at once: `rename` replaces a tag by another
  * everywhere (two tags merged if the new one exists), `add` / `remove` act on the notes given.
  */
-export function retag(ws: Pick<Reader, "read"> & object, notes: readonly Pick<LibraryNote, "refId" | "a">[], change: { add: string } | { remove: string } | { rename: string; to: string }, now: string): { path: string; content: string }[] {
+export function retag(
+  ws: Pick<Reader, "read"> & object,
+  notes: readonly Pick<LibraryNote, "refId" | "a">[],
+  change: { add: string } | { remove: string } | { rename: string; to: string },
+  now: string,
+): { path: string; content: string }[] {
   const ids = new Map<string, Set<string>>();
   for (const n of notes) ids.set(n.refId, (ids.get(n.refId) ?? new Set()).add(n.a.id));
   const out: { path: string; content: string }[] = [];
@@ -245,7 +263,13 @@ export function retag(ws: Pick<Reader, "read"> & object, notes: readonly Pick<Li
     const annotations = doc.annotations.map((a) => {
       if (!set.has(a.id)) return a;
       const tags =
-        "add" in change ? (a.tags.includes(change.add) ? a.tags : [...a.tags, change.add]) : "remove" in change ? a.tags.filter((t) => t !== change.remove) : [...new Set(a.tags.map((t) => (t === change.rename ? change.to : t)))];
+        "add" in change
+          ? a.tags.includes(change.add)
+            ? a.tags
+            : [...a.tags, change.add]
+          : "remove" in change
+            ? a.tags.filter((t) => t !== change.remove)
+            : [...new Set(a.tags.map((t) => (t === change.rename ? change.to : t)))];
       if (tags.join("\u0000") === a.tags.join("\u0000")) return a;
       changed = true;
       return { ...a, tags, modified: now };
@@ -273,13 +297,15 @@ export function noteMatrix(list: readonly LibraryNote[], by: "etiquette" | "coul
           .map(([t, total]) => ({ key: t, label: t, total }));
   const byRef = new Map<string, LibraryNote[]>();
   for (const n of list) byRef.set(n.refId, [...(byRef.get(n.refId) ?? []), n]);
-  const rows = [...byRef].map(([refId, notes]) => ({
-    refId,
-    label: notes[0]!.ref ? citation(notes[0]!.ref) || notes[0]!.ref.cle || refId : refId,
-    title: notes[0]!.ref?.titre ?? "",
-    notes: cols.map((c) => notes.filter((n) => (by === "couleur" ? n.a.color === c.key : n.a.tags.includes(c.key)))),
-    total: notes.length,
-  })).map((r) => ({ ...r, cells: r.notes.map((x) => x.length) }));
+  const rows = [...byRef]
+    .map(([refId, notes]) => ({
+      refId,
+      label: notes[0]!.ref ? citation(notes[0]!.ref) || notes[0]!.ref.cle || refId : refId,
+      title: notes[0]!.ref?.titre ?? "",
+      notes: cols.map((c) => notes.filter((n) => (by === "couleur" ? n.a.color === c.key : n.a.tags.includes(c.key)))),
+      total: notes.length,
+    }))
+    .map((r) => ({ ...r, cells: r.notes.map((x) => x.length) }));
   rows.sort((a, b) => a.label.localeCompare(b.label, "fr"));
   return { cols, rows };
 }

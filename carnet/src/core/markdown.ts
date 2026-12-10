@@ -4,11 +4,7 @@
  * HTML: the interface renders it as elements, never injecting markup from the text.
  */
 
-export type Inline =
-  | { type: "text"; text: string; bold?: boolean; italic?: boolean }
-  | { type: "code"; text: string }
-  | { type: "link"; text: string; url: string }
-  | { type: "cite"; raw: string };
+export type Inline = { type: "text"; text: string; bold?: boolean; italic?: boolean } | { type: "code"; text: string } | { type: "link"; text: string; url: string } | { type: "cite"; raw: string };
 
 export type Block =
   | { type: "heading"; level: 1 | 2 | 3; content: Inline[] }
@@ -23,8 +19,7 @@ export type Block =
       lines: number[];
     };
 
-const TOKEN =
-  /(`[^`\n]+`)|(\[@[^\]\n]+\])|(\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+const TOKEN = /(`[^`\n]+`)|(\[@[^\]\n]+\])|(\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 
 export function inline(text: string): Inline[] {
   const out: Inline[] = [];

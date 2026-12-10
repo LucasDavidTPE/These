@@ -7,7 +7,7 @@ import { PARAMETERS_PATH, PRIORITIES, REFERENCES_DIR, citation } from "../../cor
 import { library } from "../../core/views";
 import { downloadText } from "../../platform/download";
 import { useToday, useWs } from "../context";
-import { Icon } from "../components/Icon";
+import { LecturesNav } from "../components/LecturesNav";
 
 /** Zotero ↔ library: export for Zotero (RIS) or LaTeX (BibTeX), import a Zotero export, duplicates. */
 export function ZoteroPage() {
@@ -61,29 +61,38 @@ export function ZoteroPage() {
       priorite,
     );
     await ws.writeMany(files.map(({ path, content }) => ({ path, content })));
-    setMessage(`${files.length} référence${files.length > 1 ? "s" : ""} ajoutée${files.length > 1 ? "s" : ""} (${files[0]?.id ?? ""}${files.length > 1 ? ` à ${files.at(-1)!.id}` : ""}), sur l'étagère « À lire ».`);
+    setMessage(
+      `${files.length} référence${files.length > 1 ? "s" : ""} ajoutée${files.length > 1 ? "s" : ""} (${files[0]?.id ?? ""}${files.length > 1 ? ` à ${files.at(-1)!.id}` : ""}), sur l'étagère « À lire ».`,
+    );
     setPlan(null);
   };
 
-  const exportRis = () => downloadText(`bibliotheque-${today}.ris`, "application/x-research-info-systems", versRis(exportable.map((e) => e.valeur), readAxes(ws.read(PARAMETERS_PATH))));
+  const exportRis = () =>
+    downloadText(
+      `bibliotheque-${today}.ris`,
+      "application/x-research-info-systems",
+      versRis(
+        exportable.map((e) => e.valeur),
+        readAxes(ws.read(PARAMETERS_PATH)),
+      ),
+    );
   const exportBib = () => downloadText(`bibliotheque-${today}.bib`, "application/x-bibtex", versBibtex(exportable.map((e) => e.valeur)));
 
   return (
     <div className="page">
-      <a href="#/lectures" className="retour">
-        <Icon name="gauche" size={16} /> Lectures
-      </a>
       <header className="page-tete">
         <div className="page-titre">
           <h1>Zotero</h1>
           <p className="discret">Échanger les références avec Zotero, par fichier (rien ne part sur Internet)</p>
         </div>
       </header>
+      <LecturesNav current="zotero" />
 
       <section className="carte">
         <h2>Ajouter depuis Zotero</h2>
         <p className="petit discret">
-          Dans Zotero : sélectionner des références (ou une collection), clic droit → « Exporter… » → BibTeX, RIS ou CSL JSON. Ce qui est déjà dans la bibliothèque (même DOI, ou même titre et premier auteur) n'est pas ajouté deux fois.
+          Dans Zotero : sélectionner des références (ou une collection), clic droit → « Exporter… » → BibTeX, RIS ou CSL JSON. Ce qui est déjà dans la bibliothèque (même DOI, ou même titre et premier
+          auteur) n'est pas ajouté deux fois.
         </p>
         <input ref={input} type="file" accept=".bib,.ris,.json,.txt" hidden onChange={(e) => void read(e.target.files)} />
         <div className="actions gauche">
@@ -117,7 +126,11 @@ export function ZoteroPage() {
                           }
                         />
                         <span>
-                          <strong>{r.auteurs.split(";")[0] || "?"}{r.auteurs.includes(";") ? " et al." : ""} ({r.annee ?? "s.d."})</strong> {r.titre}
+                          <strong>
+                            {r.auteurs.split(";")[0] || "?"}
+                            {r.auteurs.includes(";") ? " et al." : ""} ({r.annee ?? "s.d."})
+                          </strong>{" "}
+                          {r.titre}
                           {r.support ? <span className="discret"> — {r.support}</span> : null}
                         </span>
                       </label>

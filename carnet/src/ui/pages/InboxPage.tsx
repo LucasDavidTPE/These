@@ -26,7 +26,10 @@ export function InboxPage() {
 
   const add = async () => {
     if (!draft.trim()) return;
-    await ws.write(capturePath(new Date(), (p) => ws.exists(p)), draft.trim() + "\n");
+    await ws.write(
+      capturePath(new Date(), (p) => ws.exists(p)),
+      draft.trim() + "\n",
+    );
     setDraft("");
   };
 

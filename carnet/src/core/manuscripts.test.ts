@@ -23,7 +23,13 @@ describe("manuscripts", () => {
     [planPath("these")]: ecrireManuscrit(these),
     [planPath("article-prony")]: ecrireManuscrit(article),
     [planPath("casse")]: "{",
-    [`${versionsDir("these", "chapitre1-etat-de-l-art")}/2026-09-26_1342_relecture.json`]: versionRecord({ date: "2026-09-26T13:42:10+02:00", poste: "PC-BUREAU", note: "Relecture", taille: 12, empreinte: "abcd1234" }),
+    [`${versionsDir("these", "chapitre1-etat-de-l-art")}/2026-09-26_1342_relecture.json`]: versionRecord({
+      date: "2026-09-26T13:42:10+02:00",
+      poste: "PC-BUREAU",
+      note: "Relecture",
+      taille: 12,
+      empreinte: "abcd1234",
+    }),
     [`${versionsDir("these", "chapitre1-etat-de-l-art")}/2026-10-02_0900.json`]: versionRecord({ date: "2026-10-02T09:00:00+02:00", poste: "PC-MAISON", note: "", taille: 13, empreinte: "ef567890" }),
   });
 

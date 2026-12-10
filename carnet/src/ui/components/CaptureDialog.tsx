@@ -9,7 +9,10 @@ export function CaptureDialog({ onClose, initial = "" }: { onClose: () => void; 
   const [text, setText] = useState(initial);
   const save = async () => {
     if (!text.trim()) return;
-    await ws.write(capturePath(new Date(), (p) => ws.exists(p)), text.trim() + "\n");
+    await ws.write(
+      capturePath(new Date(), (p) => ws.exists(p)),
+      text.trim() + "\n",
+    );
     onClose();
   };
   return (

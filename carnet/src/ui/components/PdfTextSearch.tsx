@@ -58,10 +58,7 @@ export function PdfTextSearch({ q }: { q: string }) {
         </button>
       ) : (
         <h2 className="petit">
-          Dans le texte des PDF{" "}
-          <span className="discret">
-            {finished ? `— ${found.length} sur ${current.total}` : `— lecture ${current.done} / ${current.total}…`}
-          </span>
+          Dans le texte des PDF <span className="discret">{finished ? `— ${found.length} sur ${current.total}` : `— lecture ${current.done} / ${current.total}…`}</span>
         </h2>
       )}
       {finished && !found.length ? <p className="discret petit">Dans aucun des PDF de cet appareil.</p> : null}

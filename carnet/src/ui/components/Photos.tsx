@@ -40,7 +40,11 @@ export function Photos({ id }: { id: string }) {
     try {
       for (const f of Array.from(files)) {
         const b64 = await photoToJpegBase64(f);
-        await ws.write(photoPath(id, new Date(), (p) => ws.exists(p)), b64, "base64");
+        await ws.write(
+          photoPath(id, new Date(), (p) => ws.exists(p)),
+          b64,
+          "base64",
+        );
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

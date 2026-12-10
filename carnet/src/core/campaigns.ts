@@ -151,7 +151,16 @@ export function parseCampaign(slug: string, text: string): Campaign {
   const b = o(JSON.parse(text));
   if (typeof b.titre !== "string") throw new Error("Champ « titre » manquant.");
   const p = o(b.prevu);
-  return { slug, titre: b.titre, type: t(b.type) || "autre", statut: t(b.statut) || "en cours", materiau: t(b.materiau), donnees: t(b.donnees), notes: t(b.notes), prevu: { debut: t(p.debut), fin: t(p.fin) } };
+  return {
+    slug,
+    titre: b.titre,
+    type: t(b.type) || "autre",
+    statut: t(b.statut) || "en cours",
+    materiau: t(b.materiau),
+    donnees: t(b.donnees),
+    notes: t(b.notes),
+    prevu: { debut: t(p.debut), fin: t(p.fin) },
+  };
 }
 
 /** Changes the given fields, keeps the others (machine, unknown fields) as they are. */
@@ -168,19 +177,19 @@ export interface Campaigns {
 
 export function campaigns(ws: FileLister): Campaigns {
   return memo(ws, "campaigns", () => {
-  const out: Campaign[] = [];
-  const problems: { path: string; message: string }[] = [];
-  for (const r of ws.list(CAMPAIGNS_DIR)) {
-    const m = /^campagnes\/([^/]+)\/campagne\.json$/.exec(r.path);
-    if (!m) continue;
-    try {
-      out.push(parseCampaign(m[1]!, r.content));
-    } catch (e) {
-      problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : e instanceof Error ? e.message : String(e) });
+    const out: Campaign[] = [];
+    const problems: { path: string; message: string }[] = [];
+    for (const r of ws.list(CAMPAIGNS_DIR)) {
+      const m = /^campagnes\/([^/]+)\/campagne\.json$/.exec(r.path);
+      if (!m) continue;
+      try {
+        out.push(parseCampaign(m[1]!, r.content));
+      } catch (e) {
+        problems.push({ path: r.path, message: e instanceof SyntaxError ? `JSON invalide : ${e.message}` : e instanceof Error ? e.message : String(e) });
+      }
     }
-  }
-  const order = (c: Campaign) => (c.statut === "en cours" ? 0 : c.statut === "prévu" ? 1 : c.statut === "en pause" ? 2 : 3);
-  return { campaigns: out.sort((a, b) => order(a) - order(b) || a.titre.localeCompare(b.titre, "fr")), problems };
+    const order = (c: Campaign) => (c.statut === "en cours" ? 0 : c.statut === "prévu" ? 1 : c.statut === "en pause" ? 2 : 3);
+    return { campaigns: out.sort((a, b) => order(a) - order(b) || a.titre.localeCompare(b.titre, "fr")), problems };
   });
 }
 
@@ -213,8 +222,14 @@ export function trials(ws: FileLister, slug: string): Trial[] {
 
 /** Real period of a campaign: first start to last end of its trials, else the planned dates. */
 export function period(ts: readonly Trial[], c?: Campaign): { debut: string; fin: string } | null {
-  const starts = ts.map((x) => x.debut).filter(Boolean).sort();
-  const ends = ts.map((x) => x.fin || x.debut).filter(Boolean).sort();
+  const starts = ts
+    .map((x) => x.debut)
+    .filter(Boolean)
+    .sort();
+  const ends = ts
+    .map((x) => x.fin || x.debut)
+    .filter(Boolean)
+    .sort();
   if (starts.length) return { debut: starts[0]!.slice(0, 10), fin: ends.at(-1)!.slice(0, 10) };
   if (c?.prevu.debut) return { debut: c.prevu.debut, fin: c.prevu.fin || c.prevu.debut };
   return null;

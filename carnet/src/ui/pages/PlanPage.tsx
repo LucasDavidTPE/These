@@ -28,6 +28,7 @@ import { mediumDay } from "../../core/dates";
 import { referenceLabel, type Reference } from "../../core/library";
 import { library } from "../../core/views";
 import { copyRich } from "../../platform/clipboard";
+import { LecturesNav } from "../components/LecturesNav";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
@@ -181,6 +182,7 @@ export function PlanPage() {
             Le plan d'un chapitre ou de l'état de l'art, avec tes notes de lecture rangées sous chaque partie, dans l'ordre du texte. Il part dans Word comme squelette du brouillon.
           </p>
         </header>
+        <LecturesNav current="plan" />
         <section className="carte">
           <h2>Coller ton plan</h2>
           <p className="discret petit">Une partie par ligne. « 1.2 », « ## » ou un retrait font les sous-parties : un plan copié de Word ou d'un mail convient.</p>
@@ -250,6 +252,7 @@ export function PlanPage() {
           Word
         </button>
       </header>
+      <LecturesNav current="plan" />
 
       <div className="plan-colonnes">
         <section className="plan-arbre" aria-label="Le plan">

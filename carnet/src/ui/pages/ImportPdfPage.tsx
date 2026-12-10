@@ -5,8 +5,8 @@ import { library } from "../../core/views";
 import { crossrefLookup } from "../../platform/crossref";
 import { folderBlocker, folderSupported, openFile, pickFolder, placeInEspace } from "../../platform/folder";
 import { listPdfs, readFacts, type FoundFile } from "../../platform/pdfScan";
+import { LecturesNav } from "../components/LecturesNav";
 import { useWs } from "../context";
-import { Icon } from "../components/Icon";
 
 type Tab = "relier" | "nouvelle" | "relie" | "doublon" | "illisible";
 const TABS: [Tab, string][] = [
@@ -152,15 +152,13 @@ export function ImportPdfPage() {
 
   return (
     <div className="page import-pdf">
-      <a href="#/lectures" className="retour">
-        <Icon name="gauche" size={16} /> Lectures
-      </a>
       <header className="page-tete">
         <div className="page-titre">
           <h1>Importer des PDF</h1>
           <p className="discret">Tes PDF restent dans OneDrive : le Carnet les relie à tes références, pour les ouvrir d'un clic.</p>
         </div>
       </header>
+      <LecturesNav current="import" />
 
       {!folderSupported() && blocker ? (
         <section className="carte">

@@ -123,7 +123,14 @@ export function Gantt({
             if (!b.fin) {
               const c = 7;
               return (
-                <g key={i} className={mobile ? "gantt-mobile" : "gantt-cliquable"} onClick={mobile ? undefined : () => onChoisir(b)} onPointerDown={saisir("deplacer")} onPointerMove={bouger} onPointerUp={lacher}>
+                <g
+                  key={i}
+                  className={mobile ? "gantt-mobile" : "gantt-cliquable"}
+                  onClick={mobile ? undefined : () => onChoisir(b)}
+                  onPointerDown={saisir("deplacer")}
+                  onPointerMove={bouger}
+                  onPointerUp={lacher}
+                >
                   <path d={`M${x0} ${cy - c} L${x0 + c} ${cy} L${x0} ${cy + c} L${x0 - c} ${cy} Z`} fill={l.couleur} />
                   <title>{titre}</title>
                 </g>

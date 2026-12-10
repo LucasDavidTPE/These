@@ -36,10 +36,11 @@ function bienFormee(xml: string): string | null {
 function verifier(octets: Uint8Array) {
   const p = paquet(octets);
   const problemes: string[] = [];
-  for (const [n, x] of p) if (/\.(xml|rels)$/.test(n) && !x.startsWith("(")) {
-    const e = bienFormee(x);
-    if (e) problemes.push(`${n} : ${e}`);
-  }
+  for (const [n, x] of p)
+    if (/\.(xml|rels)$/.test(n) && !x.startsWith("(")) {
+      const e = bienFormee(x);
+      if (e) problemes.push(`${n} : ${e}`);
+    }
   const types = lireTypesContenu(p.get("[Content_Types].xml")!);
   for (const n of p.keys()) {
     if (n === "[Content_Types].xml" || n.endsWith("/")) continue;
@@ -74,9 +75,21 @@ function verifier(octets: Uint8Array) {
         vus.add(v);
       }
   };
-  uniques(/<wp:docPr\b[^>]*?\bid="(\d+)"/g, "dessin (docPr)", pieces.map(([, x]) => x));
-  uniques(/\bo:spid="([^"]+)"/g, "forme VML", pieces.map(([, x]) => x));
-  uniques(/\bw14:paraId="([^"]+)"/g, "w14:paraId", pieces.map(([, x]) => x));
+  uniques(
+    /<wp:docPr\b[^>]*?\bid="(\d+)"/g,
+    "dessin (docPr)",
+    pieces.map(([, x]) => x),
+  );
+  uniques(
+    /\bo:spid="([^"]+)"/g,
+    "forme VML",
+    pieces.map(([, x]) => x),
+  );
+  uniques(
+    /\bw14:paraId="([^"]+)"/g,
+    "w14:paraId",
+    pieces.map(([, x]) => x),
+  );
   const styles = [...(p.get("word/styles.xml") ?? "").matchAll(/<w:style\b[\s\S]*?<\/w:style>/g)].map((m) => m[0]);
   uniques(/\bw:styleId="([^"]*)"/g, "style", styles);
   uniques(/<w:name\b[^>]*\bw:val="([^"]*)"/g, "nom de style", styles);
@@ -93,7 +106,10 @@ function verifier(octets: Uint8Array) {
   dupl(/<w:bookmarkStart\b[^>]*?\bw:id="(\d+)"/g, "signet");
   dupl(/<wp:docPr\b[^>]*?\bid="(\d+)"/g, "dessin");
   // les notes et commentaires référencés existent
-  for (const [balise, fichier] of [["footnote", "word/footnotes.xml"], ["endnote", "word/endnotes.xml"]] as const) {
+  for (const [balise, fichier] of [
+    ["footnote", "word/footnotes.xml"],
+    ["endnote", "word/endnotes.xml"],
+  ] as const) {
     const refs = [...doc.matchAll(new RegExp(`<w:${balise}Reference\\b[^>]*?\\bw:id="(\\d+)"`, "g"))].map((m) => m[1]!);
     const ids = new Set([...(p.get(fichier) ?? "").matchAll(new RegExp(`<w:${balise}\\b[^>]*?\\bw:id="(-?\\d+)"`, "g"))].map((m) => m[1]!));
     for (const r of refs) if (!ids.has(r)) problemes.push(`${balise} ${r} référencée mais absente`);
@@ -137,7 +153,11 @@ describe("découpe du corps", () => {
   });
 
   it("relations et chemins", () => {
-    expect(lireRelations('<Relationships><Relationship Id="rId1" Type="t/header" Target="header1.xml"/><Relationship Id="rId2" Type="t/hyperlink" Target="https://x.y" TargetMode="External"/></Relationships>')).toEqual([
+    expect(
+      lireRelations(
+        '<Relationships><Relationship Id="rId1" Type="t/header" Target="header1.xml"/><Relationship Id="rId2" Type="t/hyperlink" Target="https://x.y" TargetMode="External"/></Relationships>',
+      ),
+    ).toEqual([
       { id: "rId1", type: "t/header", cible: "header1.xml", mode: "" },
       { id: "rId2", type: "t/hyperlink", cible: "https://x.y", mode: "External" },
     ]);
@@ -279,7 +299,9 @@ function docxWord(o: Options): Uint8Array {
   const dessin = o.image
     ? `<w:p><w:r><w:drawing><wp:inline><wp:docPr id="1" name="Image 1"/><a:graphic><a:graphicData uri="p"><pic:pic><pic:blipFill><a:blip r:embed="rId9"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
     : "";
-  const liste = o.listes ? '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>point un</w:t></w:r></w:p><w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>point deux</w:t></w:r></w:p>' : "";
+  const liste = o.listes
+    ? '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>point un</w:t></w:r></w:p><w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>point deux</w:t></w:r></w:p>'
+    : "";
   const notes = o.notes ? '<w:p><w:r><w:t>Texte avec note</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r><w:r><w:endnoteReference w:id="1"/></w:r></w:p>' : "";
   const commentaire = o.commentaire ? '<w:p><w:commentRangeStart w:id="0"/><w:r><w:t>Passage commenté</w:t></w:r><w:commentRangeEnd w:id="0"/><w:r><w:commentReference w:id="0"/></w:r></w:p>' : "";
   const lien = o.lien ? `<w:p><w:hyperlink r:id="rId10"><w:r><w:t>lien</w:t></w:r></w:hyperlink></w:p>` : "";
@@ -290,7 +312,8 @@ function docxWord(o: Options): Uint8Array {
     '<w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rId8"/><w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:pPr></w:p><w:p/>' +
     '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>';
   f["word/document.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${corps}</w:body></w:document>`;
-  f["word/styles.xml"] = `<w:styles ${W}><w:style w:type="paragraph" w:styleId="Titre1"><w:name w:val="heading 1"/><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr></w:style>${o.styles ?? ""}</w:styles>`;
+  f["word/styles.xml"] =
+    `<w:styles ${W}><w:style w:type="paragraph" w:styleId="Titre1"><w:name w:val="heading 1"/><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr></w:style>${o.styles ?? ""}</w:styles>`;
   f["word/numbering.xml"] =
     `<w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:nsid w:val="AAAAAAAA"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:pStyle w:val="Titre1"/><w:lvlText w:val="%1"/></w:lvl></w:abstractNum>` +
     `<w:abstractNum w:abstractNumId="1"><w:nsid w:val="BBBBBBBB"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>` +
@@ -302,9 +325,11 @@ function docxWord(o: Options): Uint8Array {
     `<Relationship Id="rId3" Type="${REL}/settings" Target="settings.xml"/>`,
     `<Relationship Id="rId8" Type="${REL}/header" Target="header1.xml"/>`,
   ];
-  f["word/header1.xml"] = `<w:hdr ${W}><w:p><w:r><w:t>En-tête ${o.titre}</w:t></w:r></w:p>${o.image ? '<w:p><w:r><w:drawing><wp:inline><wp:docPr id="7" name="logo"/><a:graphic><a:graphicData uri="p"><pic:pic><pic:blipFill><a:blip r:embed="rId1"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>' : ""}</w:hdr>`;
+  f["word/header1.xml"] =
+    `<w:hdr ${W}><w:p><w:r><w:t>En-tête ${o.titre}</w:t></w:r></w:p>${o.image ? '<w:p><w:r><w:drawing><wp:inline><wp:docPr id="7" name="logo"/><a:graphic><a:graphicData uri="p"><pic:pic><pic:blipFill><a:blip r:embed="rId1"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>' : ""}</w:hdr>`;
   if (o.image) {
-    f["word/_rels/header1.xml.rels"] = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/image" Target="media/logo.png"/></Relationships>`;
+    f["word/_rels/header1.xml.rels"] =
+      `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/image" Target="media/logo.png"/></Relationships>`;
     f["word/media/logo.png"] = octetsImage(40);
     rels.push(`<Relationship Id="rId9" Type="${REL}/image" Target="media/image1.png"/>`);
     f["word/media/image1.png"] = octetsImage(o.image === "A" ? 1 : 2);
@@ -318,12 +343,17 @@ function docxWord(o: Options): Uint8Array {
   ct += '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>';
   if (o.image) ct += '<Default Extension="png" ContentType="image/png"/>';
   if (o.notes) {
-    f["word/footnotes.xml"] = `<w:footnotes ${W}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote><w:footnote w:id="1"><w:p><w:r><w:footnoteRef/></w:r><w:hyperlink r:id="rId1"><w:r><w:t>Note de ${o.titre}</w:t></w:r></w:hyperlink></w:p></w:footnote></w:footnotes>`;
-    f["word/_rels/footnotes.xml.rels"] = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/hyperlink" Target="https://exemple.fr/${o.titre.replace(/\W/g, "")}" TargetMode="External"/></Relationships>`;
-    f["word/endnotes.xml"] = `<w:endnotes ${W}><w:endnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:endnote><w:endnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:endnote><w:endnote w:id="1"><w:p><w:r><w:t>Fin de ${o.titre}</w:t></w:r></w:p></w:endnote></w:endnotes>`;
+    f["word/footnotes.xml"] =
+      `<w:footnotes ${W}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote><w:footnote w:id="1"><w:p><w:r><w:footnoteRef/></w:r><w:hyperlink r:id="rId1"><w:r><w:t>Note de ${o.titre}</w:t></w:r></w:hyperlink></w:p></w:footnote></w:footnotes>`;
+    f["word/_rels/footnotes.xml.rels"] =
+      `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/hyperlink" Target="https://exemple.fr/${o.titre.replace(/\W/g, "")}" TargetMode="External"/></Relationships>`;
+    f["word/endnotes.xml"] =
+      `<w:endnotes ${W}><w:endnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:endnote><w:endnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:endnote><w:endnote w:id="1"><w:p><w:r><w:t>Fin de ${o.titre}</w:t></w:r></w:p></w:endnote></w:endnotes>`;
     rels.push(`<Relationship Id="rId4" Type="${REL}/footnotes" Target="footnotes.xml"/>`, `<Relationship Id="rId5" Type="${REL}/endnotes" Target="endnotes.xml"/>`);
-    ct += '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/><Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/>';
-    f["word/settings.xml"] = `<w:settings ${W}><w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:compat/></w:settings>`;
+    ct +=
+      '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/><Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/>';
+    f["word/settings.xml"] =
+      `<w:settings ${W}><w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:endnotePr><w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr><w:compat/></w:settings>`;
   }
   if (o.commentaire) {
     f["word/comments.xml"] = `<w:comments ${W}><w:comment w:id="0" w:author="Sergio" w:date="2026-01-01T00:00:00Z"><w:p><w:r><w:t>Commentaire de ${o.titre}</w:t></w:r></w:p></w:comment></w:comments>`;
@@ -331,9 +361,13 @@ function docxWord(o: Options): Uint8Array {
     ct += '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>';
   }
   f["word/_rels/document.xml.rels"] = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join("")}</Relationships>`;
-  f["_rels/.rels"] = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`;
-  f["docProps/core.xml"] = `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${o.titre}</dc:title></cp:coreProperties>`;
-  if (o.zotero) f["docProps/custom.xml"] = '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="x"><property fmtid="{D5CDD505}" pid="2" name="ZOTERO_PREF_1"><vt:lpwstr>style</vt:lpwstr></property></Properties>';
+  f["_rels/.rels"] =
+    `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`;
+  f["docProps/core.xml"] =
+    `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${o.titre}</dc:title></cp:coreProperties>`;
+  if (o.zotero)
+    f["docProps/custom.xml"] =
+      '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="x"><property fmtid="{D5CDD505}" pid="2" name="ZOTERO_PREF_1"><vt:lpwstr>style</vt:lpwstr></property></Properties>';
   f["[Content_Types].xml"] = `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">${ct}</Types>`;
   return zipSync(Object.fromEntries(Object.entries(f).map(([n, c]) => [n, typeof c === "string" ? strToU8(c) : c])));
 }
@@ -341,8 +375,22 @@ function docxWord(o: Options): Uint8Array {
 const partie = (id: string, o: Options, genre: PartieFusion["genre"] = "chapitre"): PartieFusion => ({ id, nom: id, genre, fichier: `${id}.docx`, octets: docxWord(o) });
 
 describe("fusion de documents riches", () => {
-  const A = partie("a", { titre: "Alpha", image: "A", notes: true, commentaire: true, lien: "https://a.example", listes: true, signet: 1, extraNs: 'xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"' }, "liminaire");
-  const B = partie("b", { titre: "Beta", image: "B", notes: true, commentaire: true, lien: "https://a.example", listes: true, signet: 1, zotero: true, extraNs: 'xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing"' });
+  const A = partie(
+    "a",
+    { titre: "Alpha", image: "A", notes: true, commentaire: true, lien: "https://a.example", listes: true, signet: 1, extraNs: 'xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"' },
+    "liminaire",
+  );
+  const B = partie("b", {
+    titre: "Beta",
+    image: "B",
+    notes: true,
+    commentaire: true,
+    lien: "https://a.example",
+    listes: true,
+    signet: 1,
+    zotero: true,
+    extraNs: 'xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing"',
+  });
   const C = partie("c", { titre: "Gamma", notes: true, signet: 1 });
 
   const r = fusionner([A, B, C], OPT);
@@ -416,7 +464,8 @@ describe("fusion de documents riches", () => {
     const autre = partie("x", {
       titre: "X",
       corps: '<w:p><w:pPr><w:pStyle w:val="Encadre"/></w:pPr><w:r><w:t>a</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Marge"/></w:pPr><w:r><w:t>b</w:t></w:r></w:p>',
-      styles: '<w:style w:type="paragraph" w:styleId="Encadre"><w:name w:val="Encadré"/><w:pPr><w:jc w:val="right"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Marge"><w:name w:val="Marge"/><w:basedOn w:val="Titre1"/></w:style>',
+      styles:
+        '<w:style w:type="paragraph" w:styleId="Encadre"><w:name w:val="Encadré"/><w:pPr><w:jc w:val="right"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Marge"><w:name w:val="Marge"/><w:basedOn w:val="Titre1"/></w:style>',
     });
     const s = fusionner([maitre, autre], OPT);
     const msgs = s.rapport.avertissements.map((a) => a.message);
@@ -454,7 +503,8 @@ describe("fusion de documents riches", () => {
 describe("fichier valide pour Word, même avec des parties imparfaites", () => {
   const VML = 'xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"';
   // parties copiées d'un même modèle : mêmes paraId, même forme VML (zone de texte), même image d'en-tête (docPr 7)
-  const zone = '<w:p w14:paraId="1A2B3C4D" w14:textId="77777777"><w:r><w:pict><v:shape id="Zone1" o:spid="_x0000_s1026" type="#_x0000_t202"><v:textbox><w:txbxContent><w:p w14:paraId="0F0F0F0F"><w:r><w:t>Encadré</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>';
+  const zone =
+    '<w:p w14:paraId="1A2B3C4D" w14:textId="77777777"><w:r><w:pict><v:shape id="Zone1" o:spid="_x0000_s1026" type="#_x0000_t202"><v:textbox><w:txbxContent><w:p w14:paraId="0F0F0F0F"><w:r><w:t>Encadré</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>';
   // styles en double (fichier produit par script) et style « Heading1 » de même nom que « Titre1 » du maître
   const doublons =
     '<w:style w:type="paragraph" w:styleId="Normal" w:default="1"><w:name w:val="Normal"/></w:style>' +
@@ -465,7 +515,15 @@ describe("fichier valide pour Word, même avec des parties imparfaites", () => {
     '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="Heading 1"/><w:basedOn w:val="Standard"/></w:style>' +
     '<w:style w:type="paragraph" w:styleId="Legende"><w:name w:val="Légende figure"/><w:basedOn w:val="Heading1"/></w:style>';
   const M = partie("m", { titre: "Maître", image: "A", styles: doublons, corps: zone, extraNs: VML }, "liminaire");
-  const X = partie("x", { titre: "Chap X", image: "B", styles: enPartie, extraNs: VML, corps: zone + '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Section</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Legende"/></w:pPr><w:r><w:t>Figure 1</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Standard"/></w:pPr><w:r><w:t>texte</w:t></w:r></w:p>' });
+  const X = partie("x", {
+    titre: "Chap X",
+    image: "B",
+    styles: enPartie,
+    extraNs: VML,
+    corps:
+      zone +
+      '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Section</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Legende"/></w:pPr><w:r><w:t>Figure 1</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Standard"/></w:pPr><w:r><w:t>texte</w:t></w:r></w:p>',
+  });
   const Y = partie("y", { titre: "Chap Y", image: "B", styles: enPartie, extraNs: VML, corps: zone });
   const r = fusionner([M, X, Y], OPT);
   const p = paquet(r.octets);

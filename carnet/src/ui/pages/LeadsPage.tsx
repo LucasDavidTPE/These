@@ -2,6 +2,7 @@ import { useState } from "react";
 import { citation, referenceLabel } from "../../core/library";
 import { LEAD_STATUSES, isOpenLead, leadPath, matchReference, nextLeadId, patchLead, sortLeads, type Lead } from "../../core/leads";
 import { leads, library } from "../../core/views";
+import { LecturesNav } from "../components/LecturesNav";
 import { useWs } from "../context";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
@@ -18,7 +19,10 @@ function LeadDialog({ lead, onClose }: { lead?: Lead; onClose: () => void }) {
     if (!v.sujet.trim()) return;
     const id = lead?.id ?? nextLeadId(leads(ws).map((l) => l.id));
     const { sujet, axe, constat, suite, referenceTrouvee } = v;
-    await ws.write(leadPath(id), patchLead(id, ws.read(leadPath(id)), { sujet: sujet.trim(), axe, constat, suite, referenceTrouvee: referenceTrouvee.trim(), ...(lead ? {} : { statut: "À chercher" }) }));
+    await ws.write(
+      leadPath(id),
+      patchLead(id, ws.read(leadPath(id)), { sujet: sujet.trim(), axe, constat, suite, referenceTrouvee: referenceTrouvee.trim(), ...(lead ? {} : { statut: "À chercher" }) }),
+    );
     onClose();
   };
   return (
@@ -78,9 +82,6 @@ export function LeadsPage() {
 
   return (
     <div className="page">
-      <a href="#/lectures" className="retour">
-        <Icon name="gauche" size={16} /> Lectures
-      </a>
       <header className="page-tete">
         <div className="page-titre">
           <h1>Pistes</h1>
@@ -91,6 +92,7 @@ export function LeadsPage() {
           + Piste
         </button>
       </header>
+      <LecturesNav current="pistes" />
       {closed ? (
         <label className="case">
           <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Voir aussi les pistes trouvées ou abandonnées ({closed})

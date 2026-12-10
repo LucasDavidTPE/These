@@ -77,9 +77,13 @@ describe("agenda (Outlook)", () => {
   });
 
   it("stops at UNTIL and counts COUNT", () => {
-    const dec = agendaBetween(ICS, "2026-12-28", "2027-01-10").filter((x) => x.uid === "labo-1").map((x) => x.day);
+    const dec = agendaBetween(ICS, "2026-12-28", "2027-01-10")
+      .filter((x) => x.uid === "labo-1")
+      .map((x) => x.day);
     expect(dec).toEqual(["2026-12-28", "2026-12-30"]);
-    const comite = agendaBetween(ICS, "2026-01-01", "2027-12-31").filter((x) => x.uid === "comite").map((x) => x.day);
+    const comite = agendaBetween(ICS, "2026-01-01", "2027-12-31")
+      .filter((x) => x.uid === "comite")
+      .map((x) => x.day);
     expect(comite).toEqual(["2026-10-15", "2026-12-15", "2027-02-15"]);
   });
 

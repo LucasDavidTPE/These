@@ -58,7 +58,10 @@ describe("plan objectives and axes from the workbook", () => {
     expect(objectives.get(1)!.aDemander).toMatch(/^Tout de suite/);
     const axes = readAxisNames(params);
     expect(axes.get(3)).toBe("Viscoélasticité des enrobés");
-    const withAxis = files.filter((f) => f.kind === "références").map((f) => axisOf(f.content)).filter((a) => a !== null);
+    const withAxis = files
+      .filter((f) => f.kind === "références")
+      .map((f) => axisOf(f.content))
+      .filter((a) => a !== null);
     expect(withAxis.length).toBeGreaterThan(100);
     expect(withAxis.every((a) => axes.has(a!))).toBe(true);
     expect(readObjectives("{ cassé").size).toBe(0);

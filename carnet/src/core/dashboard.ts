@@ -6,6 +6,7 @@
  */
 import { citation, currentMonth, hasPdf, monthLabel, rank, readingHours, state, type LibraryParameters, type Reference } from "./library";
 import { isUrgent, requestAlert, type DocRequest } from "./requests";
+import { plural } from "./text";
 
 export interface MonthLine {
   numero: number;
@@ -36,6 +37,8 @@ export interface ReadingDashboard {
   overloaded: boolean;
   months: MonthLine[];
   nextAction: string;
+  /** Where to do it. */
+  nextHref: string | null;
 }
 
 const FREE_PDF = (r: Reference) => r.accesDocument === "PDF libre" || r.accesDocument === "PDF libre (dépôt)";
@@ -92,11 +95,12 @@ export function readingDashboard(allRefs: readonly Reference[], requests: readon
     months,
     nextAction:
       toSend > 0
-        ? `Envoyer ou relancer ${toSend} demande(s)`
+        ? `Envoyer ou relancer ${plural(toSend, "demande")} de document`
         : freeToDownload > 0
-          ? `Télécharger ${freeToDownload} PDF libre(s)`
+          ? `Télécharger ${plural(freeToDownload, "PDF libre", "PDF libres")}`
           : best
             ? `Lire ${citation(best.ref)}`
             : "Rien en attente",
+    nextHref: toSend > 0 ? "#/demandes" : freeToDownload > 0 ? "#/lectures?etagere=toutes" : best ? `#/lectures/${best.ref.id}` : null,
   };
 }

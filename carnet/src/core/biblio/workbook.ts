@@ -18,7 +18,8 @@ const DOSSIER = "bibliotheque";
 
 export function workbookFiles(bytes: Uint8Array): WorkbookFile[] {
   const imp = importerClasseur(bytes);
-  const obj = (dir: string, kind: string, list: { id: string; valeur: object }[]) => list.map(({ id, valeur }) => ({ path: `${DOSSIER}/${dir}/${id}.json`, content: stableJson({ id, ...valeur }), kind }));
+  const obj = (dir: string, kind: string, list: { id: string; valeur: object }[]) =>
+    list.map(({ id, valeur }) => ({ path: `${DOSSIER}/${dir}/${id}.json`, content: stableJson({ id, ...valeur }), kind }));
   return [
     { path: `${DOSSIER}/parametres.json`, content: stableJson(imp.parametres), kind: "paramètres" },
     { path: `${DOSSIER}/analyse/analyse-croisee.md`, content: imp.analyse, kind: "analyse croisée" },

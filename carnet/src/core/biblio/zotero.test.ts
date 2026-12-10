@@ -112,11 +112,37 @@ describe("reading Zotero exports", () => {
 describe("Carnet → Zotero → Carnet", () => {
   // Fields the old app's exports write and the import reads back.
   const sample: ExportableReference[] = [
-    readExportable(JSON.stringify({ cle: "debeer2012toward", titre: "Toward using tire-road contact stresses in pavement design & analysis_2", auteurs: "De Beer, M.; Maina, J. W.; van Rensburg, Y.", annee: 2012, typeRis: "JOUR", support: "Tire Science and Technology", volume: "40", numero: "4", pages: "246-271", doi: "10.2346/tire.12.400403" })),
+    readExportable(
+      JSON.stringify({
+        cle: "debeer2012toward",
+        titre: "Toward using tire-road contact stresses in pavement design & analysis_2",
+        auteurs: "De Beer, M.; Maina, J. W.; van Rensburg, Y.",
+        annee: 2012,
+        typeRis: "JOUR",
+        support: "Tire Science and Technology",
+        volume: "40",
+        numero: "4",
+        pages: "246-271",
+        doi: "10.2346/tire.12.400403",
+      }),
+    ),
     readExportable(JSON.stringify({ cle: "pham2015", titre: "Étude à basse température {TSRST} 100%", auteurs: "Pham, N. H.", annee: 2015, typeRis: "THES", editeur: "Université de Lyon" })),
-    readExportable(JSON.stringify({ cle: "nf2019", titre: "Mélanges bitumineux — Méthodes d'essai", auteurs: "AFNOR", annee: 2019, typeRis: "STAND", support: "NF EN 12697-26", url: "https://example.org/a_b" })),
+    readExportable(
+      JSON.stringify({ cle: "nf2019", titre: "Mélanges bitumineux — Méthodes d'essai", auteurs: "AFNOR", annee: 2019, typeRis: "STAND", support: "NF EN 12697-26", url: "https://example.org/a_b" }),
+    ),
   ];
-  const keep = (r: Omit<ImportedReference, "editeur" | "url">) => ({ cle: r.cle, titre: r.titre, auteurs: r.auteurs, annee: r.annee, typeRis: r.typeRis, support: r.support, volume: r.volume, numero: r.numero, pages: r.pages, doi: r.doi });
+  const keep = (r: Omit<ImportedReference, "editeur" | "url">) => ({
+    cle: r.cle,
+    titre: r.titre,
+    auteurs: r.auteurs,
+    annee: r.annee,
+    typeRis: r.typeRis,
+    support: r.support,
+    volume: r.volume,
+    numero: r.numero,
+    pages: r.pages,
+    doi: r.doi,
+  });
 
   it("RIS (the old macro's export) round-trips", () => {
     expect(parseRis(versRis(sample, { axes: [] })).map(keep)).toEqual(sample.map(keep));

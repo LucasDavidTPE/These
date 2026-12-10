@@ -67,7 +67,23 @@ const lireNombre = (s: string) => {
 
 // ---- Une éprouvette ------------------------------------------------------------------------
 
-function EssaiDialog({ slug, fs, masses, essai, formulation, noms, onClose }: { slug: string; fs: Formulation[]; masses: string[]; essai?: EssaiTsrst; formulation: string; noms: (f: string) => string[]; onClose(): void }) {
+function EssaiDialog({
+  slug,
+  fs,
+  masses,
+  essai,
+  formulation,
+  noms,
+  onClose,
+}: {
+  slug: string;
+  fs: Formulation[];
+  masses: string[];
+  essai?: EssaiTsrst;
+  formulation: string;
+  noms: (f: string) => string[];
+  onClose(): void;
+}) {
   const ws = useWs();
   const [f, setF] = useState(essai?.formulation ?? formulation);
   const [nom, setNom] = useState(essai?.nom ?? nextTrialName(noms(formulation)));
@@ -237,7 +253,12 @@ function EssaiDialog({ slug, fs, masses, essai, formulation, noms, onClose }: { 
               const texte = e.clipboardData.getData("text/plain");
               if (!texte.includes("\n")) return;
               e.preventDefault();
-              setColle(`Tableau collé : ${texte.split("\n").filter((l) => l.trim()).length.toLocaleString("fr-FR")} lignes.`);
+              setColle(
+                `Tableau collé : ${texte
+                  .split("\n")
+                  .filter((l) => l.trim())
+                  .length.toLocaleString("fr-FR")} lignes.`,
+              );
               lire(texte, "collé depuis Excel");
             }}
             onChange={(e) => setColle(e.target.value)}
@@ -307,7 +328,10 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
   const ajouterFormulation = async () => {
     const nom = nomF.trim();
     if (!nom) return;
-    const id = formulationId(nom, fs.map((f) => f.id));
+    const id = formulationId(
+      nom,
+      fs.map((f) => f.id),
+    );
     await ws.write(formulationPath(slug, id), formulationContent({ nom, couleur: COULEURS_FORMULATIONS[fs.length % COULEURS_FORMULATIONS.length]!, notes: "" }));
     setNomF("");
   };
@@ -318,7 +342,9 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
           const x = masseRetenue(e, masseChoisie);
           const y = e.resultats?.[g];
           const f = parId.get(e.formulation)!;
-          return x === null || x === undefined || y === null || y === undefined ? [] : [{ id: `${e.formulation}/${e.nom}`, legende: f.nom, couleur: f.couleur, points: [[x, y]], nuage: true, attenue: e.validite === "ecarte", etiquette: e.nom }];
+          return x === null || x === undefined || y === null || y === undefined
+            ? []
+            : [{ id: `${e.formulation}/${e.nom}`, legende: f.nom, couleur: f.couleur, points: [[x, y]], nuage: true, attenue: e.validite === "ecarte", etiquette: e.nom }];
         })
       : visibles.map((e) => {
           const f = parId.get(e.formulation)!;
@@ -409,7 +435,9 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
       </div>
 
       {fs.length === 0 ? (
-        <p className="discret petit">Crée une formulation par mélange testé, puis ajoute ses éprouvettes : date, masses et le tableau de la machine (collé depuis Excel). Les résultats et les courbes se calculent tout seuls.</p>
+        <p className="discret petit">
+          Crée une formulation par mélange testé, puis ajoute ses éprouvettes : date, masses et le tableau de la machine (collé depuis Excel). Les résultats et les courbes se calculent tout seuls.
+        </p>
       ) : null}
 
       {es.length ? (
@@ -443,7 +471,14 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
               </label>
             </div>
           ) : null}
-          <Graphe ref={svg} series={series} x={axes[vue][0]} y={axes[vue][1]} titre={titreGraphe} vide={vue === "masses" ? `Renseigne « ${masseChoisie} » sur les éprouvettes pour tracer ce graphe.` : undefined} />
+          <Graphe
+            ref={svg}
+            series={series}
+            x={axes[vue][0]}
+            y={axes[vue][1]}
+            titre={titreGraphe}
+            vide={vue === "masses" ? `Renseigne « ${masseChoisie} » sur les éprouvettes pour tracer ce graphe.` : undefined}
+          />
           <div className="actions">
             <button className="bouton petit" onClick={telecharger} disabled={!series.length}>
               Télécharger le graphe (SVG)
@@ -476,7 +511,9 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
                       </td>
                       {GRANDEURS.map(([id]) => (
                         <td key={id} className="nombre">
-                          {s[id].moyenne === null ? "—" : `${f1(s[id].moyenne, id === "sigmaRupture" || id === "pente" ? 2 : 1)}${s[id].ecartType === null ? "" : ` ± ${f1(s[id].ecartType, id === "sigmaRupture" || id === "pente" ? 2 : 1)}`}`}
+                          {s[id].moyenne === null
+                            ? "—"
+                            : `${f1(s[id].moyenne, id === "sigmaRupture" || id === "pente" ? 2 : 1)}${s[id].ecartType === null ? "" : ` ± ${f1(s[id].ecartType, id === "sigmaRupture" || id === "pente" ? 2 : 1)}`}`}
                           <span className="discret petit"> ({s[id].n})</span>
                         </td>
                       ))}
@@ -509,42 +546,63 @@ export function TsrstSection({ slug, titre }: { slug: string; titre: string }) {
                 </tr>
               </thead>
               <tbody>
-                {es.map((e) => {
-                  const f = parId.get(e.formulation);
-                  const r = e.resultats;
-                  return (
-                    <tr key={`${e.formulation}/${e.nom}`} className={e.validite === "ecarte" ? "attenue" : undefined}>
-                      <td>
-                        <span className="graphe-pastille" style={{ background: f?.couleur ?? "#777" }} aria-hidden />{" "}
-                        <button className="lien-texte" onClick={() => setDialogue({ essai: e, formulation: e.formulation })}>
-                          {f?.nom ?? e.formulation} — {e.nom}
-                        </button>
-                        {e.validite === "ecarte" ? <span className="discret petit"> écartée</span> : null}
-                        {r && !r.rompu ? <span className="discret petit"> pas de rupture</span> : null}
-                      </td>
-                      <td>{e.date ? mediumDay(e.date) : "—"}</td>
-                      {masses.map((k) => {
-                        const v = variationMasse(e, k);
-                        return (
-                          <td key={k} className="nombre" title={`Première pesée : ${f1(e.pesees.initiale.masses[k], 1)}${e.pesees.initiale.date ? ` (${mediumDay(e.pesees.initiale.date)})` : ""} · J-1 : ${f1(e.pesees.veille.masses[k], 1)}${e.pesees.veille.date ? ` (${mediumDay(e.pesees.veille.date)})` : ""}`}>
-                            {f1(masseRetenue(e, k), 1)}
-                            {v === null ? null : <span className="discret petit"> ({v > 0 ? "+" : ""}{f1(v, 2)} %)</span>}
+                {[...fs.map((f) => ({ f, rows: es.filter((e) => e.formulation === f.id) })), { f: undefined, rows: es.filter((e) => !parId.has(e.formulation)) }]
+                  .filter((g) => g.rows.length)
+                  .map(({ f, rows }) => [
+                    <tr key={`g:${f?.id ?? "?"}`} className="groupe-ligne">
+                      <th colSpan={8 + masses.length} scope="colgroup">
+                        <span className="graphe-pastille" style={{ background: f?.couleur ?? "#777" }} aria-hidden /> {f?.nom ?? "Sans formulation"}{" "}
+                        <span className="discret petit">
+                          · {rows.length} éprouvette{rows.length > 1 ? "s" : ""}
+                        </span>
+                      </th>
+                    </tr>,
+                    ...rows.map((e) => {
+                      const r = e.resultats;
+                      return (
+                        <tr key={`${e.formulation}/${e.nom}`} className={e.validite === "ecarte" ? "attenue" : undefined}>
+                          <td>
+                            <span className="graphe-pastille" style={{ background: f ? nuance(f.couleur, rows.indexOf(e), rows.length) : "#777" }} aria-hidden />{" "}
+                            <button className="lien-texte nom-eprouvette" onClick={() => setDialogue({ essai: e, formulation: e.formulation })} title={`${f?.nom ?? e.formulation} — ${e.nom}`}>
+                              {e.nom}
+                            </button>
+                            {e.validite === "ecarte" ? <span className="discret petit"> écartée</span> : null}
+                            {r && !r.rompu ? <span className="discret petit"> pas de rupture</span> : null}
                           </td>
-                        );
-                      })}
-                      <td className="nombre">{f1(r?.tempRupture)}</td>
-                      <td className="nombre">{f1(r?.sigmaRupture, 2)}</td>
-                      <td className="nombre">{f1(r?.tempTransition)}</td>
-                      <td className="nombre">{f1(r?.pente, 3)}</td>
-                      <td className="nombre">{f1(r?.vitesse)}</td>
-                      <td>
-                        <button className="bouton petit" onClick={() => setDialogue({ essai: e, formulation: e.formulation })} aria-label={`Modifier ${f?.nom ?? e.formulation} — ${e.nom}`}>
-                          Modifier
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                          <td className="sans-retour">{e.date ? mediumDay(e.date) : "—"}</td>
+                          {masses.map((k) => {
+                            const v = variationMasse(e, k);
+                            return (
+                              <td
+                                key={k}
+                                className="nombre"
+                                title={`Première pesée : ${f1(e.pesees.initiale.masses[k], 1)}${e.pesees.initiale.date ? ` (${mediumDay(e.pesees.initiale.date)})` : ""} · J-1 : ${f1(e.pesees.veille.masses[k], 1)}${e.pesees.veille.date ? ` (${mediumDay(e.pesees.veille.date)})` : ""}`}
+                              >
+                                {f1(masseRetenue(e, k), 1)}
+                                {v === null ? null : (
+                                  <span className="discret petit">
+                                    {" "}
+                                    ({v > 0 ? "+" : ""}
+                                    {f1(v, 2)} %)
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="nombre">{f1(r?.tempRupture)}</td>
+                          <td className="nombre">{f1(r?.sigmaRupture, 2)}</td>
+                          <td className="nombre">{f1(r?.tempTransition)}</td>
+                          <td className="nombre">{f1(r?.pente, 3)}</td>
+                          <td className="nombre">{f1(r?.vitesse)}</td>
+                          <td>
+                            <button className="bouton petit" onClick={() => setDialogue({ essai: e, formulation: e.formulation })} aria-label={`Modifier ${f?.nom ?? e.formulation} — ${e.nom}`}>
+                              Modifier
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    }),
+                  ])}
               </tbody>
             </table>
           </div>

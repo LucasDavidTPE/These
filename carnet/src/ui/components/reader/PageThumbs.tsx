@@ -41,7 +41,13 @@ function Thumb({ doc, page, ratio, current, notes, onGo }: { doc: PdfDocument; p
 
   const colors = [...new Set(notes.map((a) => a.color))];
   return (
-    <button ref={box} className={`vignette${current ? " actif" : ""}`} aria-current={current ? "page" : undefined} aria-label={`Page ${page}${notes.length ? `, ${notes.length} note${notes.length > 1 ? "s" : ""}` : ""}`} onClick={onGo}>
+    <button
+      ref={box}
+      className={`vignette${current ? " actif" : ""}`}
+      aria-current={current ? "page" : undefined}
+      aria-label={`Page ${page}${notes.length ? `, ${notes.length} note${notes.length > 1 ? "s" : ""}` : ""}`}
+      onClick={onGo}
+    >
       <canvas ref={canvas} style={{ aspectRatio: String(ratio) } as CSSProperties} aria-hidden="true" />
       <span className="vignette-pied">
         <span className="petit">{page}</span>
@@ -54,7 +60,19 @@ function Thumb({ doc, page, ratio, current, notes, onGo }: { doc: PdfDocument; p
 }
 
 /** Every page in small, with the colours of its notes: to find one's way in a PDF without an outline. */
-export function PageThumbs({ doc, sizes, current, byPage, onGo }: { doc: PdfDocument; sizes: readonly [number, number][]; current: number; byPage: ReadonlyMap<number, readonly Annotation[]>; onGo(page: number): void }) {
+export function PageThumbs({
+  doc,
+  sizes,
+  current,
+  byPage,
+  onGo,
+}: {
+  doc: PdfDocument;
+  sizes: readonly [number, number][];
+  current: number;
+  byPage: ReadonlyMap<number, readonly Annotation[]>;
+  onGo(page: number): void;
+}) {
   return (
     <ol className="vignettes">
       {sizes.map(([w, h], i) => (

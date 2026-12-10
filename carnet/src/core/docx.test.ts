@@ -4,7 +4,13 @@ import { byTheme, paragraphContent, parseParagraph, parseReference } from "./lib
 import { lireDocument, lireStyles, niveauTitre, ouvrirDocx } from "./word/ooxml";
 
 const refs = new Map([
-  ["BIB-020", parseReference("BIB-020", JSON.stringify({ cle: "Olard2003", titre: "General 2S2P1D model", auteurs: "Olard, F.; Di Benedetto, H.", annee: 2003, support: "Road Materials & Pavement Design", doi: "10.1/y" }))],
+  [
+    "BIB-020",
+    parseReference(
+      "BIB-020",
+      JSON.stringify({ cle: "Olard2003", titre: "General 2S2P1D model", auteurs: "Olard, F.; Di Benedetto, H.", annee: 2003, support: "Road Materials & Pavement Design", doi: "10.1/y" }),
+    ),
+  ],
   ["BIB-030", parseReference("BIB-030", JSON.stringify({ cle: "Pham2015", titre: "TSRST", auteurs: "Pham, N.; Sauzéat, C.; Di Benedetto, H.", annee: 2015 }))],
 ]);
 const ps = [

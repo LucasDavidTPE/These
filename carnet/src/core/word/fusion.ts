@@ -298,7 +298,8 @@ interface Cartes {
   decalageDessin: number;
 }
 
-const REVISIONS = "ins|del|moveFrom|moveTo|moveFromRangeStart|moveToRangeStart|moveFromRangeEnd|moveToRangeEnd|rPrChange|pPrChange|sectPrChange|tblPrChange|trPrChange|tcPrChange|tblGridChange|numberingChange|cellIns|cellDel|cellMerge";
+const REVISIONS =
+  "ins|del|moveFrom|moveTo|moveFromRangeStart|moveToRangeStart|moveFromRangeEnd|moveToRangeEnd|rPrChange|pPrChange|sectPrChange|tblPrChange|trPrChange|tcPrChange|tblGridChange|numberingChange|cellIns|cellDel|cellMerge";
 
 function reecrire(xml: string, c: Cartes): string {
   return xml
@@ -381,7 +382,9 @@ function fusionnerStyles(ctx: Contexte, src: Source, xmlUtilise: string): { ajou
 
 /** Pièces de texte du document (corps, en-têtes, pieds, notes), dans un ordre stable : le corps d'abord. */
 const piecesTexte = (out: Fichiers) =>
-  [...out.keys()].filter((n) => /^word\/(document|header\d*[^/]*|footer\d*[^/]*|footnotes|endnotes|comments)\.xml$/.test(n)).sort((a, b) => (a === "word/document.xml" ? -1 : b === "word/document.xml" ? 1 : a < b ? -1 : 1));
+  [...out.keys()]
+    .filter((n) => /^word\/(document|header\d*[^/]*|footer\d*[^/]*|footnotes|endnotes|comments)\.xml$/.test(n))
+    .sort((a, b) => (a === "word/document.xml" ? -1 : b === "word/document.xml" ? 1 : a < b ? -1 : 1));
 
 /**
  * Assainit le paquet produit, quoi que contiennent les parties (fichiers générés par script, copiés d'un même modèle…) :
@@ -473,7 +476,14 @@ function numerotationDe(xml: string) {
   return { abstraits, nums };
 }
 const signature = (abstrait: string, num: string) =>
-  normaliser(abstrait.replace(/\sw:abstractNumId="\d+"/, "").replace(/<w:nsid\b[^>]*\/>/, "").replace(/<w:tmpl\b[^>]*\/>/, "")) + "|" + normaliser((num.match(/<w:lvlOverride\b[\s\S]*?<\/w:lvlOverride>/g) ?? []).join(""));
+  normaliser(
+    abstrait
+      .replace(/\sw:abstractNumId="\d+"/, "")
+      .replace(/<w:nsid\b[^>]*\/>/, "")
+      .replace(/<w:tmpl\b[^>]*\/>/, ""),
+  ) +
+  "|" +
+  normaliser((num.match(/<w:lvlOverride\b[\s\S]*?<\/w:lvlOverride>/g) ?? []).join(""));
 const abstraitDe = (num: string) => /<w:abstractNumId\b[^>]*\bw:val="(\d+)"/.exec(num)?.[1] ?? "";
 
 /**
@@ -511,9 +521,7 @@ function fusionnerNumerotation(ctx: Contexte, src: Source, ids: ReadonlySet<stri
     }
     const nouvelAbstrait = ++ctx.c.abstrait;
     const nouveauNum = ++ctx.c.num;
-    const copieAbstrait = abstrait
-      .replace(/(\bw:abstractNumId=")\d+"/, `$1${nouvelAbstrait}"`)
-      .replace(/(<w:nsid\b[^>]*\bw:val=")[0-9A-Fa-f]+"/, `$1${fnv(`${src.k}:${n}:${nouvelAbstrait}`)}"`);
+    const copieAbstrait = abstrait.replace(/(\bw:abstractNumId=")\d+"/, `$1${nouvelAbstrait}"`).replace(/(<w:nsid\b[^>]*\bw:val=")[0-9A-Fa-f]+"/, `$1${fnv(`${src.k}:${n}:${nouvelAbstrait}`)}"`);
     const copieNum = numXml.replace(/(\bw:numId=")\d+"/, `$1${nouveauNum}"`).replace(/(<w:abstractNumId\b[^>]*\bw:val=")\d+"/, `$1${nouvelAbstrait}"`);
     const premierNum = base.search(/<w:num\b/);
     base = premierNum >= 0 ? base.slice(0, premierNum) + copieAbstrait + base.slice(premierNum) : avant(base, /<w:numIdMacAtCleanup\b|<\/w:numbering>/, copieAbstrait);
@@ -526,7 +534,8 @@ function fusionnerNumerotation(ctx: Contexte, src: Source, ids: ReadonlySet<stri
 
 // ---- Notes de bas de page, de fin, commentaires ----
 
-const SQUELETTE = (balise: string) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:${balise} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"></w:${balise}>`;
+const SQUELETTE = (balise: string) =>
+  `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:${balise} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"></w:${balise}>`;
 
 function dansReglages(ctx: Contexte, fragment: string, cibles: string[]) {
   const nom = "word/settings.xml";
@@ -580,9 +589,7 @@ function fusionnerNotes(ctx: Contexte, src: Source, xmlBlocs: string, genre: Typ
     if (!x) continue;
     const nouveau = String(genre === "comment" ? ++ctx.c.commentaire : genre === "footnote" ? ++ctx.c.note : ++ctx.c.noteFin);
     carte.set(id, nouveau);
-    const corrige = x
-      .replace(/(\bw:id=")-?\d+"/, `$1${nouveau}"`)
-      .replace(/\b(r:(?:id|embed|link|pict))="([^"]+)"/g, (_, a: string, v: string) => `${a}="${traduire(v)}"`);
+    const corrige = x.replace(/(\bw:id=")-?\d+"/, `$1${nouveau}"`).replace(/\b(r:(?:id|embed|link|pict))="([^"]+)"/g, (_, a: string, v: string) => `${a}="${traduire(v)}"`);
     cible = avant(cible, `</w:${balise}>`, corrige);
   }
   ecrire(ctx.out, fichier, cible);
@@ -602,7 +609,9 @@ function fusionnerZotero(ctx: Contexte, sources: readonly Source[]) {
     const x = lire(s.f, nom);
     const props = x ? [...x.matchAll(/<property\b[^>]*\bname="ZOTERO_PREF[^"]*"[^>]*>[\s\S]*?<\/property>/g)].map((m) => m[0]) : [];
     if (!props.length) continue;
-    const squelette = base ?? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"></Properties>`;
+    const squelette =
+      base ??
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"></Properties>`;
     let pid = Math.max(1, ...[...squelette.matchAll(/\bpid="(\d+)"/g)].map((m) => Number(m[1]) + 1));
     const copies = props.map((p) => p.replace(/\bpid="\d+"/, `pid="${pid++}"`)).join("");
     ecrire(ctx.out, nom, avant(squelette, "</Properties>", copies));
@@ -678,7 +687,11 @@ export function fusionner(parties: readonly PartieFusion[], options: OptionsFusi
       const num = fusionnerNumerotation(ctx, src, idsNum);
       if (ajoutes.length) {
         const styles = lire(ctx.out, "word/styles.xml")!;
-        ecrire(ctx.out, "word/styles.xml", avant(styles, "</w:styles>", ajoutes.map((x) => x.replace(/(<w:numId\b[^>]*\bw:val=")(\d+)"/g, (_, a: string, v: string) => `${a}${num.get(v) ?? v}"`)).join("")));
+        ecrire(
+          ctx.out,
+          "word/styles.xml",
+          avant(styles, "</w:styles>", ajoutes.map((x) => x.replace(/(<w:numId\b[^>]*\bw:val=")(\d+)"/g, (_, a: string, v: string) => `${a}${num.get(v) ?? v}"`)).join("")),
+        );
       }
       const cartes: Cartes = {
         relation: traducteurRelations(ctx, src, "word/_rels/document.xml.rels", "word/_rels/document.xml.rels", "word"),
@@ -786,16 +799,30 @@ export function fusionner(parties: readonly PartieFusion[], options: OptionsFusi
   const reglages = lire(ctx.out, "word/settings.xml");
   if (reglages && !/<w:updateFields\b/.test(reglages)) {
     const cibles = ["<w:hdrShapeDefaults", "<w:footnotePr", "<w:endnotePr", "<w:compat"];
-    const i = cibles.map((c) => reglages.indexOf(c)).filter((x) => x >= 0).sort((a, b) => a - b)[0];
-    ecrire(ctx.out, "word/settings.xml", i === undefined ? avant(reglages, "</w:settings>", '<w:updateFields w:val="true"/>') : `${reglages.slice(0, i)}<w:updateFields w:val="true"/>${reglages.slice(i)}`);
+    const i = cibles
+      .map((c) => reglages.indexOf(c))
+      .filter((x) => x >= 0)
+      .sort((a, b) => a - b)[0];
+    ecrire(
+      ctx.out,
+      "word/settings.xml",
+      i === undefined ? avant(reglages, "</w:settings>", '<w:updateFields w:val="true"/>') : `${reglages.slice(0, i)}<w:updateFields w:val="true"/>${reglages.slice(i)}`,
+    );
   }
   const noyau = lire(ctx.out, "docProps/core.xml");
-  if (noyau && options.titre) ecrire(ctx.out, "docProps/core.xml", noyau.replace(/(<dc:title>)[^<]*(<\/dc:title>)/, (_, a: string, b: string) => `${a}${options.titre.replace(/&/g, "&amp;").replace(/</g, "&lt;")}${b}`));
+  if (noyau && options.titre)
+    ecrire(
+      ctx.out,
+      "docProps/core.xml",
+      noyau.replace(/(<dc:title>)[^<]*(<\/dc:title>)/, (_, a: string, b: string) => `${a}${options.titre.replace(/&/g, "&amp;").replace(/</g, "&lt;")}${b}`),
+    );
   assainir(ctx.out);
   ecrire(ctx.out, "[Content_Types].xml", ctx.ct);
 
   const entrees: Record<string, Uint8Array> = {};
-  const noms = [...ctx.out.keys()].sort((a, b) => (a === "[Content_Types].xml" ? -1 : b === "[Content_Types].xml" ? 1 : a === "_rels/.rels" ? -1 : b === "_rels/.rels" ? 1 : a < b ? -1 : a > b ? 1 : 0));
+  const noms = [...ctx.out.keys()].sort((a, b) =>
+    a === "[Content_Types].xml" ? -1 : b === "[Content_Types].xml" ? 1 : a === "_rels/.rels" ? -1 : b === "_rels/.rels" ? 1 : a < b ? -1 : a > b ? 1 : 0,
+  );
   for (const n of noms) entrees[n] = ctx.out.get(n)!;
   const octets = zipSync(entrees, { level: 6, mtime: new Date(2020, 0, 1, 12, 0, 0) });
 

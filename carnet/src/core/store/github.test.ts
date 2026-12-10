@@ -33,7 +33,16 @@ describe("GitHubRemote", () => {
     const api = fakeApi({
       "GET /git/ref/heads/main": () => [200, { object: { sha: "c1" } }],
       "GET /git/commits/c1": () => [200, { tree: { sha: "t1" } }],
-      "GET /git/trees/t1?recursive=1": () => [200, { truncated: false, tree: [{ path: "journal", type: "tree", sha: "d" }, { path: "journal/2026-11-28.md", type: "blob", sha: "b1" }] }],
+      "GET /git/trees/t1?recursive=1": () => [
+        200,
+        {
+          truncated: false,
+          tree: [
+            { path: "journal", type: "tree", sha: "d" },
+            { path: "journal/2026-11-28.md", type: "blob", sha: "b1" },
+          ],
+        },
+      ],
     });
     const snap = await new GitHubRemote(cfg, api.fetchFn).snapshot();
     expect(snap.head).toBe("c1");
@@ -157,7 +166,18 @@ describe("GitHubRemote history", () => {
   it("files deleted by the recent commits, with the commit before", async () => {
     const api = fakeApi({
       "GET /commits?sha=main&per_page=30": () => [200, [{ sha: "c3" }, { sha: "c2" }, { sha: "c1" }]],
-      "GET /commits/c3": () => [200, { sha: "c3", parents: [{ sha: "c2" }], commit: { message: "Carnet : suppression", author: { date: "2026-11-28T18:00:00Z" } }, files: [{ filename: "capture/a.md", status: "removed" }, { filename: "journal/x.md", status: "modified" }] }],
+      "GET /commits/c3": () => [
+        200,
+        {
+          sha: "c3",
+          parents: [{ sha: "c2" }],
+          commit: { message: "Carnet : suppression", author: { date: "2026-11-28T18:00:00Z" } },
+          files: [
+            { filename: "capture/a.md", status: "removed" },
+            { filename: "journal/x.md", status: "modified" },
+          ],
+        },
+      ],
       "GET /commits/c2": () => [200, { sha: "c2", parents: [{ sha: "c1" }], commit: { message: "m", author: { date: "2026-11-27T18:00:00Z" } }, files: [] }],
       "GET /commits/c1": () => [200, { sha: "c1", parents: [], commit: { message: "first", author: { date: "2026-11-26T18:00:00Z" } }, files: [{ filename: "z.md", status: "removed" }] }],
     });

@@ -62,5 +62,9 @@ export function sortLeads(leads: readonly Lead[]): Lead[] {
 export function matchReference<R extends { id: string; cle: string }>(text: string, refs: readonly R[]): R | null {
   const t = text.trim().toLowerCase();
   if (!t) return null;
-  return refs.find((r) => r.id.toLowerCase() === t || (r.cle && r.cle.toLowerCase() === t)) ?? refs.find((r) => r.cle && new RegExp(`\\b${r.cle.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(t)) ?? null;
+  return (
+    refs.find((r) => r.id.toLowerCase() === t || (r.cle && r.cle.toLowerCase() === t)) ??
+    refs.find((r) => r.cle && new RegExp(`\\b${r.cle.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(t)) ??
+    null
+  );
 }

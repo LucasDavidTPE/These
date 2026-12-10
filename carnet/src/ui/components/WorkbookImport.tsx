@@ -59,7 +59,8 @@ export function WorkbookImport() {
           </p>
           {plan.changed.length ? (
             <label className="case">
-              <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Remplacer aussi les {plan.changed.length} fichiers différents par ceux du classeur (les versions actuelles restent dans l'historique)
+              <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Remplacer aussi les {plan.changed.length} fichiers différents par ceux du classeur (les
+              versions actuelles restent dans l'historique)
             </label>
           ) : null}
           <div className="actions gauche">

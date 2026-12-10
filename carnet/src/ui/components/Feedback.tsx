@@ -131,7 +131,21 @@ export function Feedback({ projet, m }: { projet: string; m: Manuscrit }) {
       const id = idRetour(recu, de, partie, new Set(list.map((r) => r.id)));
       const fichier = nomFichierSur(file.name);
       const copied = await writeFile(ESPACE, `${dossierRetour(projet, id)}/${fichier}`, bytes);
-      const r: Retour = { id, partie, de, recu, note: "", fichier, type, taille: bytes.length, empreinte: empreinte(bytes), base: "", ajoute: isoWithOffset(new Date()), poste: settings.device, remarques };
+      const r: Retour = {
+        id,
+        partie,
+        de,
+        recu,
+        note: "",
+        fichier,
+        type,
+        taille: bytes.length,
+        empreinte: empreinte(bytes),
+        base: "",
+        ajoute: isoWithOffset(new Date()),
+        poste: settings.device,
+        remarques,
+      };
       await ws.write(`${dossierRetour(projet, id)}/${FICHIER_RETOUR}`, ecrireRetour(r));
       setMessage(
         `${remarques.length} remarque${remarques.length > 1 ? "s" : ""} relevée${remarques.length > 1 ? "s" : ""}${partie ? "" : " (partie non reconnue : tout le document)"}.${copied === true ? "" : " Le fichier n'a pas été copié dans le dossier « espace » (non choisi sur ce PC)."}`,

@@ -124,7 +124,9 @@ export function addFoundNotes(doc: AnnotationDoc, found: readonly FoundNote[], n
   if (!fresh.length) return { doc, added: 0 };
   const annotations = [
     ...doc.annotations,
-    ...fresh.map((f): Annotation => ({ id: f.id, kind: f.kind, page: f.page, color: f.color, quote: f.quote, note: f.note, tags: f.tags, boxes: f.boxes, created: f.date || now, modified: f.date || now })),
+    ...fresh.map(
+      (f): Annotation => ({ id: f.id, kind: f.kind, page: f.page, color: f.color, quote: f.quote, note: f.note, tags: f.tags, boxes: f.boxes, created: f.date || now, modified: f.date || now }),
+    ),
   ].sort(byPosition);
   return { doc: { ...doc, annotations }, added: fresh.length };
 }

@@ -201,7 +201,9 @@ describe("writing comforts", async () => {
   });
 
   it("writes the bibliographic line", () => {
-    expect(bibliographyLine({ auteurs: "Olard, F.; Di Benedetto, H.", annee: 2003, titre: "General 2S2P1D model", support: "Road Materials and Pavement Design", doi: "10.1/x", url: "" })).toBe("Olard, F.; Di Benedetto, H. (2003). General 2S2P1D model. Road Materials and Pavement Design. https://doi.org/10.1/x");
+    expect(bibliographyLine({ auteurs: "Olard, F.; Di Benedetto, H.", annee: 2003, titre: "General 2S2P1D model", support: "Road Materials and Pavement Design", doi: "10.1/x", url: "" })).toBe(
+      "Olard, F.; Di Benedetto, H. (2003). General 2S2P1D model. Road Materials and Pavement Design. https://doi.org/10.1/x",
+    );
     expect(bibliographyLine({ auteurs: "", annee: null, titre: "Note", support: "", doi: "", url: "https://ex.org" })).toBe("? (s.d.). Note. https://ex.org");
   });
 });

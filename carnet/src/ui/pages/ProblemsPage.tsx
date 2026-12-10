@@ -100,8 +100,8 @@ export function ProblemsPage() {
         <section className="carte">
           <h2>Deux versions d'un même fichier</h2>
           <p className="discret">
-            Le même fichier a été modifié sur deux appareils avant qu'ils se synchronisent. La version de l'appareil qui a synchronisé en dernier est gardée ; l'autre est
-            rangée ici. « Comparer » montre les différences ; pour une note du jour, « Fusionner » réunit les deux ; sinon recopie ce qui manque, puis supprime la copie.
+            Le même fichier a été modifié sur deux appareils avant qu'ils se synchronisent. La version de l'appareil qui a synchronisé en dernier est gardée ; l'autre est rangée ici. « Comparer »
+            montre les différences ; pour une note du jour, « Fusionner » réunit les deux ; sinon recopie ce qui manque, puis supprime la copie.
           </p>
           <ul className="liste">
             {copies.map((c) => (
@@ -124,7 +124,10 @@ export function ProblemsPage() {
                     ) : null}
                     <button
                       className="bouton petit"
-                      onClick={() => window.confirm("Remplacer la version gardée par l'autre ? (elle reste dans l'historique)") && void ws.writeMany([{ path: c.original, content: ws.read(c.path) ?? "" }]).then(() => ws.remove(c.path))}
+                      onClick={() =>
+                        window.confirm("Remplacer la version gardée par l'autre ? (elle reste dans l'historique)") &&
+                        void ws.writeMany([{ path: c.original, content: ws.read(c.path) ?? "" }]).then(() => ws.remove(c.path))
+                      }
                     >
                       Garder l'autre version
                     </button>

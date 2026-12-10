@@ -76,9 +76,5 @@ export function classeurTsrst(fs: readonly Formulation[], es: readonly EssaiTsrs
     return { nom: f.nom, lignes };
   });
 
-  return ecrireClasseur([
-    { nom: "Synthèse", lignes: synth },
-    { nom: "Éprouvettes", lignes: eprouvettes },
-    ...courbes,
-  ]);
+  return ecrireClasseur([{ nom: "Synthèse", lignes: synth }, { nom: "Éprouvettes", lignes: eprouvettes }, ...courbes]);
 }

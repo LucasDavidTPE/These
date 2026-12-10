@@ -55,7 +55,15 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         </div>
         <ul className="palette-liste" id="palette-liste" role="listbox">
           {results.map((r, i) => (
-            <li key={r.id} id={`palette-${i}`} role="option" aria-selected={i === sel} className={i === sel ? "actif" : undefined} onMouseEnter={() => setSel(i)} onMouseDown={(e) => (e.preventDefault(), open(i))}>
+            <li
+              key={r.id}
+              id={`palette-${i}`}
+              role="option"
+              aria-selected={i === sel}
+              className={i === sel ? "actif" : undefined}
+              onMouseEnter={() => setSel(i)}
+              onMouseDown={(e) => (e.preventDefault(), open(i))}
+            >
               <span className="palette-titre">{r.title}</span>
               {r.detail ? <span className="palette-detail">{r.detail}</span> : null}
               <span className="palette-genre">{r.kind}</span>

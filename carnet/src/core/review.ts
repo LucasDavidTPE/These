@@ -96,7 +96,10 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
     const n = notesSection(md);
     if (n) r.notes.push({ day, text: n });
   }
-  if (lastNote) r.tasksOpen = tasks(lastNote).filter((t) => !t.done).map((t) => t.text);
+  if (lastNote)
+    r.tasksOpen = tasks(lastNote)
+      .filter((t) => !t.done)
+      .map((t) => t.text);
 
   const lib = library(ws);
   for (const ref of lib.refs) {
@@ -137,7 +140,8 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
       }
     }
     for (const f of feedbackRecords(ws, projet)) {
-      if (inWeek(f.recu, monday, sunday)) r.feedback.push({ document: m.titre, from: f.de, part: m.parties.find((p) => p.id === f.partie)?.nom ?? "tout le document", remarks: f.remarques, day: f.recu });
+      if (inWeek(f.recu, monday, sunday))
+        r.feedback.push({ document: m.titre, from: f.de, part: m.parties.find((p) => p.id === f.partie)?.nom ?? "tout le document", remarks: f.remarques, day: f.recu });
     }
     const st = parseState(ws.read(statePath(projet)));
     if (st) {
@@ -166,7 +170,19 @@ export function weekReview(ws: Reader, monday: string): WeekReview {
 }
 
 export function isEmpty(r: WeekReview): boolean {
-  return !(r.tasksDone.length || r.notes.length || r.readings.length || r.readingNotes.length || r.paragraphs.length || r.campaignNotes.length || r.trials.length || r.figures.length || r.versions.length || r.feedback.length || r.requestsSent.length);
+  return !(
+    r.tasksDone.length ||
+    r.notes.length ||
+    r.readings.length ||
+    r.readingNotes.length ||
+    r.paragraphs.length ||
+    r.campaignNotes.length ||
+    r.trials.length ||
+    r.figures.length ||
+    r.versions.length ||
+    r.feedback.length ||
+    r.requestsSent.length
+  );
 }
 
 const short = (s: string, n = 160) => {

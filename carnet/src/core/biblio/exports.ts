@@ -68,7 +68,10 @@ const TYPES_BIBTEX: Record<string, [type: string, support: string, editeur: stri
 
 /** Échappe les caractères spéciaux de LaTeX ; les accents restent (biblatex / UTF-8). */
 function tex(s: string): string {
-  return s.replace(/\\/g, "\\textbackslash{}").replace(/([&%$#_{}])/g, "\\$1").replace(/~/g, "\\textasciitilde{}");
+  return s
+    .replace(/\\/g, "\\textbackslash{}")
+    .replace(/([&%$#_{}])/g, "\\$1")
+    .replace(/~/g, "\\textasciitilde{}");
 }
 
 export function versBibtex(refs: Reference[]): string {

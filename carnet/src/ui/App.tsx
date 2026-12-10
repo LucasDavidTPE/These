@@ -225,40 +225,44 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         <button className="bouton principal capturer" onClick={() => setCapturing(true)} title="Raccourci : n">
           <Icon name="plus" /> Capturer
         </button>
-        <nav>
+        <nav aria-label="Pages">
           <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
           <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
+          <NavLink href="#/echeances" icon="echeances" label="Échéances" active={p === "echeances"} />
           <NavLink href="#/frise" icon="frise" label="Frise" active={p === "frise"} />
-          <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
+          <NavLink href="#/journal" icon="journal" label="Journal" active={p === "journal"} />
+          <NavLink href="#/bilan" icon="tache" label="Bilan de la semaine" active={p === "bilan"} />
+          <span className="nav-separateur" aria-hidden />
           <NavLink
             href="#/lectures"
             icon="livre"
             label="Lectures"
-            active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "etat-de-l-art" || p === "lire" || p === "notes" || p === "plan"}
+            active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan"}
           />
           <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
+          <NavLink href="#/manuscrits" icon="manuscrit" label="Manuscrits" active={p === "manuscrits"} />
           <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
-          <NavLink href="#/manuscrits" icon="journal" label="Manuscrits" active={p === "manuscrits"} />
-          <NavLink href="#/echeances" icon="echeances" label="Échéances" active={p === "echeances"} />
+          <span className="nav-separateur" aria-hidden />
+          <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
           <FocusNavLink active={p === "concentration"} />
-          <NavLink href="#/bilan" icon="tache" label="Bilan de la semaine" active={p === "bilan"} />
-          <NavLink href="#/journal" icon="journal" label="Journal" active={p === "journal"} />
           <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
           <NavLink href="#/recherche" icon="recherche" label="Recherche" active={p === "recherche"} />
         </nav>
         <div className="barre-pied">
           {issues ? <NavLink href="#/a-regler" icon="alerte" label="À régler" active={p === "a-regler"} count={issues} /> : null}
           <NavLink href="#/reglages" icon="reglages" label="Réglages" active={p === "reglages"} />
-          <SyncBadge />
-          <button
-            className="barre-reduire"
-            onClick={() => compact.basculer(etroite)}
-            title={etroite ? "Déployer le menu" : "Réduire le menu aux icônes (plus de place pour lire)"}
-            aria-label={etroite ? "Déployer le menu" : "Réduire le menu"}
-          >
-            <span aria-hidden>{etroite ? "»" : "«"}</span>
-            <span className="nav-texte">Réduire le menu</span>
-          </button>
+          <div className="barre-pied-ligne">
+            <SyncBadge />
+            <button
+              className="barre-reduire"
+              onClick={() => compact.basculer(etroite)}
+              title={etroite ? "Déployer le menu" : "Réduire le menu aux icônes (plus de place pour lire)"}
+              aria-label={etroite ? "Déployer le menu" : "Réduire le menu"}
+            >
+              <span aria-hidden>{etroite ? "»" : "«"}</span>
+              <span className="nav-texte">Réduire</span>
+            </button>
+          </div>
         </div>
       </aside>
 

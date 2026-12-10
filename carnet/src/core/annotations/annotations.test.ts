@@ -3,7 +3,28 @@ import { emptyFiche } from "./testing";
 import { searchEntries } from "../views";
 import { search } from "../search";
 import { stableJson } from "../store/files";
-import { annotationsOf, quoteCitation, ficheMapping, tagsByRef, relatedRefs, noteToRecall, matrixCsv, noteExcerpt, noteMatrix, notesToCite, retag, ficheFromNotes, filterNotes, notesBlocks, groupNotes, libraryNotes, notesCount, notesMarkdown, paragraphFromNote, tagCounts } from "./library";
+import {
+  annotationsOf,
+  quoteCitation,
+  ficheMapping,
+  tagsByRef,
+  relatedRefs,
+  noteToRecall,
+  matrixCsv,
+  noteExcerpt,
+  noteMatrix,
+  notesToCite,
+  retag,
+  ficheFromNotes,
+  filterNotes,
+  notesBlocks,
+  groupNotes,
+  libraryNotes,
+  notesCount,
+  notesMarkdown,
+  paragraphFromNote,
+  tagCounts,
+} from "./library";
 import {
   addAnnotation,
   annotationsJson,
@@ -304,7 +325,11 @@ describe("notes of the library", () => {
   });
 
   it("a note to read again: two weeks old at least, with a remark or to cite, one per day", () => {
-    const mk = (id: string, created: string, note: string, color: "jaune" | "violet" = "jaune") => ({ refId: "BIB-001", ref: null, a: { id, kind: "surlignage" as const, page: 1, color, quote: "q", note, tags: [], boxes: [], created, modified: created } });
+    const mk = (id: string, created: string, note: string, color: "jaune" | "violet" = "jaune") => ({
+      refId: "BIB-001",
+      ref: null,
+      a: { id, kind: "surlignage" as const, page: 1, color, quote: "q", note, tags: [], boxes: [], created, modified: created },
+    });
     const list = [mk("a", "2026-11-01T10:00:00Z", "vu"), mk("b", "2026-11-02T10:00:00Z", "", "violet"), mk("c", "2026-11-03T10:00:00Z", ""), mk("d", "2026-12-01T10:00:00Z", "trop récente")];
     const picks = new Set(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"].map((d) => noteToRecall(list, d)?.a.id));
     expect([...picks].sort()).toEqual(["a", "b"]);
@@ -326,7 +351,11 @@ describe("notes of the library", () => {
   });
 
   it("references close by their notes: shared tags first, rare words too", () => {
-    const n = (refId: string, quote: string, tags: string[]) => ({ refId, ref: null, a: { id: quote, kind: "surlignage" as const, page: 1, color: "jaune" as const, quote, note: "", tags, boxes: [], created: "", modified: "" } });
+    const n = (refId: string, quote: string, tags: string[]) => ({
+      refId,
+      ref: null,
+      a: { id: quote, kind: "surlignage" as const, page: 1, color: "jaune" as const, quote, note: "", tags, boxes: [], created: "", modified: "" },
+    });
     const list = [
       n("BIB-001", "complex modulus master curve", ["calage", "module"]),
       n("BIB-002", "fitting the master curve", ["calage"]),
@@ -349,12 +378,19 @@ describe("notes of the library", () => {
 
   it("a passage quoted with its source, plain and for Word", () => {
     const ref = { auteurs: "Bernard, C.; Moreau, L.", annee: 2017, cle: "Bernard2017" };
-    expect(quoteCitation("The model < fits", 4, ref, "BIB-001")).toEqual({ text: "« The model < fits » (Bernard & Moreau, 2017, p. 4)", html: "« <i>The model &lt; fits</i> » (Bernard & Moreau, 2017, p. 4)".replace("Bernard & Moreau", "Bernard &amp; Moreau") });
+    expect(quoteCitation("The model < fits", 4, ref, "BIB-001")).toEqual({
+      text: "« The model < fits » (Bernard & Moreau, 2017, p. 4)",
+      html: "« <i>The model &lt; fits</i> » (Bernard & Moreau, 2017, p. 4)".replace("Bernard & Moreau", "Bernard &amp; Moreau"),
+    });
     expect(quoteCitation("x", 2, null, "BIB-009", " vu ").text).toBe("« x » (BIB-009, p. 2) — vu");
   });
 
   it("synthesis grid for Excel", () => {
-    const a = (quote: string, note: string, page = 2) => ({ refId: "BIB-001", ref: null, a: { id: quote, kind: "surlignage" as const, page, color: "jaune" as const, quote, note, tags: [], boxes: [], created: "", modified: "" } });
+    const a = (quote: string, note: string, page = 2) => ({
+      refId: "BIB-001",
+      ref: null,
+      a: { id: quote, kind: "surlignage" as const, page, color: "jaune" as const, quote, note, tags: [], boxes: [], created: "", modified: "" },
+    });
     expect(noteExcerpt(a("Le module chute", "vu aussi").a)).toBe("« Le module chute » (p. 2) — vu aussi");
     expect(noteExcerpt(a("Un passage assez long pour être coupé", "").a, 20)).toBe("« Un passage assez… » (p. 2)");
     expect(noteExcerpt({ quote: "", note: "Figure 3", page: 4 })).toBe("(p. 4) — Figure 3");
@@ -366,9 +402,16 @@ describe("notes of the library", () => {
   });
 
   it("passages to cite not yet in a paragraph", () => {
-    const n = (id: string, quote: string, color: "violet" | "jaune" = "violet") => ({ refId: "BIB-001", ref: null, a: { id, kind: "surlignage" as const, page: 1, color, quote, note: "", tags: [], boxes: [], created: "", modified: "" } });
+    const n = (id: string, quote: string, color: "violet" | "jaune" = "violet") => ({
+      refId: "BIB-001",
+      ref: null,
+      a: { id, kind: "surlignage" as const, page: 1, color, quote, note: "", tags: [], boxes: [], created: "", modified: "" },
+    });
     const list = [n("a", "Le module  chute fortement"), n("b", "Déjà repris ici"), n("c", "Jaune", "jaune"), n("d", "")];
-    const paragraphs = [{ reference: "BIB-001", text: "Comme le montrent les auteurs, « deja repris ici » (p. 1) [@BIB-001]" }, { reference: "BIB-002", text: "le module chute fortement" }];
+    const paragraphs = [
+      { reference: "BIB-001", text: "Comme le montrent les auteurs, « deja repris ici » (p. 1) [@BIB-001]" },
+      { reference: "BIB-002", text: "le module chute fortement" },
+    ];
     expect(notesToCite(list, paragraphs).map((x) => x.a.id)).toEqual(["a"]);
   });
 });

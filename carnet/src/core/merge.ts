@@ -47,7 +47,9 @@ export function mergeJournal(kept: string, other: string): string {
     }
     md = addTask(md, t.text);
     if (t.done) {
-      const added = tasks(md).filter((k) => key(k.text) === key(t.text)).at(-1);
+      const added = tasks(md)
+        .filter((k) => key(k.text) === key(t.text))
+        .at(-1);
       if (added) md = toggleTask(md, added.line);
     }
   }

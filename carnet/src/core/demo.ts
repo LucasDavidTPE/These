@@ -524,7 +524,10 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
 function demoTsrst(d: (n: number) => string): { path: string; content: string }[] {
   const slug = "tsrst-serie-b";
   const out = [
-    { path: campaignPath(slug), content: patchCampaign(null, { titre: "TSRST — Série B", type: "tsrst", statut: "en cours", materiau: "BBSG 0/10", donnees: "essais:tsrst-b", notes: "", prevu: { debut: "", fin: "" } }) },
+    {
+      path: campaignPath(slug),
+      content: patchCampaign(null, { titre: "TSRST — Série B", type: "tsrst", statut: "en cours", materiau: "BBSG 0/10", donnees: "essais:tsrst-b", notes: "", prevu: { debut: "", fin: "" } }),
+    },
     { path: reglagesPath(slug), content: reglagesContent(["Masse sèche (g)", "Masse immergée (g)"]) },
   ];
   const formules: [string, number, number][] = [
@@ -561,7 +564,13 @@ function demoTsrst(d: (n: number) => string): { path: string; content: string }[
             initiale: { date: d(-40), masses: { "Masse sèche (g)": Number((masse + 2.4).toFixed(1)), "Masse immergée (g)": Number(((masse + 2.4) * 0.585).toFixed(1)) } },
             veille: { date: veilleDe(d(-20 + k * 3 + e)), masses: { "Masse sèche (g)": Number(masse.toFixed(1)), "Masse immergée (g)": Number((masse * 0.585).toFixed(1)) } },
           },
-          validite: k === 3 && e === 3 ? "ecarte" : "valide", notes: "", fichier: `E${e}.txt`, lignes: m.t.length * 60, resultats: r, courbe: reduire(m, r) }),
+          validite: k === 3 && e === 3 ? "ecarte" : "valide",
+          notes: "",
+          fichier: `E${e}.txt`,
+          lignes: m.t.length * 60,
+          resultats: r,
+          courbe: reduire(m, r),
+        }),
       });
     }
   });

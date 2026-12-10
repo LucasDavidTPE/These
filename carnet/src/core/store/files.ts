@@ -43,7 +43,10 @@ export function encodingFor(path: string): Encoding {
 
 /** Normalised relative path; throws on anything that could escape the workspace. */
 export function cleanPath(path: string): string {
-  const parts = path.replace(/\\/g, "/").split("/").filter((p) => p !== "" && p !== ".");
+  const parts = path
+    .replace(/\\/g, "/")
+    .split("/")
+    .filter((p) => p !== "" && p !== ".");
   if (!parts.length || parts.some((p) => p === "..")) throw new Error(`Chemin invalide : ${path}`);
   return parts.join("/");
 }

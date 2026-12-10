@@ -7,6 +7,8 @@ import { library, planning, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { ActivityCalendar } from "../components/ActivityCalendar";
 import { WritingChart } from "../components/WritingChart";
+import { Icon } from "../components/Icon";
+import { plural } from "../../core/text";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
 const pct = (x: number) => `${Math.round(100 * x)} %`;
@@ -60,14 +62,28 @@ export function DashboardPage() {
         </a>
       </header>
 
-      <section className="carte prochaine">
-        <span className="genre">Prochaine action</span>
-        <strong>{rd.nextAction}</strong>
-      </section>
+      {rd.nextHref ? (
+        <a className="carte prochaine" href={rd.nextHref}>
+          <span className="genre">Prochaine action</span>
+          <strong>{rd.nextAction}</strong>
+          <span className="espace" />
+          <Icon name="droite" size={18} />
+        </a>
+      ) : (
+        <section className="carte prochaine">
+          <span className="genre">Prochaine action</span>
+          <strong>{rd.nextAction}</strong>
+        </section>
+      )}
 
       <div className="tuiles">
         {docs.map(({ projet, m, t }) => (
-          <Tile key={projet} value={t.objectif ? pct(t.mots / t.objectif) : fr(t.mots)} label={`${m.titre} : ${fr(t.mots)} mots${t.objectif ? ` sur ${fr(t.objectif)}` : ""}`} href={`#/manuscrits/${projet}`} />
+          <Tile
+            key={projet}
+            value={t.objectif ? pct(t.mots / t.objectif) : fr(t.mots)}
+            label={`${m.titre} : ${fr(t.mots)} mots${t.objectif ? ` sur ${fr(t.objectif)}` : ""}`}
+            href={`#/manuscrits/${projet}`}
+          />
         ))}
         <Tile value={pct(rd.rate)} label={`des lectures faites (${rd.read} sur ${rd.counted})`} href="#/lectures" />
         <Tile value={String(rd.late)} label="lectures en retard sur le plan" href="#/lectures" tone={rd.late ? "attention" : undefined} />
@@ -98,7 +114,8 @@ export function DashboardPage() {
                   const pace = writingPace(t, items, today);
                   return pace ? (
                     <span className="petit">
-                      Pour finir d'ici le {mediumDay(pace.end)} (fin de la rédaction au planning) : <strong>{fr(pace.perDay)} mots par jour ouvré</strong> ({fr(pace.left)} mots en {fr(pace.days)} jours).
+                      Pour finir d'ici le {mediumDay(pace.end)} (fin de la rédaction au planning) : <strong>{fr(pace.perDay)} mots par jour ouvré</strong> ({fr(pace.left)} mots en {fr(pace.days)}{" "}
+                      jours).
                     </span>
                   ) : null;
                 })()}
@@ -112,7 +129,7 @@ export function DashboardPage() {
         <section className="carte">
           <h2>Plan de lecture</h2>
           <p className="discret petit">
-            Mois en cours : {rd.currentLabel}. {rd.overloaded ? "Surcharge : reporter des « A consulter » au mois suivant." : "Dans la capacité."}
+            Mois en cours : {rd.currentLabel}. {rd.overloaded ? "Surcharge : reporter des « À consulter » au mois suivant." : "Dans la capacité."}
           </p>
           <table className="tableau">
             <thead>
@@ -127,11 +144,16 @@ export function DashboardPage() {
               {rd.months.map((m) => (
                 <tr key={m.numero} className={m.numero === rd.currentMonth ? "courant" : undefined}>
                   <td>{m.label}</td>
+                  <td>{m.total ? `${m.read}/${m.total}` : <span className="discret">—</span>}</td>
                   <td>
-                    {m.read}/{m.total}
-                  </td>
-                  <td>
-                    <Bar value={m.plannedHours} max={maxHours} tone={m.load > 1 ? "attention" : undefined} /> {fr(m.plannedHours)} ({fr(m.hoursLeft)} restantes)
+                    {m.plannedHours ? (
+                      <>
+                        <Bar value={m.plannedHours} max={maxHours} tone={m.load > 1 ? "attention" : undefined} /> {fr(m.plannedHours)} h
+                        {m.hoursLeft ? <span className="discret"> · {fr(m.hoursLeft)} h restantes</span> : null}
+                      </>
+                    ) : (
+                      <span className="discret">—</span>
+                    )}
                   </td>
                   <td className={m.total === 0 ? "discret" : m.status === "En retard" ? "attention" : m.status === "Terminé" ? "succes" : undefined}>{m.total === 0 ? "—" : m.status}</td>
                 </tr>
@@ -149,11 +171,12 @@ export function DashboardPage() {
               const last = campaignNotes(ws, c.slug)[0];
               return (
                 <li key={c.slug} style={{ ["--couleur" as string]: typeOf(c.type).color }}>
-                  <a href={`#/campagnes/${c.slug}`}>
-                    <span className="pastille" aria-hidden /> {c.titre}
-                  </a>
+                  <span>
+                    <span className="pastille" aria-hidden /> <a href={`#/campagnes/${c.slug}`}>{c.titre}</a>
+                  </span>
                   <span className="discret petit">
-                    {c.statut} · {campaignFigures(ws, c.slug).length} figure(s){last ? ` · dernière note ${relativeDay(last.date, today)}` : ""}
+                    {c.statut} · {plural(campaignFigures(ws, c.slug).length, "figure")}
+                    {last ? ` · dernière note ${relativeDay(last.date, today)}` : ""}
                   </span>
                 </li>
               );

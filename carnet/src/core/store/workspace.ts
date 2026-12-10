@@ -15,12 +15,7 @@ import { AuthError, OfflineError, RemoteMovedError, hasHistory, type Change, typ
 
 export const CONFLICTS_DIR = ".conflits";
 
-export type SyncState =
-  | { kind: "local" }
-  | { kind: "idle" }
-  | { kind: "syncing" }
-  | { kind: "offline"; message: string }
-  | { kind: "error"; message: string; auth: boolean };
+export type SyncState = { kind: "local" } | { kind: "idle" } | { kind: "syncing" } | { kind: "offline"; message: string } | { kind: "error"; message: string; auth: boolean };
 
 export interface WorkspaceOptions {
   /** Shown in commit messages (« depuis PC bureau »). */

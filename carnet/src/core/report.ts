@@ -36,7 +36,12 @@ export function progressReport(ws: Reader, from: string, to: string, author: str
   const todo = (t: string) => b.push({ kind: "note", runs: [{ text: t, italic: true }] });
 
   b.push({ kind: "title", runs: [{ text: "Rapport d'avancement" }] });
-  b.push({ kind: "note", runs: [{ text: `${author ? `${author} — ` : ""}du ${mediumDay(from)} au ${mediumDay(to)}. Brouillon préparé par le Carnet à partir des notes de la période : à relire et compléter.`, italic: true }] });
+  b.push({
+    kind: "note",
+    runs: [
+      { text: `${author ? `${author} — ` : ""}du ${mediumDay(from)} au ${mediumDay(to)}. Brouillon préparé par le Carnet à partir des notes de la période : à relire et compléter.`, italic: true },
+    ],
+  });
 
   // ---- Where the thesis stands
   const { items } = planning(ws);
@@ -64,8 +69,8 @@ export function progressReport(ws: Reader, from: string, to: string, author: str
   }
 
   // ---- Experiments
-  const camps = campaigns(ws).campaigns
-    .map((c) => {
+  const camps = campaigns(ws)
+    .campaigns.map((c) => {
       const ts = trials(ws, c.slug).filter((t) => inPeriod(t.debut.slice(0, 10), from, to));
       const notes = campaignNotes(ws, c.slug).filter((n) => inPeriod(n.date, from, to));
       const figs = campaignFigures(ws, c.slug).filter((f) => inPeriod((f.info?.date ?? "").slice(0, 10), from, to));
@@ -77,7 +82,11 @@ export function progressReport(ws: Reader, from: string, to: string, author: str
   for (const { c, ts, notes, figs } of camps) {
     h2(c.titre);
     const excluded = ts.filter((t) => t.validite === "ecarte");
-    const parts = [ts.length ? `${plural(ts.length, "essai")}${excluded.length ? ` dont ${fr(excluded.length)} écarté${excluded.length > 1 ? "s" : ""}` : ""}` : "", notes.length ? plural(notes.length, "note de carnet de bord", "notes de carnet de bord") : "", figs.length ? plural(figs.length, "figure") : ""].filter(Boolean);
+    const parts = [
+      ts.length ? `${plural(ts.length, "essai")}${excluded.length ? ` dont ${fr(excluded.length)} écarté${excluded.length > 1 ? "s" : ""}` : ""}` : "",
+      notes.length ? plural(notes.length, "note de carnet de bord", "notes de carnet de bord") : "",
+      figs.length ? plural(figs.length, "figure") : "",
+    ].filter(Boolean);
     p({ text: `${[c.materiau, c.statut].filter(Boolean).join(", ")}${c.materiau || c.statut ? " : " : ""}${parts.join(", ")}.` });
     for (const t of excluded) li({ text: `${t.nom} écarté` }, { text: t.motif ? ` : ${t.motif}` : "" });
     for (const f of figs.slice(0, 12)) li({ text: "Figure : " }, { text: f.info?.titre || f.name, italic: true });
@@ -91,11 +100,17 @@ export function progressReport(ws: Reader, from: string, to: string, author: str
     const t = totals(m, parseState(ws.read(statePath(projet))));
     const prog = parseProgress(ws.read(progressPath(projet)));
     const before = [...prog].reverse().find((x) => x.date < from);
-    const versions = m.parties.flatMap((part) => partVersions(ws, projet, part.id).filter((v) => inPeriod(v.date.slice(0, 10), from, to)).map((v) => ({ part: part.nom, v })));
+    const versions = m.parties.flatMap((part) =>
+      partVersions(ws, projet, part.id)
+        .filter((v) => inPeriod(v.date.slice(0, 10), from, to))
+        .map((v) => ({ part: part.nom, v })),
+    );
     p(
       { text: `${m.titre} : ` },
       { text: `${fr(t.mots)} mots`, bold: true },
-      { text: `${t.objectif ? ` sur un objectif de ${fr(t.objectif)} (${Math.round((100 * t.mots) / t.objectif)} %)` : ""}${before ? `, ${fr(t.mots - before.mots)} de plus que le ${mediumDay(before.date)}` : ""}.` },
+      {
+        text: `${t.objectif ? ` sur un objectif de ${fr(t.objectif)} (${Math.round((100 * t.mots) / t.objectif)} %)` : ""}${before ? `, ${fr(t.mots - before.mots)} de plus que le ${mediumDay(before.date)}` : ""}.`,
+      },
     );
     for (const { part, v } of versions) li({ text: `${mediumDay(v.date.slice(0, 10))} : « ${part} »${v.note ? ` — ${v.note}` : ""}` });
   }

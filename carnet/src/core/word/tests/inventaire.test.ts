@@ -9,10 +9,13 @@ const lire = (rel: string) => new Uint8Array(readFileSync(new URL(rel, DOSSIER))
 
 /** Un .docx minimal : le corps `body` (XML de paragraphes) et des pièces facultatives. */
 function docx(body: string, extra: Record<string, string> = {}): Uint8Array {
-  const ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
+  const ns =
+    'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
   const fichiers: Record<string, Uint8Array> = {
     "word/document.xml": strToU8(`<?xml version="1.0"?><w:document ${ns}><w:body>${body}</w:body></w:document>`),
-    "word/styles.xml": strToU8(`<w:styles ${ns}><w:style w:type="paragraph" w:styleId="Titre1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="Titre2"><w:name w:val="heading 2"/></w:style><w:style w:type="paragraph" w:styleId="Consigne"><w:name w:val="Consigne"/></w:style></w:styles>`),
+    "word/styles.xml": strToU8(
+      `<w:styles ${ns}><w:style w:type="paragraph" w:styleId="Titre1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="Titre2"><w:name w:val="heading 2"/></w:style><w:style w:type="paragraph" w:styleId="Consigne"><w:name w:val="Consigne"/></w:style></w:styles>`,
+    ),
   };
   for (const [n, c] of Object.entries(extra)) fichiers[n] = strToU8(c.replace(/^<(w:comments|w15:commentsEx|w:numbering|w:styles)\b/, `<$1 ${ns}`));
   return zipSync(fichiers);
@@ -22,7 +25,9 @@ const p = (texte: string, style = "") => `<w:p>${style ? `<w:pPr><w:pStyle w:val
 describe("analyse XML", () => {
   it("balises, attributs, entités", () => {
     const evts: string[] = [];
-    parcourir('<?xml version="1.0"?><a x="1"><b y="&amp;"/>t &lt; u<!-- c --></a>', (e) => evts.push(e.type === "texte" ? `t:${e.texte}` : e.type === "ouvre" ? `o:${e.nom}${e.vide ? "/" : ""}` : `f:${e.nom}`));
+    parcourir('<?xml version="1.0"?><a x="1"><b y="&amp;"/>t &lt; u<!-- c --></a>', (e) =>
+      evts.push(e.type === "texte" ? `t:${e.texte}` : e.type === "ouvre" ? `o:${e.nom}${e.vide ? "/" : ""}` : `f:${e.nom}`),
+    );
     expect(evts).toEqual(["o:a", "o:b/", "f:b", "t:t < u", "f:a"]);
     expect(attr('w:id="3" w:author="L. &amp; D."', "w:author")).toBe("L. & D.");
     expect(attr('w:xid="3"', "w:id")).toBe("");
@@ -93,9 +98,9 @@ describe("inventaire d'un .docx", () => {
     const body =
       `<w:p>${champ('ADDIN ZOTERO_ITEM CSL_CITATION {"citationID":"x"}')}${champ("ADDIN ZOTERO_ITEM CSL_CITATION {}")}</w:p>` +
       `<w:p>${champ("ADDIN ZOTERO_BIBL {} CSL_BIBLIOGRAPHY")}</w:p>` +
-      '<w:p><w:r><w:drawing/></w:r></w:p>' +
-      '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>cellule</w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
-      '<mc:AlternateContent><mc:Choice><w:p><w:r><w:t>boite</w:t></w:r></w:p></mc:Choice><mc:Fallback><w:p><w:r><w:t>repli</w:t></w:r></w:p></mc:Fallback></mc:AlternateContent>';
+      "<w:p><w:r><w:drawing/></w:r></w:p>" +
+      "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>cellule</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
+      "<mc:AlternateContent><mc:Choice><w:p><w:r><w:t>boite</w:t></w:r></w:p></mc:Choice><mc:Fallback><w:p><w:r><w:t>repli</w:t></w:r></w:p></mc:Fallback></mc:AlternateContent>";
     const inv = inventorier(docx(body));
     expect(inv.citations).toBe(2);
     expect(inv.bibliographie).toBe(true);
@@ -129,7 +134,13 @@ describe("numérotation automatique de Word", () => {
   it("titres numérotés par leur style (niveau lié ou explicite, héritage), sans numéro quand numId = 0", () => {
     const inv = inventorier(
       docx(
-        p("Contexte", "Titre1") + p("Cadre", "Titre2") + p("Suite", "Titre2") + p("Détail", "Titre3") + p("Deuxième chapitre", "Titre1") + p("Début", "Titre2") + p("Annexe A", "Annexe") +
+        p("Contexte", "Titre1") +
+          p("Cadre", "Titre2") +
+          p("Suite", "Titre2") +
+          p("Détail", "Titre3") +
+          p("Deuxième chapitre", "Titre1") +
+          p("Début", "Titre2") +
+          p("Annexe A", "Annexe") +
           '<w:p><w:pPr><w:pStyle w:val="Titre1"/><w:numPr><w:numId w:val="0"/></w:numPr></w:pPr><w:r><w:t>Sans numéro</w:t></w:r></w:p>',
         { "word/styles.xml": styles, "word/numbering.xml": numbering },
       ),
@@ -141,14 +152,26 @@ describe("numérotation automatique de Word", () => {
   it("listes de paragraphes : lettres, puces ignorées, redémarrage par startOverride, chiffres romains", () => {
     const inv = inventorier(
       docx(
-        p("Titre", "Titre1") + liste("a", "2") + liste("b", "2") + liste("puce", "2", 1) + liste("c", "2") + liste("r1", "3") + liste("r2", "3") + liste("autre liste", "4") + liste("suite", "4") + p("Titre bis", "Titre1"),
+        p("Titre", "Titre1") +
+          liste("a", "2") +
+          liste("b", "2") +
+          liste("puce", "2", 1) +
+          liste("c", "2") +
+          liste("r1", "3") +
+          liste("r2", "3") +
+          liste("autre liste", "4") +
+          liste("suite", "4") +
+          p("Titre bis", "Titre1"),
         { "word/styles.xml": styles, "word/numbering.xml": numbering },
       ),
     );
     expect(inv.plan.map((t) => t.numero)).toEqual(["Chapitre 1", "Chapitre 2"]);
     // les numéros des paragraphes de liste sont calculés, vérifiés via numeroter
     const paquet = ouvrirDocx(
-      docx(p("x") + liste("a", "2") + liste("b", "2") + liste("puce", "2", 1) + liste("c", "2") + liste("r1", "3") + liste("r2", "3") + liste("o1", "4") + liste("o2", "4"), { "word/styles.xml": styles, "word/numbering.xml": numbering }),
+      docx(p("x") + liste("a", "2") + liste("b", "2") + liste("puce", "2", 1) + liste("c", "2") + liste("r1", "3") + liste("r2", "3") + liste("o1", "4") + liste("o2", "4"), {
+        "word/styles.xml": styles,
+        "word/numbering.xml": numbering,
+      }),
     );
     const st = lireStyles(paquet.fichiers["word/styles.xml"]);
     const doc = lireDocument(paquet.fichiers["word/document.xml"]!, st);
@@ -157,7 +180,17 @@ describe("numérotation automatique de Word", () => {
 
   it("formats : lettres au-delà de z, chiffres romains", () => {
     const n = lireNumerotation(`<w:numbering><w:abstractNum w:abstractNumId="0">${lvl(0, "upperLetter", "%1")}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`);
-    const paras = Array.from({ length: 28 }, () => ({ style: "", texte: "", signets: [], champs: [], commentaires: [], tableau: false, dessin: false, section: false, liste: { numId: "1", niveau: 0 } }));
+    const paras = Array.from({ length: 28 }, () => ({
+      style: "",
+      texte: "",
+      signets: [],
+      champs: [],
+      commentaires: [],
+      tableau: false,
+      dessin: false,
+      section: false,
+      liste: { numId: "1", niveau: 0 },
+    }));
     const r = numeroter(paras, lireStyles(undefined), n);
     expect([r[0], r[25], r[26], r[27]]).toEqual(["A", "Z", "AA", "AB"]);
   });
@@ -169,7 +202,18 @@ describe("fixture : la trame fournie", () => {
   it("dix parties, chacune avec son titre, son plan et ses consignes", () => {
     expect(parties).toHaveLength(10);
     const inv = parties.map((n) => inventorier(lire(`Chapitres/${n}`)));
-    expect(inv.map((i) => i.titre.slice(0, 12))).toEqual(["Introduction", "Chapitre 1 –", "Chapitre 2 –", "Chapitre 3 –", "Chapitre 4 –", "Chapitre 5 –", "Chapitre 6 –", "Chapitre 7 –", "Conclusion g", "Annexes"]);
+    expect(inv.map((i) => i.titre.slice(0, 12))).toEqual([
+      "Introduction",
+      "Chapitre 1 –",
+      "Chapitre 2 –",
+      "Chapitre 3 –",
+      "Chapitre 4 –",
+      "Chapitre 5 –",
+      "Chapitre 6 –",
+      "Chapitre 7 –",
+      "Conclusion g",
+      "Annexes",
+    ]);
     expect(inv.map((i) => i.aRediger)).toEqual([4, 18, 16, 17, 15, 11, 14, 9, 3, 3]);
     expect(inv.reduce((a, i) => a + i.aRediger, 0)).toBe(110);
     expect(inv.every((i) => i.sections === 2 && i.figures === 0 && i.tableaux === 0 && i.citations === 0)).toBe(true);
@@ -196,7 +240,19 @@ describe("fixture : la trame fournie", () => {
 
   it("la trame fusionnée : 10 parties, 12 sections", () => {
     const f = inventorier(lire("Trame_complete_fusionnee.docx"));
-    expect(f.plan.filter((t) => t.niveau === 1).map((t) => t.texte.slice(0, 12))).toEqual(["Introduction", "Chapitre 1 –", "Chapitre 2 –", "Chapitre 3 –", "Chapitre 4 –", "Chapitre 5 –", "Chapitre 6 –", "Chapitre 7 –", "Conclusion g", "Références b", "Annexes"]);
+    expect(f.plan.filter((t) => t.niveau === 1).map((t) => t.texte.slice(0, 12))).toEqual([
+      "Introduction",
+      "Chapitre 1 –",
+      "Chapitre 2 –",
+      "Chapitre 3 –",
+      "Chapitre 4 –",
+      "Chapitre 5 –",
+      "Chapitre 6 –",
+      "Chapitre 7 –",
+      "Conclusion g",
+      "Références b",
+      "Annexes",
+    ]);
     expect(f.sections).toBe(12);
     expect(f.paragraphes).toBe(519);
   });

@@ -427,6 +427,41 @@ main {
     margin-top: auto;
   }
 
+  .barre-pied-ligne {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 4px;
+  }
+
+  .coquille.etroite .barre-pied-ligne {
+    flex-direction: column;
+  }
+
+  .nav-separateur {
+    height: 1px;
+    margin: 6px 10px;
+    background: var(--bord);
+  }
+
+  /* Laptop screens (about 800 px high, or zoomed): the whole menu fits without scrolling. */
+  @media (max-height: 900px) {
+    .barre {
+      gap: 10px;
+      padding-block: 14px;
+    }
+
+    .barre .nav-lien {
+      padding-block: 4px;
+      line-height: 1.3;
+    }
+
+    .nav-separateur {
+      margin-block: 4px;
+    }
+  }
+
   .barre .nav-lien {
     flex-direction: row;
     gap: 10px;
@@ -569,6 +604,11 @@ main {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+}
+
+/* The card spaces its children itself: paragraphs bring no margins of their own. */
+.carte > p {
+  margin: 0;
 }
 
 .carte-tete {
@@ -1112,10 +1152,16 @@ button.liste-ligne:hover {
 .segments button {
   flex: 1;
   min-height: 38px;
+  padding: 0 12px;
   white-space: nowrap;
   border: 0;
   background: var(--surface);
+  font-size: 0.92rem;
   cursor: pointer;
+}
+
+.segments button:not(.actif):hover {
+  background: var(--surface-2);
 }
 
 .segments button + button {
@@ -1490,9 +1536,38 @@ code.bloc {
 }
 
 .statut-campagne {
-  max-width: 260px;
-  /* A .champ grows in a row; in the page column it must not. */
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: none;
+}
+
+.statut-campagne select {
+  width: auto;
+  min-height: 36px;
+  padding-block: 4px;
+}
+
+/* A table of rows in groups (specimens by formulation). */
+.tableau .groupe-ligne th {
+  padding-top: 14px;
+  background: var(--fond);
+  font-weight: 650;
+  border-bottom: 1px solid var(--bord);
+}
+
+.sans-retour,
+.nom-eprouvette {
+  white-space: nowrap;
+}
+
+.lien-texte.nom-eprouvette {
+  width: auto;
+  font-weight: 600;
+}
+
+.tableau td:first-child:has(.nom-eprouvette) {
+  white-space: nowrap;
 }
 
 /* ---- Manuscripts ---------------------------------------------------------------------- */
@@ -1747,10 +1822,20 @@ code.bloc {
 
 .prochaine {
   flex-direction: row;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
   border-color: var(--accent);
+  color: var(--texte);
+  text-decoration: none;
+}
+
+a.prochaine:hover {
+  background: var(--accent-doux);
+}
+
+a.prochaine svg {
+  color: var(--accent);
 }
 
 .tuiles {
@@ -2340,6 +2425,9 @@ body.imprimer {
 }
 
 .activite svg {
+  /* Fills the card on a wide screen; scrolls (recent weeks first) on a narrow one. */
+  width: 100%;
+  height: auto;
   display: block;
 }
 
@@ -3628,6 +3716,10 @@ kbd {
     min-height: 34px;
     padding: 0 10px;
   }
+}
+
+.page > .ligne-outils {
+  margin: 0;
 }
 
 .notes-ref .ligne-outils {
@@ -5131,4 +5223,71 @@ kbd {
   .lecteur-chercher-compte {
     min-width: 0;
   }
+}
+
+/* ---- Sous-navigation (Lectures) ---- */
+.sous-nav {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  margin-top: -4px;
+}
+
+@media (max-width: 899px) {
+  /* More links to the right: the row fades out at the edge. */
+  .sous-nav {
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+    padding-right: 24px;
+  }
+}
+
+.sous-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.sous-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bord);
+  background: var(--surface);
+  color: var(--texte);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 0.88rem;
+}
+
+.sous-nav a:hover {
+  background: var(--surface-2);
+}
+
+.sous-nav a.actif {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-texte);
+  font-weight: 600;
+}
+
+.sous-nav-nombre {
+  color: var(--discret);
+  font-variant-numeric: tabular-nums;
+}
+
+.sous-nav a.actif .sous-nav-nombre {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.sous-nav .compteur {
+  min-width: 18px;
+  height: 18px;
+  font-size: 0.7rem;
+}
+
+details.carte:not([open]) {
+  gap: 0;
 }

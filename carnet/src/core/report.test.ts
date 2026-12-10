@@ -9,7 +9,8 @@ const today = "2026-11-25";
 const files = new Map(demoFiles(today).map((f) => [f.path, f.content]));
 const ws = {
   read: (p: string) => files.get(p) ?? null,
-  list: (prefix: string) => [...files].filter(([p]) => p.startsWith(`${prefix}/`)).map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
+  list: (prefix: string) =>
+    [...files].filter(([p]) => p.startsWith(`${prefix}/`)).map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
 };
 
 describe("progress report", () => {
@@ -38,7 +39,15 @@ describe("progress report", () => {
     const pk = ouvrirDocx(docxFromBlocks(blocks, "Rapport d'avancement", `${today}T10:00:00Z`));
     const styles = lireStyles(pk.fichiers["word/styles.xml"]);
     const doc = lireDocument(pk.fichiers["word/document.xml"]!, styles);
-    expect(doc.paragraphes.filter((p) => p.style === "Heading1").map((p) => p.texte)).toEqual(["Où en est la thèse", "Bibliographie", "Travaux expérimentaux", "Rédaction", "Valorisation, formation, réunions", "Prochaines étapes", "Difficultés et remarques"]);
+    expect(doc.paragraphes.filter((p) => p.style === "Heading1").map((p) => p.texte)).toEqual([
+      "Où en est la thèse",
+      "Bibliographie",
+      "Travaux expérimentaux",
+      "Rédaction",
+      "Valorisation, formation, réunions",
+      "Prochaines étapes",
+      "Difficultés et remarques",
+    ]);
     expect(doc.paragraphes.some((p) => p.style === "ListParagraph" && p.texte.includes("•"))).toBe(true);
   });
 });

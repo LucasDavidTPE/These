@@ -39,7 +39,9 @@ describe("weekly review", () => {
     for (const h of ["## Travail fait", "## Lectures", "## Essais", "## Rédaction", "## Semaine prochaine"]) expect(md).toContain(h);
     expect(md).toMatch(/- Thèse \(démonstration\) : 6\s080 mots sur 22\s000/); // French thousands separator
     expect(md).not.toMatch(/\n{3,}/);
-    expect(md).toContain("- 7 passages annotés : Bernard & Moreau (2017) (7)\n  - « The strain amplitude was kept below fifty microstrains » — Même limite que dans nos essais E3–E4 : à citer dans le protocole. (Bernard & Moreau (2017), p. 1)");
+    expect(md).toContain(
+      "- 7 passages annotés : Bernard & Moreau (2017) (7)\n  - « The strain amplitude was kept below fifty microstrains » — Même limite que dans nos essais E3–E4 : à citer dans le protocole. (Bernard & Moreau (2017), p. 1)",
+    );
     expect(reviewPath("2026-11-23")).toBe("bilans/2026-S48.md");
   });
 
@@ -61,7 +63,10 @@ describe("weekly review: trials", () => {
     };
     const ws = {
       read: (p: string) => files[p] ?? null,
-      list: (prefix: string) => Object.entries(files).filter(([p]) => p.startsWith(`${prefix}/`)).map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
+      list: (prefix: string) =>
+        Object.entries(files)
+          .filter(([p]) => p.startsWith(`${prefix}/`))
+          .map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
     };
     const r = weekReview(ws, "2026-11-23");
     expect(r.trials.map((t) => t.name)).toEqual(["E1", "E2"]);

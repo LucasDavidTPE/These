@@ -24,7 +24,7 @@ const PATHS = ["journal/2026-11-28.md", "journal/2026-11-29.md", "planning/PH-00
 
 async function scenario(seed: number) {
   const rand = rng(seed);
-  const pick = <T,>(a: readonly T[]) => a[Math.floor(rand() * a.length)]!;
+  const pick = <T>(a: readonly T[]) => a[Math.floor(rand() * a.length)]!;
   const remote = new FakeRemote();
   const devices = await Promise.all(
     ["pc-bureau", "pc-maison", "telephone"].map(async (name, i) => {

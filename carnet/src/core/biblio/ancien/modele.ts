@@ -8,14 +8,7 @@
 
 export const PRIORITES = ["INCONTOURNABLE", "Important", "A consulter"] as const;
 export const STATUTS = ["À lire", "En cours", "Lu", "Écarté"] as const;
-export const ACCES_DOCUMENT = [
-  "PDF libre",
-  "PDF libre (dépôt)",
-  "Éditeur (abonnement)",
-  "Payant (boutique)",
-  "Non diffusé (à demander)",
-  "Notice en ligne (texte à localiser)",
-] as const;
+export const ACCES_DOCUMENT = ["PDF libre", "PDF libre (dépôt)", "Éditeur (abonnement)", "Payant (boutique)", "Non diffusé (à demander)", "Notice en ligne (texte à localiser)"] as const;
 export const VERIFICATIONS = ["Vérifié", "Partiel", "Non vérifié"] as const;
 export const STATUTS_DEMANDE = ["À envoyer", "Envoyée", "Reçue", "Abandonnée"] as const;
 export const STATUTS_PISTE = ["À chercher", "En cours", "Trouvé", "Abandonné"] as const;
@@ -310,8 +303,7 @@ export function lireParametres(brut: unknown): Parametres {
   const b = objet(brut);
   const d = PARAMETRES_PAR_DEFAUT;
   const bar = objet(b.bareme);
-  const nombres = (v: unknown, def: Record<string, number>) =>
-    Object.fromEntries(Object.entries({ ...def, ...objet(v) }).filter((e): e is [string, number] => typeof e[1] === "number"));
+  const nombres = (v: unknown, def: Record<string, number>) => Object.fromEntries(Object.entries({ ...def, ...objet(v) }).filter((e): e is [string, number] => typeof e[1] === "number"));
   return {
     debutPlan: /^\d{4}-\d{2}-\d{2}$/.test(txt(b.debutPlan)) ? txt(b.debutPlan) : d.debutPlan,
     nbMois: num(b.nbMois) ?? d.nbMois,
@@ -328,7 +320,10 @@ export function lireParametres(brut: unknown): Parametres {
     },
     tempsHeures: nombres(b.tempsHeures, d.tempsHeures),
     axes: Array.isArray(b.axes)
-      ? b.axes.map(objet).filter((a) => typeof a.numero === "number").map((a) => ({ numero: a.numero as number, intitule: txt(a.intitule) }))
+      ? b.axes
+          .map(objet)
+          .filter((a) => typeof a.numero === "number")
+          .map((a) => ({ numero: a.numero as number, intitule: txt(a.intitule) }))
       : [],
     objectifs: Object.fromEntries(Object.entries(objet(b.objectifs)).map(([k, v]) => [k, champs({ titre: "", finDeMois: "", aDemander: "" }, v)])),
     typesRis: Object.fromEntries(Object.entries(objet(b.typesRis)).map(([k, v]) => [k, txt(v)])),

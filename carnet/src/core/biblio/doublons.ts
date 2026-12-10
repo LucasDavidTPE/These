@@ -24,7 +24,18 @@ export function doublons(refs: { id: string; valeur: Reference }[]): Doublon[] {
     for (const [valeur, ids] of m) if (ids.length > 1) out.push({ motif, valeur, ids });
   };
   grouper("clé", (r) => r.cle.trim().toLowerCase());
-  grouper("DOI", (r) => r.doi.trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, ""));
-  grouper("titre", (r) => (r.titre.length > 12 ? `${normaliser(r.titre).replace(/[^a-z0-9]+/g, " ").trim()} — ${normaliser(r.auteurs.split(/[;,]/)[0] ?? "")}` : ""));
+  grouper("DOI", (r) =>
+    r.doi
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\/(dx\.)?doi\.org\//, ""),
+  );
+  grouper("titre", (r) =>
+    r.titre.length > 12
+      ? `${normaliser(r.titre)
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim()} — ${normaliser(r.auteurs.split(/[;,]/)[0] ?? "")}`
+      : "",
+  );
   return out;
 }

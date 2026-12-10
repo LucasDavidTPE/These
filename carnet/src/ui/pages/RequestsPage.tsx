@@ -5,7 +5,7 @@ import { dayOf } from "../../core/dates";
 import { library, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
-import { Icon } from "../components/Icon";
+import { LecturesNav } from "../components/LecturesNav";
 
 const fr = (d: string) => (d ? d.split("-").reverse().join("/") : "—");
 
@@ -19,7 +19,19 @@ function RequestDialog({ request, onClose }: { request?: DocRequest; onClose: ()
     if (!v.document.trim()) return;
     const id = request?.id ?? nextRequestId(requests(ws).map((r) => r.id));
     const { document, interlocuteur, references, pourquoi, moisUsage, delaiMaxSemaines, commentaire } = v;
-    await ws.write(requestPath(id), patchRequest(id, ws.read(requestPath(id)), { document: document.trim(), interlocuteur, references, pourquoi, moisUsage, delaiMaxSemaines, commentaire, ...(request ? {} : { statut: "À envoyer", dateEnvoi: "" }) }));
+    await ws.write(
+      requestPath(id),
+      patchRequest(id, ws.read(requestPath(id)), {
+        document: document.trim(),
+        interlocuteur,
+        references,
+        pourquoi,
+        moisUsage,
+        delaiMaxSemaines,
+        commentaire,
+        ...(request ? {} : { statut: "À envoyer", dateEnvoi: "" }),
+      }),
+    );
     onClose();
   };
   return (
@@ -90,9 +102,6 @@ export function RequestsPage() {
 
   return (
     <div className="page">
-      <a href="#/lectures" className="retour">
-        <Icon name="gauche" size={16} /> Lectures
-      </a>
       <header className="page-tete">
         <div className="page-titre">
           <h1>Demandes</h1>
@@ -103,6 +112,7 @@ export function RequestsPage() {
           + Demande
         </button>
       </header>
+      <LecturesNav current="demandes" />
       <label className="case">
         <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Voir aussi les demandes reçues ou abandonnées
       </label>
@@ -114,14 +124,20 @@ export function RequestsPage() {
               <button className="lien-texte liste-titre" onClick={() => setOpen(d)}>
                 {d.document} {alert ? <span className={`badge ${isUrgent(alert) ? "rouge" : ""}`}>{alert.toLowerCase()}</span> : null}
               </button>
-              <select value={d.statut} onChange={(e) => void set(d, { statut: e.target.value, ...(e.target.value === "Envoyée" && !d.dateEnvoi ? { dateEnvoi: dayOf(new Date()) } : {}) })} aria-label="Statut">
+              <select
+                value={d.statut}
+                onChange={(e) => void set(d, { statut: e.target.value, ...(e.target.value === "Envoyée" && !d.dateEnvoi ? { dateEnvoi: dayOf(new Date()) } : {}) })}
+                aria-label="Statut"
+              >
                 {REQUEST_STATUSES.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
             </div>
             <span className="discret petit">
-              {[d.interlocuteur && `à ${d.interlocuteur}`, d.references, d.dateEnvoi ? `envoyée le ${fr(d.dateEnvoi)} · relance le ${fr(relance)}` : limit ? `à envoyer avant le ${fr(limit)}` : ""].filter(Boolean).join(" · ")}
+              {[d.interlocuteur && `à ${d.interlocuteur}`, d.references, d.dateEnvoi ? `envoyée le ${fr(d.dateEnvoi)} · relance le ${fr(relance)}` : limit ? `à envoyer avant le ${fr(limit)}` : ""]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
             {d.statut === "À envoyer" ? (
               <span className="actions gauche">

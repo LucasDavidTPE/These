@@ -32,10 +32,7 @@ export function ouvrirDocx(octets: Uint8Array): Paquet {
 
 // ---- XML ----
 
-export type Evenement =
-  | { type: "ouvre"; nom: string; attrs: string; vide: boolean }
-  | { type: "ferme"; nom: string }
-  | { type: "texte"; texte: string };
+export type Evenement = { type: "ouvre"; nom: string; attrs: string; vide: boolean } | { type: "ferme"; nom: string } | { type: "texte"; texte: string };
 
 const JETON = /<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<(\/?)([A-Za-z_][\w:.-]*)((?:\s[^>]*?)?)(\/?)>|([^<]+)/g;
 
@@ -230,7 +227,14 @@ export function lireDocument(xml: string, styles: Styles): Document {
         case "w:moveTo":
         case "w:del":
         case "w:moveFrom":
-          if (!suivi && !e.vide) suivi = { genre: e.nom === "w:ins" || e.nom === "w:moveTo" ? "insertion" : "suppression", auteur: attr(e.attrs, "w:author"), date: attr(e.attrs, "w:date"), texte: "", profondeur: profondeurs.length };
+          if (!suivi && !e.vide)
+            suivi = {
+              genre: e.nom === "w:ins" || e.nom === "w:moveTo" ? "insertion" : "suppression",
+              auteur: attr(e.attrs, "w:author"),
+              date: attr(e.attrs, "w:date"),
+              texte: "",
+              profondeur: profondeurs.length,
+            };
           break;
         case "w:t":
           if (!e.vide) lit = "t";
@@ -378,7 +382,21 @@ const LETTRES = (n: number, base: number) => {
   return s;
 };
 const ROMAIN = (n: number) => {
-  const t: [number, string][] = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  const t: [number, string][] = [
+    [1000, "M"],
+    [900, "CM"],
+    [500, "D"],
+    [400, "CD"],
+    [100, "C"],
+    [90, "XC"],
+    [50, "L"],
+    [40, "XL"],
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"],
+  ];
   let r = "";
   for (const [v, s] of t) {
     while (n >= v) {
@@ -510,13 +528,25 @@ export function lireCommentaires(paquet: Paquet, doc: Document, styles: Styles):
   }
   return bruts
     .filter((b) => b.texte !== "" || ancres.has(b.id))
-    .map((b) => ({ id: b.id, auteur: b.auteur, date: b.date, texte: b.texte, resolu: resolus.has(b.paraId), ancre: ancres.get(b.id)?.ancre ?? "", titre: ancres.get(b.id)?.titre ?? "", paragraphe: ancres.get(b.id)?.paragraphe ?? -1 }));
+    .map((b) => ({
+      id: b.id,
+      auteur: b.auteur,
+      date: b.date,
+      texte: b.texte,
+      resolu: resolus.has(b.paraId),
+      ancre: ancres.get(b.id)?.ancre ?? "",
+      titre: ancres.get(b.id)?.titre ?? "",
+      paragraphe: ancres.get(b.id)?.paragraphe ?? -1,
+    }));
 }
 
 /** Nombre de notes de bas de page ou de fin (hors séparateurs). */
 export function compterNotes(paquet: Paquet): number {
   let n = 0;
-  for (const [nom, balise] of [["word/footnotes.xml", "w:footnote"], ["word/endnotes.xml", "w:endnote"]] as const) {
+  for (const [nom, balise] of [
+    ["word/footnotes.xml", "w:footnote"],
+    ["word/endnotes.xml", "w:endnote"],
+  ] as const) {
     const xml = paquet.fichiers[nom];
     if (xml) {
       parcourir(xml, (e) => {

@@ -5,7 +5,10 @@ import { noteFor } from "./views";
 
 const files = (f: Record<string, string>) => ({
   read: (p: string) => f[p] ?? null,
-  list: (prefix: string) => Object.entries(f).filter(([p]) => p.startsWith(`${prefix}/`)).map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
+  list: (prefix: string) =>
+    Object.entries(f)
+      .filter(([p]) => p.startsWith(`${prefix}/`))
+      .map(([path, content]) => ({ path, content, encoding: "utf-8" as const, base: null, dirty: false, deleted: false, rev: 0, mtime: 0 })),
 });
 
 describe("recurring tasks", () => {

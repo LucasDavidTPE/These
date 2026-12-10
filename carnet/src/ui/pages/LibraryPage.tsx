@@ -1,13 +1,12 @@
 import { Suspense, lazy, useCallback, useState } from "react";
 import { PARAMETERS_PATH, currentMonth, monthLabel, onShelf, rank, readAxisNames, readObjectives, sortRanked, type RankedReference, type ReferenceOrder, type Shelf } from "../../core/library";
 import { normalize } from "../../core/text";
-import { isOpenLead } from "../../core/leads";
-import { isUrgent, requestAlert } from "../../core/requests";
-import { leads, library, requests } from "../../core/views";
+import { library } from "../../core/views";
 import { lastNoteByRef, notesCount, tagsByRef } from "../../core/annotations/library";
 import { prefs } from "../../platform/prefs";
 import { useToday, useWs } from "../context";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
+import { LecturesNav } from "../components/LecturesNav";
 import { readingSheet } from "../../core/sheets";
 
 // The QR code and the sheets: loaded when printing.
@@ -39,7 +38,6 @@ export function StateBadge({ state }: { state: string }) {
 export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const ws = useWs();
   const counts = notesCount(ws);
-  const nNotes = [...counts.values()].reduce((a, b) => a + b, 0);
   const today = useToday();
   const { refs, params } = library(ws);
   const shelf: Shelf = SHELVES.some(([s]) => s === wanted) ? (wanted as Shelf) : "a-lire";
@@ -51,8 +49,6 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const objective = readObjectives(ws.read(PARAMETERS_PATH)).get(mc);
   const axisNames = readAxisNames(ws.read(PARAMETERS_PATH));
   const [axis, setAxis] = useState<number | null>(null);
-  const urgent = requests(ws).filter((d) => isUrgent(requestAlert(d, params, today))).length;
-  const openLeads = leads(ws).filter(isOpenLead).length;
   const words = normalize(q).split(" ").filter(Boolean);
   const ranked = rank(refs, params, today).filter((r) => onShelf(r.ref, shelf));
   const inAxis = axis === null ? ranked : ranked.filter((r) => r.ref.axe === axis);
@@ -76,24 +72,6 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
           </p>
         </div>
         <span className="espace" />
-        <a className="bouton petit" href="#/demandes">
-          Demandes{urgent ? <span className="compteur">{urgent}</span> : null}
-        </a>
-        <a className="bouton petit" href="#/notes" title="Tous les passages surlignés dans les PDF, à trier par couleur, étiquette, axe">
-          Notes{nNotes ? ` (${nNotes})` : ""}
-        </a>
-        <a className="bouton petit" href="#/plan" title="Le plan d'un chapitre, avec tes notes rangées sous chaque partie, vers Word">
-          Plan
-        </a>
-        <a className="bouton petit" href="#/pistes">
-          Pistes{openLeads ? ` (${openLeads})` : ""}
-        </a>
-        <a className="bouton petit" href="#/zotero">
-          Zotero
-        </a>
-        <a className="bouton petit" href="#/import-pdf" title="Relier tes PDF (OneDrive) à tes références, ajouter ceux qui manquent">
-          Importer des PDF
-        </a>
         <a className="bouton petit" href="#/etat-de-l-art">
           État de l'art
         </a>
@@ -101,6 +79,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
           + Référence
         </button>
       </header>
+      <LecturesNav current="references" />
 
       {objective ? (
         <details className="carte objectif-mois">
@@ -189,7 +168,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
               <span className="liste-detail deux-lignes">{r.ref.titre}</span>
               <span className="discret petit">
                 {[
-                  r.ref.priorite,
+                  r.ref.priorite.replace(/^A /, "À "),
                   r.hours ? `≈ ${r.hours} h` : "",
                   counts.get(r.ref.id) ? `${counts.get(r.ref.id)} note${counts.get(r.ref.id)! > 1 ? "s" : ""}` : "",
                   r.ref.statut === "Lu" && r.ref.dateLecture ? `lu le ${r.ref.dateLecture.split("-").reverse().join("/")}` : "",

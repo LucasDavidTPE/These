@@ -89,7 +89,9 @@ export function unirRacines(base: string, autre: string): { avant: string; confl
   }
   const ignorables = [...new Set([...b.ignorable, ...a.ignorable.filter((p) => b.espaces.has(p))])];
   if (ignorables.length && ignorables.join(" ") !== b.ignorable.join(" ")) {
-    balise = /\smc:Ignorable="/.test(balise) ? balise.replace(/(\smc:Ignorable=")[^"]*"/, (_, a: string) => `${a}${ignorables.join(" ")}"`) : balise.replace(/<w:document\b/, () => `<w:document mc:Ignorable="${ignorables.join(" ")}"`);
+    balise = /\smc:Ignorable="/.test(balise)
+      ? balise.replace(/(\smc:Ignorable=")[^"]*"/, (_, a: string) => `${a}${ignorables.join(" ")}"`)
+      : balise.replace(/<w:document\b/, () => `<w:document mc:Ignorable="${ignorables.join(" ")}"`);
   }
   return { avant: base.replace(b.balise, () => balise), conflits };
 }

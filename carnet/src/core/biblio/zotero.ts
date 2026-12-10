@@ -262,10 +262,7 @@ export function parseRis(text: string): ImportedReference[] {
     r.typeRis = one("TY") || "GEN";
     r.cle = one("ID");
     r.titre = one("TI", "T1", "CT");
-    r.auteurs = [...all("AU"), ...all("A1")]
-      .map(personName)
-      .filter(Boolean)
-      .join("; ");
+    r.auteurs = [...all("AU"), ...all("A1")].map(personName).filter(Boolean).join("; ");
     r.annee = year(one("PY", "Y1", "DA"));
     r.support = one("T2", "JO", "JF", "JA", "BT", "T3");
     r.volume = one("VL");
@@ -359,7 +356,12 @@ export const doiKey = (doi: string) =>
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\/(dx\.)?doi\.org\//, "");
-export const titleKey = (titre: string, auteurs: string) => (titre.length > 12 ? `${normalize(titre).replace(/[^a-z0-9]+/g, " ").trim()} — ${normalize(auteurs.split(/[;,]/)[0] ?? "")}` : "");
+export const titleKey = (titre: string, auteurs: string) =>
+  titre.length > 12
+    ? `${normalize(titre)
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim()} — ${normalize(auteurs.split(/[;,]/)[0] ?? "")}`
+    : "";
 
 export interface ImportPlan {
   add: ImportedReference[];
@@ -408,7 +410,24 @@ export function newReferenceFiles(add: readonly ImportedReference[], library: re
     const free = (k: string) => !!k && !keys.has(k.toLowerCase());
     const cle = free(r.cle) ? r.cle : makeKey(r.auteurs, r.annee, (k) => keys.has(k.toLowerCase()));
     keys.add(cle.toLowerCase());
-    const raw: Record<string, unknown> = { id, cle, titre: r.titre, auteurs: r.auteurs, annee: r.annee, typeRis: r.typeRis, support: r.support, volume: r.volume, numero: r.numero, pages: r.pages, editeur: r.editeur, doi: r.doi, url: r.url, priorite, statut: "À lire", dansZotero: true };
+    const raw: Record<string, unknown> = {
+      id,
+      cle,
+      titre: r.titre,
+      auteurs: r.auteurs,
+      annee: r.annee,
+      typeRis: r.typeRis,
+      support: r.support,
+      volume: r.volume,
+      numero: r.numero,
+      pages: r.pages,
+      editeur: r.editeur,
+      doi: r.doi,
+      url: r.url,
+      priorite,
+      statut: "À lire",
+      dansZotero: true,
+    };
     for (const [k, v] of Object.entries(raw)) if (v === "" || v === null) delete raw[k];
     return { id, path: referencePath(id), content: stableJson(raw) };
   });

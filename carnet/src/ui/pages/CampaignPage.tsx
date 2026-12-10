@@ -64,8 +64,8 @@ export function PythonTool() {
             Déclarer où sont les données brutes sur ce PC : <code>python carnet.py racine essais "E:\"</code> (une racine par disque ou clé).
           </li>
           <li>
-            « Nouveau script » ici, puis dans VS Code : <em>Synchroniser</em> (le script arrive), le lancer. <code>carnet.figure(...)</code> enregistre la figure,{" "}
-            <code>carnet.envoyer()</code> l'envoie : elle apparaît dans la campagne, ici et sur le téléphone.
+            « Nouveau script » ici, puis dans VS Code : <em>Synchroniser</em> (le script arrive), le lancer. <code>carnet.figure(...)</code> enregistre la figure, <code>carnet.envoyer()</code>{" "}
+            l'envoie : elle apparaît dans la campagne, ici et sur le téléphone.
           </li>
           <li>
             Le script peut aussi tenir le carnet : <code>carnet.essai("E3", etat="rupture à −24 °C", validite="valide")</code> met à jour la fiche de l'essai,{" "}
@@ -119,7 +119,10 @@ export function CampaignPage({ slug }: { slug: string }) {
   const addNote = async () => {
     if (!noteText.trim()) return;
     const title = noteTitle.trim() || "Note";
-    await ws.write(notePath(slug, dayOf(new Date()), title, (x) => ws.exists(x)), noteContent(title, noteText));
+    await ws.write(
+      notePath(slug, dayOf(new Date()), title, (x) => ws.exists(x)),
+      noteContent(title, noteText),
+    );
     setNoteTitle("");
     setNoteText("");
   };
@@ -133,27 +136,27 @@ export function CampaignPage({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="page">
+    <div className={c.type === "tsrst" ? "page large" : "page"}>
       <a href="#/campagnes" className="retour">
         <Icon name="gauche" size={16} /> Campagnes
       </a>
-      <header className="page-titre" style={{ ["--couleur" as string]: ty.color }}>
-        <h1>
-          <span className="pastille grande" aria-hidden /> {c.titre}
-        </h1>
-        <p className="discret">
-          {[ty.label, c.materiau, p ? `${mediumDay(p.debut)} → ${mediumDay(p.fin)}` : "", c.donnees ? `données : ${c.donnees}` : ""].filter(Boolean).join(" · ")}
-        </p>
+      <header className="page-tete">
+        <div className="page-titre" style={{ ["--couleur" as string]: ty.color }}>
+          <h1>
+            <span className="pastille grande" aria-hidden /> {c.titre}
+          </h1>
+          <p className="discret">{[ty.label, c.materiau, p ? `${mediumDay(p.debut)} → ${mediumDay(p.fin)}` : "", c.donnees ? `données : ${c.donnees}` : ""].filter(Boolean).join(" · ")}</p>
+        </div>
+        <span className="espace" />
+        <label className="statut-campagne">
+          <span className="discret petit">Statut</span>
+          <select value={c.statut} onChange={(e) => void ws.write(campaignPath(slug), patchCampaign(ws.read(campaignPath(slug)), { statut: e.target.value }))}>
+            {CAMPAIGN_STATUSES.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
       </header>
-
-      <label className="champ statut-campagne">
-        Statut
-        <select value={c.statut} onChange={(e) => void ws.write(campaignPath(slug), patchCampaign(ws.read(campaignPath(slug)), { statut: e.target.value }))}>
-          {CAMPAIGN_STATUSES.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </label>
 
       {c.type === "tsrst" ? <TsrstSection slug={slug} titre={c.titre} /> : null}
 
@@ -188,7 +191,11 @@ export function CampaignPage({ slug }: { slug: string }) {
 
       <section className="carte">
         <h2>Figures</h2>
-        {figures.length === 0 ? <p className="discret">Les figures produites par tes scripts (<code>carnet.figure</code>) apparaissent ici, avec le script qui les a faites.</p> : null}
+        {figures.length === 0 ? (
+          <p className="discret">
+            Les figures produites par tes scripts (<code>carnet.figure</code>) apparaissent ici, avec le script qui les a faites.
+          </p>
+        ) : null}
         <div className="figures">
           {figures.map((f) => (
             <Thumb key={f.path} f={f} onOpen={() => setShown(figures.indexOf(f))} />
@@ -243,7 +250,9 @@ export function CampaignPage({ slug }: { slug: string }) {
                   <strong>{x.nom}</strong>
                 </button>
                 <span className="discret petit">
-                  {[x.eprouvette, x.debut ? x.debut.slice(0, 16) : "", x.etat, x.validite === "ecarte" ? `écarté${x.motif ? ` (${x.motif})` : ""}` : x.validite === "valide" ? "valide" : ""].filter(Boolean).join(" · ")}
+                  {[x.eprouvette, x.debut ? x.debut.slice(0, 16) : "", x.etat, x.validite === "ecarte" ? `écarté${x.motif ? ` (${x.motif})` : ""}` : x.validite === "valide" ? "valide" : ""]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
                 {!x.debut ? (
                   <button className="bouton petit" onClick={() => void ws.write(trialPath(slug, x.nom), patchTrial(ws.read(trialPath(slug, x.nom)), { debut: machineTime(new Date()) }))}>

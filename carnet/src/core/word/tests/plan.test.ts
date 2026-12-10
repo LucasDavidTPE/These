@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { ajouterParties, deplacerPartie, libelleGenre, libelleType, dossierSorties, ecrireManuscrit, FUSION_PAR_DEFAUT, genreProbable, idPartie, idProjet, lireManuscrit, manuscritVide, modifierPartie, nomLisible, nomSortie, ordreFusion, ordreNaturel, retirerPartie } from "../plan";
+import {
+  ajouterParties,
+  deplacerPartie,
+  libelleGenre,
+  libelleType,
+  dossierSorties,
+  ecrireManuscrit,
+  FUSION_PAR_DEFAUT,
+  genreProbable,
+  idPartie,
+  idProjet,
+  lireManuscrit,
+  manuscritVide,
+  modifierPartie,
+  nomLisible,
+  nomSortie,
+  ordreFusion,
+  ordreNaturel,
+  retirerPartie,
+} from "../plan";
 import { dossierVersions } from "../versions";
 
 describe("plan d'un manuscrit", () => {

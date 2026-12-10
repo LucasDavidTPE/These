@@ -25,7 +25,11 @@ export function captureMoment(path: string): { day: string; time: string } | nul
 
 /** First non-empty line, without Markdown markers, at most `max` characters. */
 export function captureTitle(content: string, max = 80): string {
-  const line = content.split(/\r?\n/).map((l) => l.replace(/^#+\s*|^[-*]\s+(\[[ xX]\]\s+)?/, "").trim()).find(Boolean) ?? "";
+  const line =
+    content
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^#+\s*|^[-*]\s+(\[[ xX]\]\s+)?/, "").trim())
+      .find(Boolean) ?? "";
   return line.length > max ? `${line.slice(0, max - 1)}…` : line || "(vide)";
 }
 
@@ -52,7 +56,12 @@ export function referenceFromCapture(text: string): { titre: string; url: string
   const titre =
     text
       .split("\n")
-      .map((l) => l.replace(/https?:\/\/\S+/g, "").replace(/\bdoi:\s*\S+/gi, "").trim())
+      .map((l) =>
+        l
+          .replace(/https?:\/\/\S+/g, "")
+          .replace(/\bdoi:\s*\S+/gi, "")
+          .trim(),
+      )
       .find((l) => l.length > 3) ?? "";
   return { titre, url: doi && url.includes(doi) ? "" : url, doi };
 }

@@ -182,11 +182,13 @@ export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem
         {!creating ? (
           <div className="decaler">
             <span className="petit discret">Décaler</span>
-            {([
-              [-1, "−1 jour"],
-              [1, "+1 jour"],
-              [7, "+1 semaine"],
-            ] as const).map(([n, label]) => (
+            {(
+              [
+                [-1, "−1 jour"],
+                [1, "+1 jour"],
+                [7, "+1 semaine"],
+              ] as const
+            ).map(([n, label]) => (
               <button key={n} type="button" className="bouton petit" onClick={() => setV((x) => deplacer(x, n, n))}>
                 {label}
               </button>
@@ -215,7 +217,10 @@ export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem
         ) : null}
         {v.lien?.module === "bibliotheque" ? (
           <p className="petit">
-            Lecture liée : <a href={`#/lectures/${v.lien.id}`} onClick={onClose}>ouvrir la fiche {v.lien.id}</a>
+            Lecture liée :{" "}
+            <a href={`#/lectures/${v.lien.id}`} onClick={onClose}>
+              ouvrir la fiche {v.lien.id}
+            </a>
           </p>
         ) : null}
         <label className="case">

@@ -165,9 +165,7 @@ export function avancement(barres: Barre[], aujourdhui: string): Avancement | nu
     d = Math.min(d, jour(b.debut));
     f = Math.max(f, jour(b.fin || b.debut));
   }
-  const jalons = barres
-    .filter((b) => b.fin === "" && jour(b.debut) >= t)
-    .sort((a, b) => (a.debut < b.debut ? -1 : a.debut > b.debut ? 1 : 0));
+  const jalons = barres.filter((b) => b.fin === "" && jour(b.debut) >= t).sort((a, b) => (a.debut < b.debut ? -1 : a.debut > b.debut ? 1 : 0));
   const j = jalons[0];
   return {
     debut: iso(d),

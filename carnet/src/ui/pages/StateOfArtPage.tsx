@@ -54,7 +54,11 @@ export function StateOfArtPage() {
         </div>
         <span className="espace" />
         {groups.length ? (
-          <button className="bouton petit" onClick={() => void word(groups, "etat-de-l-art")} title="Tous les thèmes dans un document Word : un titre par thème, les paragraphes, puis les références citées">
+          <button
+            className="bouton petit"
+            onClick={() => void word(groups, "etat-de-l-art")}
+            title="Tous les thèmes dans un document Word : un titre par thème, les paragraphes, puis les références citées"
+          >
             Tout en Word
           </button>
         ) : null}

@@ -108,7 +108,10 @@ export function notesSection(md: string): string {
   const ls = lines(md);
   const start = ls.findIndex((l) => NOTES_HEADING.test(l.trim()));
   if (start < 0) return "";
-  return ls.slice(start + 1, sectionEnd(ls, start)).join("\n").trim();
+  return ls
+    .slice(start + 1, sectionEnd(ls, start))
+    .join("\n")
+    .trim();
 }
 
 /** Replaces the « ## Notes » section (created if needed). */
