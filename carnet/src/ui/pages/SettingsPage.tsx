@@ -77,8 +77,8 @@ function Connection() {
       {!connected && canRemember() ? (
         <div className="encart carte reprendre-depot">
           <p>
-            <strong>Déjà un carnet ?</strong> Si tu as enregistré le jeton dans le navigateur (après avoir relié ce carnet, il te l'a proposé), tout revient d'un clic : tes données sont dans
-            ton dépôt GitHub, rien n'est perdu.
+            <strong>Déjà un carnet ?</strong> Si tu as enregistré le jeton dans le navigateur (après avoir relié ce carnet, il te l'a proposé), tout revient d'un clic : tes données sont dans ton dépôt
+            GitHub, rien n'est perdu.
           </p>
           <div className="actions gauche">
             <button

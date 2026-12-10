@@ -482,3 +482,10 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     données de site), rouvrir le Carnet → Réglages → « Reprendre mon carnet » → choisir le
     compte → tout revient du dépôt (journal, tâches, notes). Sans jeton enregistré, le message
     dit de le coller ou d'en créer un nouveau.
+
+54. **Nouveau look « Atelier »** (PC et téléphone, thème clair puis sombre) : Aujourd'hui s'ouvre
+    sur la carte verte « Bonjour / Bonsoir » avec la date et les pastilles (tâches, rendez-vous,
+    concentration, prochaine échéance) ; menu vert, icônes colorées par famille ; sur le
+    téléphone, Plus → trois groupes ; Tableau de bord → tuiles avec icône et jauge. Les titres
+    sont à empattements, même hors connexion (polices dans l'appli). Après réinstallation, la
+    nouvelle icône (carnet crème, marque-page terracotta) apparaît sur l'écran d'accueil.

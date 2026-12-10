@@ -2,25 +2,42 @@ import { captures, issueCount } from "../../core/views";
 import { useWs } from "../context";
 import { Icon } from "../components/Icon";
 import { SyncBadge } from "../components/SyncBadge";
+import type { Tone } from "../App";
 
 /** On the phone: the pages that do not fit in the bottom bar. */
 export function MorePage() {
   const ws = useWs();
-  const links: [string, string, string, number?][] = [
-    ["#/boite", "boite", "Boîte", captures(ws).length],
-    ["#/echeances", "echeances", "Échéances"],
-    ["#/frise", "frise", "Frise de la thèse"],
-    ["#/journal", "journal", "Journal"],
-    ["#/bilan", "tache", "Bilan de la semaine"],
-    ["#/etat-de-l-art", "note", "État de l'art"],
-    ["#/manuscrits", "manuscrit", "Manuscrits"],
-    ["#/campagnes", "essai", "Campagnes"],
-    ["#/tableau", "tableau", "Tableau de bord"],
-    ["#/rapport", "note", "Rapport d'avancement"],
-    ["#/concentration", "minuteur", "Concentration"],
-    ["#/recherche", "recherche", "Recherche"],
-    ["#/a-regler", "alerte", "À régler", issueCount(ws)],
-    ["#/reglages", "reglages", "Réglages"],
+  // Grouped as in the PC menu: time, reading and writing, steering.
+  const groups: [string, [string, string, string, Tone, number?][]][] = [
+    [
+      "Le temps",
+      [
+        ["#/echeances", "echeances", "Échéances", "temps"],
+        ["#/frise", "frise", "Frise de la thèse", "temps"],
+        ["#/journal", "journal", "Journal", "temps"],
+        ["#/bilan", "tache", "Bilan de la semaine", "temps"],
+        ["#/concentration", "minuteur", "Concentration", "temps"],
+      ],
+    ],
+    [
+      "Le travail",
+      [
+        ["#/etat-de-l-art", "note", "État de l'art", "lecture"],
+        ["#/manuscrits", "manuscrit", "Manuscrits", "ecriture"],
+        ["#/campagnes", "essai", "Campagnes", "essais"],
+      ],
+    ],
+    [
+      "Le suivi",
+      [
+        ["#/boite", "boite", "Boîte", "pilotage", captures(ws).length],
+        ["#/tableau", "tableau", "Tableau de bord", "pilotage"],
+        ["#/rapport", "note", "Rapport d'avancement", "pilotage"],
+        ["#/recherche", "recherche", "Recherche", "pilotage"],
+        ["#/a-regler", "alerte", "À régler", "pilotage", issueCount(ws)],
+        ["#/reglages", "reglages", "Réglages", "pilotage"],
+      ],
+    ],
   ];
   return (
     <div className="page">
@@ -31,16 +48,25 @@ export function MorePage() {
         <span className="espace" />
         <SyncBadge />
       </header>
-      <ul className="liste">
-        {links.map(([href, icon, label, n]) => (
-          <li key={href}>
-            <a className="liste-ligne horizontale" href={href}>
-              <Icon name={icon} /> <span className="liste-titre">{label}</span>
-              {n ? <span className="compteur">{n}</span> : null}
-            </a>
-          </li>
-        ))}
-      </ul>
+      {groups.map(([title, links]) => (
+        <section key={title} className="plus-groupe">
+          <h2 className="plus-titre">{title}</h2>
+          <ul className="liste carte plus-liste">
+            {links.map(([href, icon, label, tone, n]) => (
+              <li key={href}>
+                <a className="liste-ligne horizontale" href={href}>
+                  <span className="tuile-icone" data-ton={tone}>
+                    <Icon name={icon} size={18} />
+                  </span>
+                  <span className="liste-titre">{label}</span>
+                  {n ? <span className="compteur">{n}</span> : null}
+                  <Icon name="droite" size={16} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

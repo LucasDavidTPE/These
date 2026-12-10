@@ -13,6 +13,7 @@ export function FocusNavLink({ active }: { active: boolean }) {
       className={`nav-lien${active ? " actif" : ""}${st.entame ? ` focus-actif phase-${st.phase}${on ? "" : " arrete"}` : ""}`}
       aria-current={active ? "page" : undefined}
       title={label}
+      data-ton="temps"
     >
       <Icon name="minuteur" />
       <span className="nav-texte">Concentration</span>

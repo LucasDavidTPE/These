@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.67.0",
+    title: "Un nouveau look : « Atelier »",
+    detail:
+      "Papier crème, menu vert forêt, accent terracotta et titres à empattements. Aujourd'hui s'ouvre sur un accueil avec ta journée en un coup d'œil (tâches, rendez-vous, concentration, prochaine échéance) ; chaque famille de pages a sa couleur dans le menu, dans « Plus » et sur le tableau de bord. Nouvelle icône de l'appli aussi.",
+    href: "#/",
+  },
+  {
     version: "0.66.1",
     title: "Ne plus perdre le lien avec ton dépôt",
     detail:

@@ -398,3 +398,5 @@ These/                    ← dossier choisi une fois par PC
       sur le téléphone, sommaire des Réglages, barre du lecteur sur le téléphone, « auj. » sur la Frise
 - [x] 0.66.1 : le jeton gardé par le gestionnaire de mots de passe, « Reprendre mon carnet » après
       un effacement des données du navigateur, stockage persistant
+- [x] 0.67.0 : nouveau look « Atelier » (polices Fraunces et Manrope hébergées, menu vert forêt,
+      accent terracotta, accueil d'Aujourd'hui, couleurs par famille de pages, icône, thème sombre)

@@ -8,6 +8,7 @@ import { useToday, useWs } from "../context";
 import { ActivityCalendar } from "../components/ActivityCalendar";
 import { WritingChart } from "../components/WritingChart";
 import { Icon } from "../components/Icon";
+import type { Tone } from "../App";
 import { plural } from "../../core/text";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
@@ -21,19 +22,29 @@ function Bar({ value, max, tone }: { value: number; max: number; tone?: string }
   );
 }
 
-function Tile({ value, label, href, tone }: { value: string; label: string; href?: string; tone?: string }) {
+function Tile({ value, label, href, tone, family, icon, ratio }: { value: string; label: string; href?: string; tone?: string; family: Tone; icon: string; ratio?: number }) {
   const body = (
     <>
+      <span className="tuile-icone" aria-hidden>
+        <Icon name={icon} size={18} />
+      </span>
       <span className={`tuile-valeur${tone ? ` ${tone}` : ""}`}>{value}</span>
       <span className="tuile-libelle">{label}</span>
+      {ratio !== undefined ? (
+        <span className="tuile-jauge" aria-hidden>
+          <span style={{ width: `${Math.max(0, Math.min(1, ratio)) * 100}%` }} />
+        </span>
+      ) : null}
     </>
   );
   return href ? (
-    <a className="tuile" href={href}>
+    <a className="tuile" href={href} data-ton={family}>
       {body}
     </a>
   ) : (
-    <div className="tuile">{body}</div>
+    <div className="tuile" data-ton={family}>
+      {body}
+    </div>
   );
 }
 
@@ -83,12 +94,21 @@ export function DashboardPage() {
             value={t.objectif ? pct(t.mots / t.objectif) : fr(t.mots)}
             label={`${m.titre} : ${fr(t.mots)} mots${t.objectif ? ` sur ${fr(t.objectif)}` : ""}`}
             href={`#/manuscrits/${projet}`}
+            family="ecriture"
+            icon="manuscrit"
+            ratio={t.objectif ? t.mots / t.objectif : undefined}
           />
         ))}
-        <Tile value={pct(rd.rate)} label={`des lectures faites (${rd.read} sur ${rd.counted})`} href="#/lectures" />
-        <Tile value={String(rd.late)} label="lectures en retard sur le plan" href="#/lectures" tone={rd.late ? "attention" : undefined} />
-        <Tile value={`${fr(rd.hoursLeftThisMonth + rd.hoursLate)} h`} label={`de lecture à faire ce mois-ci (capacité ${rd.capacity} h)`} tone={rd.overloaded ? "attention" : undefined} />
-        <Tile value={String(camps.filter((c) => c.statut === "en cours").length)} label="campagnes d'essais en cours" href="#/campagnes" />
+        <Tile value={pct(rd.rate)} label={`des lectures faites (${rd.read} sur ${rd.counted})`} href="#/lectures" family="lecture" icon="livre" ratio={rd.rate} />
+        <Tile value={String(rd.late)} family="lecture" icon="alerte" label="lectures en retard sur le plan" href="#/lectures" tone={rd.late ? "attention" : undefined} />
+        <Tile
+          value={`${fr(rd.hoursLeftThisMonth + rd.hoursLate)} h`}
+          label={`de lecture à faire ce mois-ci (capacité ${rd.capacity} h)`}
+          tone={rd.overloaded ? "attention" : undefined}
+          family="temps"
+          icon="minuteur"
+        />
+        <Tile value={String(camps.filter((c) => c.statut === "en cours").length)} label="campagnes d'essais en cours" href="#/campagnes" family="essais" icon="essai" />
       </div>
 
       <section className="carte">

@@ -43,9 +43,12 @@ const NotesPage = lazy(() => import("./pages/NotesPage").then((m) => ({ default:
 const FocusPage = lazy(() => import("./pages/FocusPage").then((m) => ({ default: m.FocusPage })));
 const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 
-function NavLink({ href, icon, label, active, count }: { href: string; icon: string; label: string; active: boolean; count?: number }) {
+/** Families of pages, one hue each (the icon tiles of the menu and of « Plus »). */
+export type Tone = "temps" | "lecture" | "ecriture" | "essais" | "pilotage";
+
+function NavLink({ href, icon, label, active, count, tone }: { href: string; icon: string; label: string; active: boolean; count?: number; tone?: Tone }) {
   return (
-    <a href={href} className={active ? "nav-lien actif" : "nav-lien"} aria-current={active ? "page" : undefined} title={label}>
+    <a href={href} className={active ? "nav-lien actif" : "nav-lien"} aria-current={active ? "page" : undefined} title={label} data-ton={tone}>
       <Icon name={icon} />
       <span className="nav-texte">{label}</span>
       {count ? <span className="compteur">{count}</span> : null}
@@ -227,31 +230,32 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <Icon name="plus" /> Capturer
         </button>
         <nav aria-label="Pages">
-          <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />
-          <NavLink href="#/semaine" icon="semaine" label="Semaine" active={p === "semaine"} />
-          <NavLink href="#/echeances" icon="echeances" label="Échéances" active={p === "echeances"} />
-          <NavLink href="#/frise" icon="frise" label="Frise" active={p === "frise"} />
-          <NavLink href="#/journal" icon="journal" label="Journal" active={p === "journal"} />
-          <NavLink href="#/bilan" icon="tache" label="Bilan de la semaine" active={p === "bilan"} />
+          <NavLink href="#/" icon="jour" tone="temps" label="Aujourd'hui" active={today} />
+          <NavLink href="#/semaine" icon="semaine" tone="temps" label="Semaine" active={p === "semaine"} />
+          <NavLink href="#/echeances" icon="echeances" tone="temps" label="Échéances" active={p === "echeances"} />
+          <NavLink href="#/frise" icon="frise" tone="temps" label="Frise" active={p === "frise"} />
+          <NavLink href="#/journal" icon="journal" tone="temps" label="Journal" active={p === "journal"} />
+          <NavLink href="#/bilan" icon="tache" tone="temps" label="Bilan de la semaine" active={p === "bilan"} />
           <span className="nav-separateur" aria-hidden />
           <NavLink
             href="#/lectures"
             icon="livre"
+            tone="lecture"
             label="Lectures"
             active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan"}
           />
-          <NavLink href="#/etat-de-l-art" icon="note" label="État de l'art" active={p === "etat-de-l-art"} />
-          <NavLink href="#/manuscrits" icon="manuscrit" label="Manuscrits" active={p === "manuscrits"} />
-          <NavLink href="#/campagnes" icon="essai" label="Campagnes" active={p === "campagnes"} />
+          <NavLink href="#/etat-de-l-art" icon="note" tone="lecture" label="État de l'art" active={p === "etat-de-l-art"} />
+          <NavLink href="#/manuscrits" icon="manuscrit" tone="ecriture" label="Manuscrits" active={p === "manuscrits"} />
+          <NavLink href="#/campagnes" icon="essai" tone="essais" label="Campagnes" active={p === "campagnes"} />
           <span className="nav-separateur" aria-hidden />
-          <NavLink href="#/tableau" icon="tableau" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
+          <NavLink href="#/tableau" icon="tableau" tone="pilotage" label="Tableau de bord" active={p === "tableau" || p === "rapport"} />
           <FocusNavLink active={p === "concentration"} />
-          <NavLink href="#/boite" icon="boite" label="Boîte" active={p === "boite"} count={inbox} />
-          <NavLink href="#/recherche" icon="recherche" label="Recherche" active={p === "recherche"} />
+          <NavLink href="#/boite" icon="boite" tone="pilotage" label="Boîte" active={p === "boite"} count={inbox} />
+          <NavLink href="#/recherche" icon="recherche" tone="pilotage" label="Recherche" active={p === "recherche"} />
         </nav>
         <div className="barre-pied">
-          {issues ? <NavLink href="#/a-regler" icon="alerte" label="À régler" active={p === "a-regler"} count={issues} /> : null}
-          <NavLink href="#/reglages" icon="reglages" label="Réglages" active={p === "reglages"} />
+          {issues ? <NavLink href="#/a-regler" icon="alerte" tone="pilotage" label="À régler" active={p === "a-regler"} count={issues} /> : null}
+          <NavLink href="#/reglages" icon="reglages" tone="pilotage" label="Réglages" active={p === "reglages"} />
           <div className="barre-pied-ligne">
             <SyncBadge />
             <button

@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { dayTitle, relativeDay, shiftDay, shortDay } from "../../core/dates";
-import { focusLines, journalPath, notesSection, setNotesSection } from "../../core/journal";
+import { dayTitle, daysBetween, relativeDay, shiftDay, shortDay } from "../../core/dates";
+import { focusLines, journalPath, notesSection, setNotesSection, tasks } from "../../core/journal";
+import { glance, greeting, type GlanceChip } from "../../core/welcome";
 import { choosePhase, minutesText, setTopic, start } from "../../core/focus";
 import { plural } from "../../core/text";
 import { unlockSound } from "../../platform/alert";
 import { focusAct } from "../focus";
-import { deadlines, itemsOnDay, isMilestone, type PlanningItem } from "../../core/planning";
+import { deadlines, itemsOnDay, isMilestone, isTimed, type PlanningItem } from "../../core/planning";
 import { AGENDA_PATH, agendaBetween } from "../../core/agenda";
 import { citation, onShelf, rank } from "../../core/library";
 import { libraryNotes, noteExcerpt, noteToRecall } from "../../core/annotations/library";
@@ -20,6 +21,8 @@ import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
 import { Markdown } from "../components/Markdown";
 import { TaskList } from "../components/TaskList";
+
+const CHIP_ICON: Record<GlanceChip["kind"], string> = { taches: "tache", reunions: "semaine", concentration: "minuteur", echeance: "echeances" };
 
 /** One day: tasks, what the planning holds, notes. Today also shows deadlines and the inbox. */
 export function DayPage({ day: wanted }: { day?: string }) {
@@ -47,25 +50,76 @@ export function DayPage({ day: wanted }: { day?: string }) {
 
   const save = (md: string) => ws.write(journalPath(day), md);
 
+  const allTasks = tasks(note.content);
+  const next = coming[0];
+  const chips = isToday
+    ? glance({
+        open: allTasks.filter((t) => !t.done).length,
+        done: allTasks.filter((t) => t.done).length,
+        meetings: outlook.length + onDay.filter((i) => isTimed(i)).length,
+        focus: focus.reduce((n, f) => n + f.minutes, 0),
+        next: next ? { title: next.item.titre, days: daysBetween(today, next.day) } : null,
+      })
+    : [];
+
   return (
     <div className="page">
-      <header className="page-tete">
-        <a className="icone" href={`#/jour/${shiftDay(day, -1)}`} aria-label="Jour précédent">
-          <Icon name="gauche" />
-        </a>
-        <div className="page-titre">
-          <h1>{isToday ? "Aujourd'hui" : dayTitle(day).replace(/^./, (c) => c.toUpperCase())}</h1>
-          <p className="discret">{isToday ? dayTitle(day) : relativeDay(day, today)}</p>
-        </div>
-        <a className="icone" href={`#/jour/${shiftDay(day, 1)}`} aria-label="Jour suivant">
-          <Icon name="droite" />
-        </a>
-        {!isToday ? (
-          <a className="bouton petit" href="#/">
-            Aujourd'hui
+      {isToday ? (
+        <header className="accueil">
+          <svg className="accueil-motif" viewBox="0 0 320 200" aria-hidden focusable="false">
+            {[0, 1, 2, 3, 4, 5, 6].map((k) => (
+              <path key={k} d={`M${-20 + k * 6} ${200 - k * 4} C ${60 + k * 10} ${120 - k * 14}, ${150 + k * 8} ${190 - k * 18}, ${340} ${40 + k * 16}`} />
+            ))}
+          </svg>
+          <div className="accueil-texte">
+            <p className="accueil-salut">{greeting(new Date().getHours())}</p>
+            <h1>
+              {dayTitle(day)
+                .replace(/ \d{4}$/, "")
+                .replace(/^./, (c) => c.toUpperCase())}
+            </h1>
+            {chips.length ? (
+              <ul className="accueil-puces">
+                {chips.map((c) => (
+                  <li key={c.kind} className={`accueil-puce ${c.kind}`}>
+                    <Icon name={CHIP_ICON[c.kind]} size={16} />
+                    {c.text}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="accueil-vide">Une page blanche : ajoute une première tâche ci-dessous.</p>
+            )}
+          </div>
+          <div className="accueil-nav">
+            <a className="icone" href={`#/jour/${shiftDay(day, -1)}`} aria-label="Jour précédent">
+              <Icon name="gauche" />
+            </a>
+            <a className="icone" href={`#/jour/${shiftDay(day, 1)}`} aria-label="Jour suivant">
+              <Icon name="droite" />
+            </a>
+          </div>
+        </header>
+      ) : null}
+      {!isToday ? (
+        <header className="page-tete">
+          <a className="icone" href={`#/jour/${shiftDay(day, -1)}`} aria-label="Jour précédent">
+            <Icon name="gauche" />
           </a>
-        ) : null}
-      </header>
+          <div className="page-titre">
+            <h1>{isToday ? "Aujourd'hui" : dayTitle(day).replace(/^./, (c) => c.toUpperCase())}</h1>
+            <p className="discret">{isToday ? dayTitle(day) : relativeDay(day, today)}</p>
+          </div>
+          <a className="icone" href={`#/jour/${shiftDay(day, 1)}`} aria-label="Jour suivant">
+            <Icon name="droite" />
+          </a>
+          {!isToday ? (
+            <a className="bouton petit" href="#/">
+              Aujourd'hui
+            </a>
+          ) : null}
+        </header>
+      ) : null}
 
       {isToday ? <WhatsNew /> : null}
       {isToday ? <GettingStarted /> : null}

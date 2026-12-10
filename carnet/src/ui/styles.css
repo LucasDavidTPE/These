@@ -1,33 +1,84 @@
-/* Carnet — calm, paper-like, readable on a phone in the sun and on a PC in the evening. */
+/* Carnet — « Atelier »: warm paper, forest-green menu, terracotta accent, serif titles. */
+
+/* Self-hosted fonts (the CSP allows nothing else): Fraunces for titles, Manrope for the text. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/fraunces-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/fraunces-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 :root {
-  --fond: #f6f5f1;
-  --surface: #ffffff;
-  --surface-2: #efede7;
-  --bord: #dedad0;
-  --texte: #23252a;
-  --discret: #5f626a;
-  --accent: #2f5f8a;
+  --fond: #f4eee3;
+  --surface: #fffcf7;
+  --surface-2: #f0e8da;
+  --bord: #e3d8c5;
+  --texte: #2a221c;
+  --discret: #6b5f53;
+  --accent: #ab3d26;
   --accent-texte: #ffffff;
-  --accent-doux: #e3ecf4;
-  /* Activity calendar: one hue, light to dark (level 0 is --surface-2). */
-  --chaleur-1: #cfdeec;
-  --chaleur-2: #94b6d5;
-  --chaleur-3: #5585b2;
-  --chaleur-4: #2a5680;
+  --accent-doux: #f6e1d6;
+  /* Activity calendar: one hue (sage), light to dark (level 0 is --surface-2). */
+  --chaleur-1: #d5e2d3;
+  --chaleur-2: #a3c2a8;
+  --chaleur-3: #5f9073;
+  --chaleur-4: #2c5e47;
   --danger: #b3261e;
-  --succes: #2e7d4f;
-  --attente: #a36a00;
-  --ombre: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 5%);
-  --rayon: 10px;
-  --barre: 228px;
+  --succes: #2a7045;
+  --attente: #9a6200;
+  /* The sidebar and the phone's top bar: forest green. */
+  --foret: #1f3d34;
+  --foret-2: #17302a;
+  --foret-texte: #e4ece6;
+  /* One hue per family of pages (icons in the menu, « Plus », the dashboard). */
+  --ton-temps: #c0563a;
+  --ton-lecture: #2f7a66;
+  --ton-ecriture: #9a6a12;
+  --ton-essais: #8a4f7d;
+  --ton-pilotage: #3d6690;
+  --ombre: 0 1px 0 rgb(80 50 20 / 4%), 0 10px 28px -16px rgb(80 50 20 / 30%);
+  --ombre-forte: 0 2px 4px rgb(80 50 20 / 6%), 0 18px 40px -18px rgb(80 50 20 / 40%);
+  --rayon: 16px;
+  --barre: 236px;
+  --titres: "Fraunces", "Iowan Old Style", Georgia, serif;
   color-scheme: light;
   font-family:
+    "Manrope",
     system-ui,
     -apple-system,
     "Segoe UI",
     Roboto,
-    "Helvetica Neue",
     Arial,
     sans-serif;
   font-size: 16px;
@@ -37,45 +88,63 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --fond: #1b1d21;
-    --surface: #24272c;
-    --surface-2: #2c3036;
-    --bord: #3a3f46;
-    --texte: #e7e6e3;
-    --discret: #a0a3aa;
-    --accent: #7fb0dd;
-    --accent-texte: #10202f;
-    --accent-doux: #253545;
-    --chaleur-1: #2c4459;
-    --chaleur-2: #3e6b93;
-    --chaleur-3: #5f95c6;
-    --chaleur-4: #a3cbef;
+    --fond: #121916;
+    --surface: #1a231f;
+    --surface-2: #222d28;
+    --bord: #33403a;
+    --texte: #ece4d6;
+    --discret: #a99f91;
+    --accent: #ec8d6c;
+    --accent-texte: #2a1209;
+    --accent-doux: #3a251c;
+    --chaleur-1: #23402f;
+    --chaleur-2: #2f6a4a;
+    --chaleur-3: #4f9a6f;
+    --chaleur-4: #8fd0a5;
     --danger: #f08a80;
     --succes: #7cc79a;
     --attente: #e2b45c;
-    --ombre: 0 1px 2px rgb(0 0 0 / 30%);
+    --foret: #0d1411;
+    --foret-2: #0a100d;
+    --foret-texte: #d6dfd8;
+    --ton-temps: #f0a080;
+    --ton-lecture: #7cc7ad;
+    --ton-ecriture: #e2b45c;
+    --ton-essais: #d59ac7;
+    --ton-pilotage: #94bde6;
+    --ombre: 0 1px 0 rgb(0 0 0 / 25%), 0 10px 28px -18px rgb(0 0 0 / 70%);
+    --ombre-forte: 0 2px 6px rgb(0 0 0 / 30%), 0 18px 40px -18px rgb(0 0 0 / 80%);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --fond: #1b1d21;
-  --surface: #24272c;
-  --surface-2: #2c3036;
-  --bord: #3a3f46;
-  --texte: #e7e6e3;
-  --discret: #a0a3aa;
-  --accent: #7fb0dd;
-  --accent-texte: #10202f;
-  --accent-doux: #253545;
-  --chaleur-1: #2c4459;
-  --chaleur-2: #3e6b93;
-  --chaleur-3: #5f95c6;
-  --chaleur-4: #a3cbef;
+  --fond: #121916;
+  --surface: #1a231f;
+  --surface-2: #222d28;
+  --bord: #33403a;
+  --texte: #ece4d6;
+  --discret: #a99f91;
+  --accent: #ec8d6c;
+  --accent-texte: #2a1209;
+  --accent-doux: #3a251c;
+  --chaleur-1: #23402f;
+  --chaleur-2: #2f6a4a;
+  --chaleur-3: #4f9a6f;
+  --chaleur-4: #8fd0a5;
   --danger: #f08a80;
   --succes: #7cc79a;
   --attente: #e2b45c;
-  --ombre: 0 1px 2px rgb(0 0 0 / 30%);
+  --foret: #0d1411;
+  --foret-2: #0a100d;
+  --foret-texte: #d6dfd8;
+  --ton-temps: #f0a080;
+  --ton-lecture: #7cc7ad;
+  --ton-ecriture: #e2b45c;
+  --ton-essais: #d59ac7;
+  --ton-pilotage: #94bde6;
+  --ombre: 0 1px 0 rgb(0 0 0 / 25%), 0 10px 28px -18px rgb(0 0 0 / 70%);
+  --ombre-forte: 0 2px 6px rgb(0 0 0 / 30%), 0 18px 40px -18px rgb(0 0 0 / 80%);
   color-scheme: dark;
 }
 
@@ -102,13 +171,34 @@ h5 {
   line-height: 1.25;
 }
 
+h1,
+h2,
+.marque span {
+  font-family: var(--titres);
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
+}
+
 h1 {
-  font-size: 1.45rem;
+  font-size: 1.7rem;
+  font-weight: 580;
+  line-height: 1.15;
 }
 
 h2 {
+  font-size: 1.14rem;
+  font-weight: 620;
+}
+
+h3 {
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  h1 {
+    font-size: 2.1rem;
+  }
 }
 
 code,
@@ -163,9 +253,19 @@ textarea {
   width: 100%;
   padding: 9px 11px;
   border: 1px solid var(--bord);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface);
   min-height: 42px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+input:not([type="checkbox"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 textarea {
@@ -179,7 +279,7 @@ textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 input[type="checkbox"] {
@@ -195,14 +295,23 @@ input[type="checkbox"] {
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid var(--bord);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--surface);
   cursor: pointer;
   text-decoration: none;
   color: var(--texte);
+  font-weight: 600;
   white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
+}
+
+.bouton:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .bouton:hover {
@@ -218,6 +327,7 @@ input[type="checkbox"] {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-texte);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 
 .bouton.principal:hover {
@@ -230,7 +340,7 @@ input[type="checkbox"] {
 
 .bouton.petit {
   min-height: 34px;
-  padding: 0 10px;
+  padding: 0 12px;
   font-size: 0.88rem;
 }
 
@@ -246,7 +356,7 @@ input[type="checkbox"] {
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
   color: var(--texte);
   cursor: pointer;
@@ -294,9 +404,19 @@ input[type="checkbox"] {
   align-items: center;
   gap: 6px;
   padding: calc(6px + env(safe-area-inset-top)) 10px 6px 16px;
-  background: color-mix(in srgb, var(--fond) 92%, transparent);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--bord);
+  background: var(--foret);
+  /* The forest bar has its own light ink: children read these tokens. */
+  --texte: var(--foret-texte);
+  --discret: color-mix(in srgb, var(--foret-texte) 78%, var(--foret));
+  --surface-2: rgb(255 255 255 / 10%);
+  --bord: rgb(255 255 255 / 16%);
+  --accent: #f3a383;
+  color: var(--texte);
+}
+
+.haut .marque span {
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 .marque {
@@ -321,9 +441,9 @@ main {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: center;
-  padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   background: var(--surface);
-  border-top: 1px solid var(--bord);
+  box-shadow: 0 -10px 28px -18px rgb(60 40 20 / 45%);
 }
 
 .nav-lien {
@@ -341,7 +461,20 @@ main {
 
 .nav-lien.actif {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+/* Phone: the active page's icon sits in a soft pill. */
+.bas .nav-lien svg {
+  width: 52px;
+  padding: 3px 0;
+  border-radius: 999px;
+  box-sizing: content-box;
+  transition: background-color 0.2s;
+}
+
+.bas .nav-lien.actif svg {
+  background: var(--accent-doux);
 }
 
 .nav-lien .compteur {
@@ -369,10 +502,10 @@ main {
   height: 54px;
   margin-top: -18px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 18px;
   background: var(--accent);
   color: var(--accent-texte);
-  box-shadow: var(--ombre);
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--accent) 85%, transparent);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -403,17 +536,34 @@ main {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 18px 12px;
-    border-right: 1px solid var(--bord);
-    background: var(--surface);
+    padding: 20px 12px;
+    background: linear-gradient(180deg, var(--foret), var(--foret-2));
+    color: var(--texte);
     grid-row: 1 / span 3;
+    /* Light ink on forest green: the menu's children (sync badge, counters) read these tokens. */
+    --texte: var(--foret-texte);
+    --discret: color-mix(in srgb, var(--foret-texte) 72%, var(--foret));
+    --surface: rgb(255 255 255 / 6%);
+    --surface-2: rgb(255 255 255 / 9%);
+    --bord: rgb(255 255 255 / 13%);
+    --accent: #f3a383;
+    --accent-texte: #2a1209;
+    --succes: #8fd6aa;
+    --attente: #f0c46c;
+    --danger: #ff9f95;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 20%) transparent;
     /* Petit écran (portable, zoom) : le bas du menu reste atteignable. */
     overflow-y: auto;
   }
 
   .barre .marque {
     padding: 0 8px;
-    font-size: 1.1rem;
+    font-size: 1.3rem;
+  }
+
+  .barre .marque span {
+    font-weight: 600;
   }
 
   .barre nav,
@@ -445,6 +595,23 @@ main {
     background: var(--bord);
   }
 
+  /* Each family of pages has its hue: a small tinted tile behind the icon. */
+  .barre .nav-lien[data-ton] svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 5px;
+    box-sizing: content-box;
+    border-radius: 9px;
+    color: var(--ton);
+    background: color-mix(in srgb, var(--ton) 17%, transparent);
+  }
+
+  .barre .nav-lien.actif[data-ton] svg {
+    color: #fffaf3;
+    background: var(--ton-plein);
+  }
+
   /* Laptop screens (about 800 px high, or zoomed): the whole menu fits without scrolling. */
   @media (max-height: 900px) {
     .barre {
@@ -453,8 +620,21 @@ main {
     }
 
     .barre .nav-lien {
-      padding-block: 4px;
+      padding-block: 1px;
       line-height: 1.3;
+    }
+
+    .barre .nav-lien[data-ton] svg {
+      padding: 4px;
+    }
+
+    .barre .capturer {
+      min-height: 40px;
+    }
+
+    .barre .palette-bouton {
+      margin-bottom: 0;
+      padding-block: 6px;
     }
 
     .nav-separateur {
@@ -464,19 +644,38 @@ main {
 
   .barre .nav-lien {
     flex-direction: row;
+    align-items: center;
     gap: 10px;
-    padding: 8px 10px;
-    font-size: 0.95rem;
+    padding: 5px 8px;
+    border-radius: 12px;
+    font-size: 0.93rem;
+    font-weight: 500;
     color: var(--texte);
+    transition: background-color 0.15s;
   }
 
   .barre .nav-lien:hover {
-    background: var(--surface-2);
+    background: rgb(255 255 255 / 8%);
   }
 
   .barre .nav-lien.actif {
-    background: var(--accent-doux);
-    color: var(--accent);
+    background: #f4eee3;
+    color: #1f3d34;
+    font-weight: 700;
+  }
+
+  .barre .nav-lien.actif .compteur {
+    background: #ab3d26;
+    color: #fff;
+  }
+
+  .barre .capturer {
+    background: #b5452b;
+    border-color: #b5452b;
+    color: #fff;
+    border-radius: 14px;
+    min-height: 44px;
+    box-shadow: 0 10px 22px -12px rgb(0 0 0 / 60%);
   }
 
   .barre .nav-lien .compteur {
@@ -489,7 +688,7 @@ main {
   }
 
   main {
-    padding: 28px 36px 48px;
+    padding: 36px 40px 56px;
   }
 
   .hors-ligne {
@@ -568,11 +767,11 @@ main {
 /* ---- Pages ---------------------------------------------------------------------------- */
 
 .page {
-  max-width: 920px;
+  max-width: 940px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .page.large {
@@ -596,9 +795,9 @@ main {
 
 .carte {
   background: var(--surface);
-  border: 1px solid var(--bord);
+  border: 1px solid color-mix(in srgb, var(--bord) 55%, transparent);
   border-radius: var(--rayon);
-  padding: 14px 16px;
+  padding: 18px 20px;
   box-shadow: var(--ombre);
   display: flex;
   flex-direction: column;
@@ -621,6 +820,7 @@ main {
 .encart {
   box-shadow: none;
   background: var(--surface-2);
+  border-color: transparent;
 }
 
 .colonnes {
@@ -663,12 +863,12 @@ main {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
-  border-radius: var(--rayon);
+  padding: 12px 16px;
+  border-radius: 14px;
   background: var(--accent-doux);
   color: var(--accent);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .actions {
@@ -1283,34 +1483,42 @@ button.liste-ligne:hover {
 
 .segments {
   display: flex;
-  border: 1px solid var(--bord);
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .segments button {
   flex: 1;
-  min-height: 38px;
-  padding: 0 12px;
+  min-height: 34px;
+  padding: 0 clamp(8px, 2.6vw, 14px);
   white-space: nowrap;
   border: 0;
-  background: var(--surface);
-  font-size: 0.92rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--discret);
+  font-size: 0.9rem;
+  font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 
 .segments button:not(.actif):hover {
-  background: var(--surface-2);
-}
-
-.segments button + button {
-  border-left: 1px solid var(--bord);
+  color: var(--texte);
 }
 
 .segments button.actif {
-  background: var(--accent);
-  color: var(--accent-texte);
-  font-weight: 600;
+  background: var(--surface);
+  color: var(--texte);
+  box-shadow:
+    0 1px 2px rgb(60 40 20 / 12%),
+    0 4px 10px -6px rgb(60 40 20 / 30%);
 }
 
 .guide {
@@ -1987,26 +2195,60 @@ a.prochaine svg {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px;
-  border: 1px solid var(--bord);
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--bord) 55%, transparent);
   border-radius: var(--rayon);
   background: var(--surface);
+  box-shadow: var(--ombre);
   color: var(--texte);
   text-decoration: none;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
 }
 
 a.tuile:hover {
-  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--ombre-forte);
 }
 
 .tuile-valeur {
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-family: var(--titres);
+  font-size: 2rem;
+  font-weight: 560;
+  line-height: 1.1;
   color: var(--accent);
 }
 
 .tuile-valeur.attention {
   color: var(--attente);
+}
+
+.tuile[data-ton] .tuile-valeur:not(.attention) {
+  color: var(--ton);
+}
+
+.tuile .tuile-icone {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+
+.tuile-jauge {
+  display: block;
+  height: 6px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ton, var(--accent)) 14%, var(--surface-2));
+  overflow: hidden;
+}
+
+.tuile-jauge > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ton, var(--accent));
 }
 
 .tuile-libelle {
@@ -2538,14 +2780,18 @@ body.imprimer {
   gap: 8px;
   width: 100%;
   margin-bottom: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--bord);
-  border-radius: 8px;
-  background: var(--surface);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
   color: var(--discret);
   font: inherit;
   font-size: 0.9rem;
   cursor: pointer;
+}
+
+.palette-bouton:hover {
+  color: var(--texte);
 }
 
 .palette-bouton kbd {
@@ -5258,7 +5504,7 @@ kbd {
 }
 
 .focus-piste {
-  stroke: var(--surface-2);
+  stroke: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
 }
 
 .focus-avance {
@@ -5283,8 +5529,9 @@ kbd {
 }
 
 .focus-temps-grand > span:first-child {
-  font-size: clamp(2.6rem, 13vw, 3.6rem);
-  font-weight: 600;
+  font-family: var(--titres);
+  font-size: clamp(2.8rem, 14vw, 4rem);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -5425,18 +5672,19 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid var(--bord);
-  background: var(--surface);
+  border: 1px solid transparent;
+  background: var(--surface-2);
   color: var(--texte);
   text-decoration: none;
   white-space: nowrap;
   font-size: 0.88rem;
+  font-weight: 600;
 }
 
 .sous-nav a:hover {
-  background: var(--surface-2);
+  border-color: var(--bord);
 }
 
 .sous-nav a.actif {
@@ -5772,4 +6020,233 @@ details.carte:not([open]) {
 
 .jour-concentration:hover {
   color: var(--accent);
+}
+
+/* ---- Atelier: families of pages, welcome, « Plus » ---- */
+
+[data-ton="temps"] {
+  --ton: var(--ton-temps);
+  --ton-plein: #b5452b;
+}
+
+[data-ton="lecture"] {
+  --ton: var(--ton-lecture);
+  --ton-plein: #2f7a66;
+}
+
+[data-ton="ecriture"] {
+  --ton: var(--ton-ecriture);
+  --ton-plein: #8f6210;
+}
+
+[data-ton="essais"] {
+  --ton: var(--ton-essais);
+  --ton-plein: #8a4f7d;
+}
+
+[data-ton="pilotage"] {
+  --ton: var(--ton-pilotage);
+  --ton-plein: #3d6690;
+}
+
+/* On the forest-green menu, the light variants of each hue. */
+.barre [data-ton="temps"] {
+  --ton: #f3a383;
+}
+
+.barre [data-ton="lecture"] {
+  --ton: #86d1b6;
+}
+
+.barre [data-ton="ecriture"] {
+  --ton: #ecc06a;
+}
+
+.barre [data-ton="essais"] {
+  --ton: #dfa6d2;
+}
+
+.barre [data-ton="pilotage"] {
+  --ton: #9cc4ec;
+}
+
+.tuile-icone {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: var(--ton, var(--accent));
+  background: color-mix(in srgb, var(--ton, var(--accent)) 15%, var(--surface));
+}
+
+/* Today: the welcome card, forest green with the day in big serif letters. */
+.accueil {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 22px 20px;
+  border-radius: 22px;
+  background: radial-gradient(120% 140% at 100% 0%, rgb(243 163 131 / 22%), transparent 55%), linear-gradient(160deg, #24493e, #1a352d);
+  color: #f4ede1;
+  box-shadow: var(--ombre-forte);
+  --texte: #f4ede1;
+  --surface-2: rgb(255 255 255 / 12%);
+}
+
+:root[data-theme="dark"] .accueil {
+  background: radial-gradient(120% 140% at 100% 0%, rgb(236 141 108 / 18%), transparent 55%), linear-gradient(160deg, #1d3a31, #14271f);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .accueil {
+    background: radial-gradient(120% 140% at 100% 0%, rgb(236 141 108 / 18%), transparent 55%), linear-gradient(160deg, #1d3a31, #14271f);
+  }
+}
+
+.accueil-motif {
+  position: absolute;
+  right: -30px;
+  bottom: -20px;
+  width: 360px;
+  height: 220px;
+  pointer-events: none;
+}
+
+.accueil-motif path {
+  fill: none;
+  stroke: rgb(244 237 225 / 11%);
+  stroke-width: 1.2;
+}
+
+.accueil-texte {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.accueil-salut {
+  margin: 0 0 2px;
+  color: #f3b49a;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.accueil h1 {
+  font-size: 1.8rem;
+  font-weight: 520;
+  color: #fffaf1;
+}
+
+.accueil-puces {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.accueil-puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 11%);
+  color: #f4ede1;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.accueil-puce svg {
+  color: #f3b49a;
+}
+
+.accueil-puce.echeance {
+  background: #f4ede1;
+  color: #1f3d34;
+}
+
+.accueil-puce.echeance svg {
+  color: #ab3d26;
+}
+
+.accueil-vide {
+  margin: 10px 0 0;
+  color: rgb(244 237 225 / 85%);
+}
+
+.accueil-nav {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+
+.accueil-nav .icone {
+  color: #f4ede1;
+}
+
+.accueil-nav .icone:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+@media (min-width: 900px) {
+  .accueil {
+    padding: 30px 32px 28px;
+  }
+
+  .accueil h1 {
+    font-size: 2.7rem;
+  }
+}
+
+/* Phone « Plus »: three groups of tinted rows. */
+.plus-groupe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plus-titre {
+  font-size: 0.8rem;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--discret);
+  padding-left: 4px;
+}
+
+.plus-liste {
+  padding: 6px;
+  gap: 0;
+}
+
+.plus-liste .liste-ligne {
+  border: 0;
+  background: none;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+
+.plus-liste .liste-ligne:hover {
+  background: var(--surface-2);
+}
+
+.plus-liste .liste-titre {
+  flex: 1;
+}
+
+.plus-liste .liste-ligne > svg:last-child {
+  color: var(--discret);
+}
+
+.plus-liste li + li {
+  border-top: 1px solid color-mix(in srgb, var(--bord) 60%, transparent);
 }

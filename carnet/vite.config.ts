@@ -3,6 +3,8 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
@@ -43,7 +45,9 @@ function serviceWorker(): Plugin {
     apply: "build",
     generateBundle(_, bundle) {
       const built = Object.keys(bundle).filter((f) => !f.endsWith(".map") && f !== "sw.js");
-      const pub = readdirSync(new URL("./public", import.meta.url)).filter((f) => f !== "robots.txt");
+      const pub = readdirSync(new URL("./public", import.meta.url), { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile() && e.name !== "robots.txt" && !e.name.endsWith(".txt"))
+        .map((e) => relative(fileURLToPath(new URL("./public", import.meta.url)), join(e.parentPath, e.name)).split(sep).join("/"));
       const lazy = (f: string) => /(^|\/)pdf[.-]/.test(f);
       const precache = [
         "./",

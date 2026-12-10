@@ -96,6 +96,11 @@ carnet/
 
 ## 4. Pages (phase C1)
 
+Apparence « Atelier » (0.67.0, choisie sur maquettes) : papier crème, menu vert forêt, accent
+terracotta, titres en Fraunces et texte en Manrope (polices libres OFL, hébergées dans le site :
+la CSP n'autorise aucune autre origine), une teinte par famille de pages (le temps, la lecture,
+l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les mêmes repères.
+
 - **Aujourd'hui** : tâches du jour (cocher, modifier, supprimer, ajouter), éléments du planning du
   jour, échéances des 30 prochains jours, notes (Markdown), captures à trier. La note du jour est
   créée à la première modification et reprend les tâches non faites de la dernière note ; la note
