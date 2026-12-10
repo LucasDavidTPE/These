@@ -1,3 +1,4 @@
+import { RichText } from "../components/Markdown";
 import { useState, type CSSProperties, type DragEvent } from "react";
 import { filterNotes, libraryNotes, libraryTags, quoteSource, type LibraryNote } from "../../core/annotations/library";
 import { colorOf } from "../../core/annotations/model";
@@ -333,7 +334,12 @@ function NoteText({ n }: { n: LibraryNote }) {
       <a className="discret petit" href={`#/lire/${n.refId}?note=${n.a.id}`} title="Voir dans le PDF">
         ({quoteSource(n.a.page, n.ref, n.refId)})
       </a>
-      {n.a.note ? <span className="plan-remarque"> → {n.a.note}</span> : null}
+      {n.a.note ? (
+        <span className="plan-remarque">
+          {" "}
+          → <RichText text={n.a.note} />
+        </span>
+      ) : null}
     </span>
   );
 }

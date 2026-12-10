@@ -406,3 +406,5 @@ These/                    ← dossier choisi une fois par PC
       un jour à la fois sur le téléphone ; blocs hors de la Frise)
 - [x] 0.70.0 : « Ta thèse en 2026 », rétrospective de l'année en cartes animées et affiche PNG à
       télécharger
+- [x] 0.71.0 : formules TeX dans les notes (KaTeX chargé à la demande, aperçu en tapant, vraies
+      équations dans les exports Word)

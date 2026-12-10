@@ -6,11 +6,16 @@
  */
 import { zipSync, strToU8 } from "fflate";
 import { citedReferences, draftText, type Paragraph, type Reference } from "./library";
+import { MATH } from "./markdown";
+import { OMML_NS, ommlXml } from "./omml";
 
 export interface Run {
   text: string;
   italic?: boolean;
   bold?: boolean;
+  /** `text` is a TeX formula, written as a Word equation (alone on its line when `display`). */
+  math?: boolean;
+  display?: boolean;
 }
 
 export interface Block {
@@ -18,8 +23,21 @@ export interface Block {
   runs: Run[];
 }
 
-/** **bold**, *italic* and _italic_ in a paragraph typed or dictated in the Carnet. */
+/** **bold**, *italic*, _italic_ and formulas ($…$, $$…$$) in a paragraph typed or dictated in the Carnet. */
 export function inlineRuns(text: string): Run[] {
+  const out: Run[] = [];
+  let last = 0;
+  for (const m of text.matchAll(new RegExp(String.raw`\\\$|` + MATH, "g"))) {
+    if (m[0] === "\\$") continue;
+    if (m.index > last) out.push(...styledRuns(text.slice(last, m.index)));
+    out.push(m[1] ? { text: m[1].slice(2, -2).trim(), math: true, display: true } : { text: m[0].slice(1, -1), math: true });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length || !out.length) out.push(...styledRuns(text.slice(last)));
+  return out.map((r) => (r.math ? r : { ...r, text: r.text.replace(/\\\$/g, "$") })).filter((r, _, all) => r.text || all.length === 1);
+}
+
+function styledRuns(text: string): Run[] {
   const out: Run[] = [];
   const re = /\*\*(.+?)\*\*|\*(?!\s)(.+?)\*|(?<![\p{L}\d])_(?!\s)(.+?)_(?![\p{L}\d])/gu;
   let last = 0;
@@ -78,12 +96,16 @@ const esc = (s: string) =>
 const STYLE: Record<Block["kind"], string | null> = { title: "Title", h1: "Heading1", h2: "Heading2", p: null, li: "ListParagraph", ref: "Bibliography", note: null };
 
 function runXml(r: Run): string {
+  if (r.math) return ommlXml(r.text);
   const props = `${r.bold ? "<w:b/>" : ""}${r.italic ? "<w:i/>" : ""}`;
   return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}<w:t xml:space="preserve">${esc(r.text)}</w:t></w:r>`;
 }
 
 function blockXml(b: Block): string {
   const style = STYLE[b.kind];
+  // A formula alone in its paragraph is centred on its own line, as in the manuscript.
+  const only = b.runs.filter((r) => r.text.trim());
+  if (only.length === 1 && only[0]!.math && (only[0]!.display || b.kind === "p")) return `<w:p>${ommlXml(only[0]!.text, true)}</w:p>`;
   // A bullet without a numbering part: the character, then a tab to the hanging indent.
   const bullet = b.kind === "li" ? '<w:r><w:t xml:space="preserve">•</w:t></w:r><w:r><w:tab/></w:r>' : "";
   return `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${bullet}${b.runs
@@ -92,7 +114,7 @@ function blockXml(b: Block): string {
     .join("")}</w:p>`;
 }
 
-const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const W = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ${OMML_NS}`;
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 const STYLES = `${XML}<w:styles ${W}>

@@ -14,8 +14,9 @@ phase demandée. Une décision de la SPEC qui paraît mauvaise va dans `docs/ROA
 - Veut le strict minimum, simple, rapide, qui marche partout et hors connexion.
 
 ## Pile (décidée)
-Vite + React 19 + TypeScript, Vitest, ESLint. Aucune autre dépendance d'exécution sans raison
-forte (le site doit rester léger). Pas de serveur : site statique + API GitHub.
+Vite + React 19 + TypeScript, Vitest, ESLint. Dépendances d'exécution : pdf.js (lecteur), fflate
+(Word), KaTeX (formules) — les deux lourdes chargées à la demande. Aucune autre sans raison forte
+(le site doit rester léger). Pas de serveur : site statique + API GitHub.
 
 ## Règles d'architecture
 - `src/core` : TypeScript pur, sans React ni DOM ni stockage du navigateur, 100 % testé sous Node

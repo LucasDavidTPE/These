@@ -5,7 +5,7 @@
  * `bibliotheque/plan-de-redaction.json`; a note is named by its reference and its id
  * (`BIB-003/a1b2c3`), so it stays in place when it is edited and is skipped once deleted.
  */
-import type { Block, Run } from "../docx";
+import { inlineRuns, type Block, type Run } from "../docx";
 import type { Reference } from "../library";
 import { stableJson } from "../store/files";
 import { quoteCitation, quoteSource, type LibraryNote } from "./library";
@@ -199,7 +199,7 @@ export function planBlocks(p: Plan, byKey: ReadonlyMap<string, LibraryNote>, sub
         ? [{ text: `« ${n.a.quote} »`, italic: true }, { text: ` (${quoteSource(n.a.page, n.ref, n.refId)})` }]
         : [{ text: `[${n.a.kind === "zone" ? "Figure" : "Note"} : ${quoteSource(n.a.page, n.ref, n.refId)}]` }];
       out.push({ kind: "li", runs });
-      if (n.a.note.trim()) out.push({ kind: "note", runs: [{ text: `→ ${n.a.note.trim()}` }] });
+      if (n.a.note.trim()) out.push({ kind: "note", runs: [{ text: "→ " }, ...inlineRuns(n.a.note.trim())] });
     }
   }
   if (used.size) {

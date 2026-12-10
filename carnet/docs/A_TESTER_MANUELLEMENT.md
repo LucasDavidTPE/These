@@ -510,3 +510,12 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     comptent jusqu'à leur valeur. Vérifier qu'ils sont justes : jours de travail (Journal), plus
     longue série, heures de concentration, articles lus, mots écrits. « Télécharger l'image » →
     un PNG à partager, avec les bonnes polices. Les pastilles d'années mènent aux années passées.
+
+58. **Formules** (PC puis téléphone, hors connexion ensuite) : Aujourd'hui → Notes → « Écrire » →
+    taper `Module $|E^*| = 12\,400$ MPa, phase $\varphi$` puis, sur une ligne seule,
+    `$$\log a_T = -\frac{C_1 (T-T_\mathrm{ref})}{C_2 + T - T_\mathrm{ref}}$$` → l'aperçu les dessine
+    pendant la frappe ; « Enregistrer » → dessinées dans la note. « 5 $ » reste du texte. Une faute
+    (`$\frac{a$`) s'affiche en rouge sans rien casser. Même chose dans un paragraphe de l'état de
+    l'art et la note d'un passage du lecteur. État de l'art → « Tout en Word » → ouvrir dans Word :
+    les formules sont des équations (clic dessus → onglet Équation), centrées quand elles sont
+    seules sur leur ligne. Couper le réseau, recharger : les formules s'affichent encore.

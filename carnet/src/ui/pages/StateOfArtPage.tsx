@@ -5,7 +5,7 @@ import { downloadBytes, downloadText } from "../../platform/download";
 import { useToday, useWs } from "../context";
 import { mediumDay } from "../../core/dates";
 import { slugify } from "../../core/text";
-import { Markdown } from "../components/Markdown";
+import { Markdown, RichText } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { colorNames, libraryNotes, notesToCite, paragraphFromNote } from "../../core/annotations/library";
 import { colorLabel } from "../../core/annotations/model";
@@ -88,7 +88,12 @@ export function StateOfArtPage() {
                   <a href={`#/lire/${n.refId}?note=${n.a.id}`}>
                     {n.ref ? citation(n.ref) || n.ref.cle : n.refId}, p. {n.a.page}
                   </a>
-                  {n.a.note ? <span className="discret"> — {n.a.note}</span> : null}
+                  {n.a.note ? (
+                    <span className="discret">
+                      {" "}
+                      — <RichText text={n.a.note} />
+                    </span>
+                  ) : null}
                 </p>
                 <button className="bouton petit" onClick={() => setFromNote({ ref: n.refId, text: paragraphFromNote(n.refId, n.a), theme: n.a.tags[0] ?? "" })}>
                   → Paragraphe

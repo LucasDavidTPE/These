@@ -1,3 +1,4 @@
+import { MathPreview, RichText } from "../Markdown";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { colorOf, type Annotation, type Color, type ColorNames } from "../../../core/annotations/model";
 import { ColorPicker } from "../ColorPicker";
@@ -102,6 +103,7 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, 
               }
             }}
           />
+          <MathPreview text={note} />
           <input
             value={tags}
             list="etiquettes-notes"
@@ -147,7 +149,11 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, 
         </div>
       ) : (
         <>
-          {a.note ? <p className="annotation-note">{a.note}</p> : null}
+          {a.note ? (
+            <p className="annotation-note">
+              <RichText text={a.note} />
+            </p>
+          ) : null}
           {a.tags.length ? (
             <p className="annotation-etiquettes">
               {a.tags.map((t) => (

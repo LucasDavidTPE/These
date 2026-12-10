@@ -31,7 +31,7 @@ import { useToday, useWs } from "../context";
 import { FileHistory } from "../components/FileHistory";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
-import { Markdown } from "../components/Markdown";
+import { Markdown, MathPreview } from "../components/Markdown";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { Photos } from "../components/Photos";
 import { readingSheet } from "../../core/sheets";
@@ -49,7 +49,12 @@ function AutoText({ value, onSave, rows = 3, placeholder }: { value: string; onS
     setShown(value);
     setV(value);
   }
-  return <textarea rows={rows} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />;
+  return (
+    <>
+      <textarea rows={rows} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />
+      <MathPreview text={v} />
+    </>
+  );
 }
 
 /** `toPhotos`: opened from the QR code of a printed sheet, straight to the photos. */

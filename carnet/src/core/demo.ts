@@ -377,14 +377,16 @@ export function demoFiles(today: string): { path: string; content: string }[] {
         reference: "BIB-001",
         theme: "Modélisation",
         date: d(-2),
-        text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]",
+        text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]\n\n$$E^*(i\\omega\\tau) = E_{00} + \\frac{E_0 - E_{00}}{1 + \\delta (i\\omega\\tau)^{-k} + (i\\omega\\tau)^{-h} + (i\\omega\\beta\\tau)^{-1}}$$",
       }),
     },
     ...history,
-    note(d(-2), ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"], "Essai E4 : rupture à −24,1 °C, cohérent avec E3.", [
-      "- 08:40 · 50 min · Lancer l'essai E4 (−10 °C)",
-      "- 14:10 · 50 min · Relire la section 2.3",
-    ]),
+    note(
+      d(-2),
+      ["- [x] Lancer l'essai E4 (−10 °C)", "- [x] Sauvegarder les exports de la machine", "- [ ] Relire la section 2.3"],
+      "Essai E4 : rupture à −24,1 °C, cohérent avec E3.\n\nCalage WLF à refaire avec $T_\\mathrm{ref} = 10$ °C :\n\n$$\\log a_T = -\\frac{C_1 (T - T_\\mathrm{ref})}{C_2 + T - T_\\mathrm{ref}}$$",
+      ["- 08:40 · 50 min · Lancer l'essai E4 (−10 °C)", "- 14:10 · 50 min · Relire la section 2.3"],
+    ),
     note(
       d(-1),
       ["- [ ] Relire la section 2.3", "- [ ] Préparer les figures σ(T) pour la réunion", "- [x] Répondre au mail du partenaire"],
@@ -494,7 +496,11 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
       tags: ["module complexe", "protocole"],
     }),
     note(2, "bleu", "is 3.8 percent", [[0.1458, 0.1342, 0.0945, 0.0166]], { note: "Écart moyen sur la norme : bon ordre de grandeur pour comparer avec nos calages.", tags: ["calage"] }),
-    note(2, "bleu", "", [[0.1142, 0.1865, 0.7312, 0.2779]], { kind: "zone", note: "La courbe maîtresse type, à refaire avec nos données.", tags: ["courbe maîtresse"] }),
+    note(2, "bleu", "", [[0.1142, 0.1865, 0.7312, 0.2779]], {
+      kind: "zone",
+      note: "La courbe maîtresse type, à refaire avec nos données, translatée par $\\log a_T$ (WLF).",
+      tags: ["courbe maîtresse"],
+    }),
     note(2, "rose", "Only two specimens were tested per", [[0.5769, 0.5416, 0.2552, 0.0166]], { note: "Faible pour séparer dispersion et erreur du modèle.", tags: ["répétabilité"] }),
     note(2, "violet", "Its constants are found from a standard series in a few minutes.", [[0.1703, 0.6664, 0.4448, 0.0166]], { tags: ["calage"] }, -1),
   ];

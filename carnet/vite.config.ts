@@ -27,11 +27,7 @@ const CSP = [
 ].join("; ");
 
 function contentSecurityPolicy(): Plugin {
-  return {
-    name: "carnet-csp",
-    apply: "build",
-    transformIndexHtml: (html) => html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
-  };
+  return { name: "carnet-csp", apply: "build", transformIndexHtml: (html) => html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`) };
 }
 
 /**
@@ -47,8 +43,13 @@ function serviceWorker(): Plugin {
       const built = Object.keys(bundle).filter((f) => !f.endsWith(".map") && f !== "sw.js");
       const pub = readdirSync(new URL("./public", import.meta.url), { recursive: true, withFileTypes: true })
         .filter((e) => e.isFile() && e.name !== "robots.txt" && !e.name.endsWith(".txt"))
-        .map((e) => relative(fileURLToPath(new URL("./public", import.meta.url)), join(e.parentPath, e.name)).split(sep).join("/"));
-      const lazy = (f: string) => /(^|\/)pdf[.-]/.test(f);
+        .map((e) =>
+          relative(fileURLToPath(new URL("./public", import.meta.url)), join(e.parentPath, e.name))
+            .split(sep)
+            .join("/"),
+        );
+      // The PDF reader is cached on first use; formula fonts only in woff2 (every browser reads it).
+      const lazy = (f: string) => /(^|\/)pdf[.-]/.test(f) || /KaTeX_.*\.(woff|ttf)$/.test(f);
       const precache = [
         "./",
         "./index.html",
@@ -71,9 +72,7 @@ export default defineConfig({
   base: "./",
   plugins: [react(), contentSecurityPolicy(), serviceWorker()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { target: "es2022" },
-  test: {
-    include: ["src/**/*.test.ts"],
-    environment: "node",
-  },
+  // Fonts stay files: the CSP refuses fonts in data: URLs (KaTeX has a few very small ones).
+  build: { target: "es2022", assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined) },
+  test: { include: ["src/**/*.test.ts"], environment: "node" },
 });

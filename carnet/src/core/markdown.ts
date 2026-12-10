@@ -1,14 +1,21 @@
 /**
  * Small Markdown: headings, paragraphs, lists (- or 1.), tasks (- [ ]), **bold**, *italic*,
- * `code`, [links](https://…), bare links and citations [@BIB-020]. Produces a structure, not
+ * `code`, [links](https://…), bare links, citations [@BIB-020] and formulas in TeX: `$E^*$` in a
+ * line, `$$…$$` on lines of their own (a block). Produces a structure, not
  * HTML: the interface renders it as elements, never injecting markup from the text.
  */
 
-export type Inline = { type: "text"; text: string; bold?: boolean; italic?: boolean } | { type: "code"; text: string } | { type: "link"; text: string; url: string } | { type: "cite"; raw: string };
+export type Inline =
+  | { type: "text"; text: string; bold?: boolean; italic?: boolean }
+  | { type: "code"; text: string }
+  | { type: "link"; text: string; url: string }
+  | { type: "cite"; raw: string }
+  | { type: "math"; tex: string; display?: boolean };
 
 export type Block =
   | { type: "heading"; level: 1 | 2 | 3; content: Inline[] }
   | { type: "paragraph"; content: Inline[] }
+  | { type: "math"; tex: string }
   | {
       type: "list";
       ordered: boolean;
@@ -19,7 +26,15 @@ export type Block =
       lines: number[];
     };
 
-const TOKEN = /(`[^`\n]+`)|(\[@[^\]\n]+\])|(\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
+/**
+ * `$$…$$`, then `$…$`: the formula starts and ends on a non-space and is not followed by a digit,
+ * so prices (« 5 $ et 6 $ », « $5 ») stay text; `\$` is a dollar sign.
+ */
+export const MATH = String.raw`(\$\$[^$\n]+?\$\$)|((?<![\\\w$])\$(?![\s$])(?:[^$\n\\]|\\.)+?(?<!\s)\$(?![\d$]))`;
+const TOKEN = new RegExp(
+  String.raw`(\`[^\`\n]+\`)|${MATH}|(\\\$)|` + /(\[@[^\]\n]+\])|(\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/.source,
+  "g",
+);
 
 export function inline(text: string): Inline[] {
   const out: Inline[] = [];
@@ -28,12 +43,15 @@ export function inline(text: string): Inline[] {
     if (m.index > last) out.push({ type: "text", text: text.slice(last, m.index) });
     const t = m[0];
     if (m[1]) out.push({ type: "code", text: t.slice(1, -1) });
-    else if (m[2]) out.push({ type: "cite", raw: t });
-    else if (m[3]) {
+    else if (m[2]) out.push({ type: "math", tex: t.slice(2, -2).trim(), display: true });
+    else if (m[3]) out.push({ type: "math", tex: t.slice(1, -1) });
+    else if (m[4]) out.push({ type: "text", text: "$" });
+    else if (m[5]) out.push({ type: "cite", raw: t });
+    else if (m[6]) {
       const i = t.indexOf("](");
       out.push({ type: "link", text: t.slice(1, i), url: t.slice(i + 2, -1) });
-    } else if (m[4]) out.push({ type: "text", text: t.slice(2, -2), bold: true });
-    else if (m[5]) out.push({ type: "text", text: t.slice(1, -1), italic: true });
+    } else if (m[7]) out.push({ type: "text", text: t.slice(2, -2), bold: true });
+    else if (m[8]) out.push({ type: "text", text: t.slice(1, -1), italic: true });
     else out.push({ type: "link", text: t, url: t });
     last = m.index + t.length;
   }
@@ -51,8 +69,25 @@ export function parseMarkdown(text: string): Block[] {
     para = [];
     list = null;
   };
+  let math: string[] | null = null;
   for (const [n, raw] of text.replace(/\r\n?/g, "\n").split("\n").entries()) {
     const l = raw.trim();
+    // A formula block: `$$` alone or opening a line, up to the line that ends with `$$`.
+    if (math) {
+      if (l.endsWith("$$")) {
+        math.push(l.slice(0, -2));
+        blocks.push({ type: "math", tex: math.join("\n").trim() });
+        math = null;
+      } else math.push(raw);
+      continue;
+    }
+    const close = l.startsWith("$$") ? l.indexOf("$$", 2) : -2;
+    if (close === -1 || (close > 2 && close === l.length - 2)) {
+      flush();
+      if (close === -1) math = l.length > 2 ? [l.slice(2)] : [];
+      else blocks.push({ type: "math", tex: l.slice(2, -2).trim() });
+      continue;
+    }
     const heading = /^(#{1,3})\s+(.*)$/.exec(l);
     const bullet = /^[-*]\s+(.*)$/.exec(l);
     const num = /^\d+[.)]\s+(.*)$/.exec(l);
@@ -76,5 +111,14 @@ export function parseMarkdown(text: string): Block[] {
     }
   }
   flush();
+  // An unclosed block stays as it was typed.
+  if (math) blocks.push({ type: "paragraph", content: inline(["$$", ...math].join(" ").trim()) });
   return blocks;
+}
+
+/** True when the text holds a formula (the formula library is loaded only then). */
+export function hasMath(text: string): boolean {
+  if (!text.includes("$")) return false;
+  const walk = (parts: Inline[]) => parts.some((p) => p.type === "math");
+  return parseMarkdown(text).some((b) => b.type === "math" || (b.type === "list" ? b.items.some(walk) : walk(b.content)));
 }

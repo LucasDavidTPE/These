@@ -472,6 +472,11 @@ try {
       await page.waitForTimeout(200);
       const [docx] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), page.click("text=Tout en Word")]);
       if (!docx.suggestedFilename().endsWith(".docx")) fail("état de l'art en Word");
+      else {
+        const { unzipSync, strFromU8 } = createRequire(import.meta.url)("fflate");
+        const xml = strFromU8(unzipSync(readFileSync(await docx.path()))["word/document.xml"]);
+        if (!xml.includes("<m:oMathPara><m:oMath>") || !xml.includes("<m:f><m:num>")) fail("état de l'art en Word : la formule 2S2P1D devient une équation Word");
+      }
       await page.goto(BASE + "#/bilan");
       // The page can take a moment on a slow machine (CI).
       if (!(await page.waitForSelector("text=Dubois et al. (2021)", { timeout: 5000 }).catch(() => null))) fail("lecture dans le bilan");
@@ -781,6 +786,30 @@ try {
     await page.goto(BASE + "#/frise");
     await page.waitForSelector("main h1 >> text=Frise");
     if ((await page.locator("main").innerText()).includes("Relire la section 2.3")) fail("semaine en heures : les blocs restent hors de la Frise");
+    await ctx.close();
+  }
+
+  // Formulas: drawn in the notes (KaTeX loaded on demand, nothing blocked by the CSP), previewed while typing.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.clock.install({ time: new Date("2026-12-10T09:00:00") });
+    await page.goto(BASE + "#/jour/2026-12-08");
+    if (!(await page.waitForSelector(".md-formule .katex-display", { timeout: 8000 }).catch(() => null))) fail("formules : la loi WLF dessinée dans la note");
+    if (!(await page.isVisible(".zone-notes .formule:not(.bloc) .katex"))) fail("formules : $T_ref$ dans la ligne");
+    const fonts = await page.evaluate(async () => (await document.fonts.ready, [...document.fonts].filter((f) => f.family.startsWith("KaTeX") && f.status === "loaded").length));
+    if (!fonts) fail("formules : polices KaTeX chargées");
+    await page.click(".zone-notes >> text=Écrire");
+    await page.fill(".zone-notes textarea", "Rupture à $\\sigma = 4{,}2$ MPa");
+    if (!(await page.waitForSelector(".apercu-formules .katex", { timeout: 3000 }).catch(() => null))) fail("formules : aperçu pendant la frappe");
+    await page.fill(".zone-notes textarea", "Pas de formule, 5 $ seulement");
+    if (await page.isVisible(".apercu-formules")) fail("formules : pas d'aperçu sans formule");
+    await page.goto(BASE + "#/notes");
+    if (!(await page.waitForSelector(".annotation-note .katex", { timeout: 5000 }).catch(() => null))) fail("formules : dans les notes de lecture");
+    for (const e of errors) fail(`formules : ${e}`);
     await ctx.close();
   }
 

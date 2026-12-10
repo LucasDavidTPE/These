@@ -1,5 +1,6 @@
+import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { docxFromBlocks, inlineRuns, stateOfArtBlocks } from "./docx";
+import { docxFromBlocks, inlineRuns, stateOfArtBlocks, type Block } from "./docx";
 import { byTheme, paragraphContent, parseParagraph, parseReference } from "./library";
 import { lireDocument, lireStyles, niveauTitre, ouvrirDocx } from "./word/ooxml";
 
@@ -66,5 +67,23 @@ describe("state of the art in Word", () => {
     const a = docxFromBlocks(stateOfArtBlocks(byTheme(ps), refs, "T", ""), "T", "2026-11-28T10:00:00Z");
     const b = docxFromBlocks(stateOfArtBlocks(byTheme(ps), refs, "T", ""), "T", "2026-11-28T10:00:00Z");
     expect(a).toEqual(b);
+  });
+});
+
+describe("formulas in the Word export", () => {
+  it("splits formulas out of the text, keeps prices and escaped dollars", () => {
+    expect(inlineRuns("Le module **complexe** $E^*$ croît")).toEqual([{ text: "Le module " }, { text: "complexe", bold: true }, { text: " " }, { text: "E^*", math: true }, { text: " croît" }]);
+    expect(inlineRuns("coûte 5 $ et \\$ 6")).toEqual([{ text: "coûte 5 $ et $ 6" }]);
+    expect(inlineRuns("$$ \\frac{a}{b} $$")).toEqual([{ text: "\\frac{a}{b}", math: true, display: true }]);
+  });
+  it("writes Office Math in the document, a lone formula centred", () => {
+    const blocks: Block[] = [
+      { kind: "p", runs: inlineRuns("avec $\\delta$ la phase") },
+      { kind: "p", runs: inlineRuns("$$ \\log a_T = 1 $$") },
+    ];
+    const doc = strFromU8(unzipSync(docxFromBlocks(blocks, "t", "2026-12-10T10:00:00Z"))["word/document.xml"]!);
+    expect(doc).toContain('xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"');
+    expect(doc).toContain('<w:t xml:space="preserve">avec </w:t></w:r><m:oMath><m:r><m:t xml:space="preserve">δ</m:t></m:r></m:oMath>');
+    expect(doc).toContain("<w:p><m:oMathPara><m:oMath>");
   });
 });

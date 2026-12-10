@@ -20,6 +20,7 @@ questions : *qu'est-ce que je fais aujourd'hui ? où j'en suis ? où est ce truc
 | Agenda | Outlook reste l'agenda. Niveau 1 (fait) : « Ajouter à Outlook » ouvre Outlook sur le web sur l'évènement déjà rempli (compte école ou personnel ; fichier .ics en secours). Niveau 2 (C5) : afficher le calendrier Outlook publié. Niveau 3 (synchro dans les deux sens) : seulement si l'école autorise l'accès d'une appli au calendrier. |
 | Gardé | Journal, Planning (semaine, échéances), Bibliothèque, Manuscrits **avec la fusion Word**, Campagnes refaites autour des scripts Python (graphes SVG). |
 | Retiré du Carnet | Figures / atelier COMSOL, Traitement 2S2P1D, ChaussSpec, Numériseur, Présentations, Gantt : outils ponctuels, ils restent dans l'ancienne appli. |
+| Formules | TeX entre `$…$` (dans la ligne) ou `$$…$$` (seul sur une ou plusieurs lignes), choisi par Lucas le 10/12/2026. Dessinées par **KaTeX** (dépendance ajoutée pour cela : écrire un moteur de formules n'aurait pas de sens), chargé seulement quand un texte affiché contient une formule ; polices woff2 dans l'appli, donc hors connexion. Les fichiers gardent le TeX tel quel. |
 | Réseau | `api.github.com`, une fois le dépôt relié par l'utilisateur ; `api.crossref.org` seulement sur un clic (« Compléter avec Crossref », accord du 05/12/2026). Politique CSP du site : aucune autre destination possible. |
 
 ## 3. Architecture
@@ -152,6 +153,18 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   Tout est lu dans les fichiers existants, rien n'est écrit. « Télécharger l'image » : une affiche
   1080 × 1350 (SVG dessiné par `src/core/yearReview.ts`, polices de l'appli intégrées, converti en
   PNG dans le navigateur). Lien depuis le Tableau de bord, Plus et Ctrl+K.
+- **Formules** (0.71.0) : `$|E^*|$`, `$\varphi$` dans une phrase ; `$$…$$` seul sur sa ligne (ou
+  `$$` puis la formule sur plusieurs lignes puis `$$`) pour une formule centrée. Un prix (« 5 $ »,
+  « $5 ») reste du texte, `\$` écrit un dollar, le code entre accents graves n'est pas lu.
+  Dessinées dans tout le Markdown affiché (notes du jour, paragraphes et analyses de l'état de l'art,
+  Boîte, carnet de bord des campagnes) et dans les notes des passages (lecteur, Notes de lecture,
+  état de l'art, plan de rédaction). Aperçu sous la zone de saisie dès qu'une formule y est
+  (journal, paragraphe, note d'un passage, fiche de lecture, carnet de bord). Une erreur de TeX
+  s'affiche en rouge avec sa raison, jamais un plantage. Copier une formule copie son TeX. Dans les
+  exports Word (état de l'art, plan de rédaction, notes), elles deviennent de **vraies équations
+  Word** (Office Math, `src/core/omml.ts`) : indices, fractions, racines, lettres grecques et
+  symboles, sommes et intégrales, accents, `\left…\right`, `|x|`, `\text`, `\mathrm`, fonctions,
+  `aligned`, `cases`, matrices ; une commande inconnue garde son nom en texte.
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)

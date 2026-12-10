@@ -2,7 +2,7 @@
  * All the reading notes of the library: gathered, filtered, grouped, counted and exported —
  * to the reading sheet of a reference, to a state-of-the-art paragraph, to Markdown.
  */
-import type { Block, Run } from "../docx";
+import { inlineRuns, type Block, type Run } from "../docx";
 import { citation, FICHE_FIELDS, type FicheField, type Paragraph, type Reference } from "../library";
 import { shiftDay } from "../dates";
 import { memo } from "../memo";
@@ -191,13 +191,7 @@ export function quoteCitation(quote: string, page: number, ref: Pick<Reference, 
 }
 
 /** Where each colour goes in the reading sheet (« fiche ») of the old app. */
-export const COLOR_TO_FICHE: Record<Color, FicheField> = {
-  jaune: "objectif",
-  vert: "methode",
-  bleu: "resultats",
-  rose: "limites",
-  violet: "pourThese",
-};
+export const COLOR_TO_FICHE: Record<Color, FicheField> = { jaune: "objectif", vert: "methode", bleu: "resultats", rose: "limites", violet: "pourThese" };
 
 /** « À retenir → objectif, Méthode → méthode… », with the names given to the colours. */
 export function ficheMapping(names?: ColorNames): string {
@@ -235,7 +229,7 @@ export function notesBlocks(title: string, subtitle: string, groups: readonly { 
       const runs: Run[] = [{ text: `${colorLabel(a.color, names)} — `, bold: true }];
       if (a.quote) runs.push({ text: `« ${a.quote} »`, italic: true }, { text: ` (p. ${a.page})` });
       else runs.push({ text: `p. ${a.page}` });
-      if (a.note) runs.push({ text: ` ${a.note}` });
+      if (a.note) runs.push({ text: " " }, ...inlineRuns(a.note));
       if (showSource) runs.push({ text: ` [${ref ? citation(ref) || ref.cle || refId : refId}]` });
       if (a.tags.length) runs.push({ text: `  #${a.tags.join(" #")}`, italic: true });
       out.push({ kind: "li", runs });

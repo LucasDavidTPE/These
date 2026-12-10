@@ -1,5 +1,33 @@
-import { Fragment } from "react";
-import { parseMarkdown, type Inline } from "../../core/markdown";
+import { Fragment, useEffect, useRef } from "react";
+import { hasMath, inline, parseMarkdown, type Inline } from "../../core/markdown";
+import { drawMath, loadedMath, loadMath } from "../../platform/math";
+
+/** A TeX formula; the TeX shows (dimmed) the time the library loads, or if it cannot. */
+export function Formula({ tex, display = false }: { tex: string; display?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let live = true;
+    const now = loadedMath();
+    if (now) drawMath(now, el, tex, display);
+    else {
+      el.textContent = display ? `$$${tex}$$` : `$${tex}$`;
+      el.dataset.attente = "";
+      loadMath()
+        .then((k) => {
+          if (!live) return;
+          delete el.dataset.attente;
+          drawMath(k, el, tex, display);
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      live = false;
+    };
+  }, [tex, display]);
+  return <span ref={ref} className={display ? "formule bloc" : "formule"} />;
+}
 
 function Inlines({ parts }: { parts: Inline[] }) {
   return (
@@ -8,6 +36,8 @@ function Inlines({ parts }: { parts: Inline[] }) {
         switch (p.type) {
           case "code":
             return <code key={i}>{p.text}</code>;
+          case "math":
+            return <Formula key={i} tex={p.tex} display={p.display} />;
           case "cite":
             return (
               <span key={i} className="citation">
@@ -32,6 +62,22 @@ function Inlines({ parts }: { parts: Inline[] }) {
   );
 }
 
+/** One line of text with bold, links, citations and formulas (an annotation's note, a remark). */
+export function RichText({ text }: { text: string }) {
+  return <Inlines parts={inline(text)} />;
+}
+
+/** Under a text being typed: the formulas as they will look (nothing when there is none). */
+export function MathPreview({ text }: { text: string }) {
+  if (!hasMath(text)) return null;
+  return (
+    <div className="apercu-formules" aria-live="polite">
+      <span className="apercu-titre">Aperçu</span>
+      <Markdown text={text} />
+    </div>
+  );
+}
+
 /** Renders the small Markdown; tasks are clickable when `onToggle` is given. */
 export function Markdown({ text, onToggle }: { text: string; onToggle?: (line: number) => void }) {
   const blocks = parseMarkdown(text);
@@ -47,6 +93,13 @@ export function Markdown({ text, onToggle }: { text: string; onToggle?: (line: n
             </H>
           );
         }
+        if (b.type === "math")
+          return (
+            // Focusable: a formula wider than the screen scrolls with the keyboard too.
+            <div key={i} className="md-formule" tabIndex={0}>
+              <Formula tex={b.tex} display />
+            </div>
+          );
         if (b.type === "paragraph")
           return (
             <p key={i}>

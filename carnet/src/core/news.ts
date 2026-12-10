@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.71.0",
+    title: "Des formules dans tes notes",
+    detail:
+      "Écris $|E^*|$ ou $\\varphi$ dans une phrase, ou $$…$$ seul sur une ligne pour une formule centrée : le journal, l'état de l'art, les notes de lecture et le carnet de bord les dessinent, avec un aperçu pendant que tu tapes. Dans les exports Word, elles deviennent de vraies équations, modifiables.",
+    href: "#/etat-de-l-art",
+  },
+  {
     version: "0.70.0",
     title: "Ta thèse en 2026",
     detail:

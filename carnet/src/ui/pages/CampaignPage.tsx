@@ -30,7 +30,7 @@ import { FigureView, svgSrc } from "../components/FigureView";
 import { Icon } from "../components/Icon";
 import { TrialDialog } from "../components/TrialDialog";
 import { TsrstSection } from "../components/Tsrst";
-import { Markdown } from "../components/Markdown";
+import { Markdown, MathPreview } from "../components/Markdown";
 
 /** The Python tool in the repository: installed (or updated) from here, in one click. */
 export function PythonTool() {
@@ -171,6 +171,7 @@ export function CampaignPage({ slug }: { slug: string }) {
         >
           <input value={noteTitle} onChange={(e) => setNoteTitle(e.target.value)} placeholder="Titre (incident essai 3, réglage de l'enceinte…)" aria-label="Titre de la note" />
           <textarea rows={3} value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Ce qui s'est passé, ce qui a été réglé… (tapé ou dicté)" aria-label="Note" />
+          <MathPreview text={noteText} />
           <div className="actions">
             <button className="bouton principal" type="submit" disabled={!noteText.trim()}>
               Ajouter au carnet

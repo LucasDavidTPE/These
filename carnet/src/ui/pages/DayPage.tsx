@@ -21,7 +21,7 @@ import { WhatsNew } from "../components/WhatsNew";
 import { FileHistory } from "../components/FileHistory";
 import { Icon } from "../components/Icon";
 import { ItemDialog } from "../components/ItemDialog";
-import { Markdown } from "../components/Markdown";
+import { Markdown, MathPreview } from "../components/Markdown";
 import { TaskList } from "../components/TaskList";
 
 const CHIP_ICON: Record<GlanceChip["kind"], string> = { taches: "tache", reunions: "semaine", concentration: "minuteur", echeance: "echeances" };
@@ -316,7 +316,14 @@ export function DayPage({ day: wanted }: { day?: string }) {
           </div>
           {editingNotes !== null ? (
             <div className="edition">
-              <textarea autoFocus rows={8} value={editingNotes} onChange={(e) => setEditingNotes(e.target.value)} placeholder="Ce qui s'est passé, une idée, un résultat… (Markdown)" />
+              <textarea
+                autoFocus
+                rows={8}
+                value={editingNotes}
+                onChange={(e) => setEditingNotes(e.target.value)}
+                placeholder="Ce qui s'est passé, une idée, un résultat… (Markdown ; formules : $E^*$)"
+              />
+              <MathPreview text={editingNotes} />
               <div className="actions">
                 <button className="bouton" onClick={() => setEditingNotes(null)}>
                   Annuler
@@ -335,6 +342,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
           ) : editingAll !== null ? (
             <div className="edition">
               <textarea autoFocus rows={16} className="mono" value={editingAll} onChange={(e) => setEditingAll(e.target.value)} />
+              <MathPreview text={editingAll} />
               <div className="actions">
                 <button className="bouton" onClick={() => setEditingAll(null)}>
                   Annuler
