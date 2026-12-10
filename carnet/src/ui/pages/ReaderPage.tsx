@@ -754,7 +754,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
               <button className="bouton petit" aria-label="Réduire" title="Réduire" disabled={zoom <= ZOOMS[0]!} onClick={() => setZoomTo(ZOOMS.filter((z) => z < zoom).pop() ?? zoom)}>
                 −
               </button>
-              <button className="bouton petit" title="Largeur de la page" onClick={() => setZoomTo(1)}>
+              <button className="bouton petit lecteur-zoom-pct" title="Largeur de la page" onClick={() => setZoomTo(1)}>
                 {Math.round(zoom * 100)} %
               </button>
               <button className="bouton petit" aria-label="Agrandir" title="Agrandir" disabled={zoom >= ZOOMS[ZOOMS.length - 1]!} onClick={() => setZoomTo(ZOOMS.find((z) => z > zoom) ?? zoom)}>
@@ -799,7 +799,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
             </button>
           ) : null}
           {pdf ? (
-            <button className={`bouton petit${panel === "notes" ? " actif" : ""}`} onClick={() => setPanel(panel === "notes" ? null : "notes")} aria-expanded={panel === "notes"}>
+            <button className={`bouton petit lecteur-notes${panel === "notes" ? " actif" : ""}`} onClick={() => setPanel(panel === "notes" ? null : "notes")} aria-expanded={panel === "notes"}>
               Notes {ann.annotations.length || ""}
             </button>
           ) : null}
@@ -809,6 +809,9 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
             </button>
           ) : null}
         </span>
+        {/* Line breaks of the phone layout (see the CSS). */}
+        <span className="lecteur-saut un" aria-hidden />
+        <span className="lecteur-saut deux" aria-hidden />
         {finding && pdf ? (
           <div className="lecteur-chercher" role="search">
             <Icon name="recherche" size={16} />

@@ -147,6 +147,14 @@ export function Gantt({
             );
           })}
           <line x1={xAuj} x2={xAuj} y1={H_ENTETE - 6} y2={H} className="gantt-aujourdhui" />
+          {/* Where today is, named where the line starts. */}
+          <g className="gantt-aujourdhui-etiquette">
+            <rect x={xAuj - 15} y={H_ENTETE - 13} width={30} height={12} rx={6} />
+            <text x={xAuj} y={H_ENTETE - 4} textAnchor="middle">
+              auj.
+            </text>
+            <title>Aujourd'hui</title>
+          </g>
         </svg>
       </div>
     </div>
