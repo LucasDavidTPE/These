@@ -396,3 +396,5 @@ These/                    ← dossier choisi une fois par PC
       jours, Journal compact par mois (filtre, saut de mois, « 1er »), Tableau de bord (prochaine
       action cliquable, pluriels), tableau TSRST groupé par formulation, filtres des Notes repliés
       sur le téléphone, sommaire des Réglages, barre du lecteur sur le téléphone, « auj. » sur la Frise
+- [x] 0.66.1 : le jeton gardé par le gestionnaire de mots de passe, « Reprendre mon carnet » après
+      un effacement des données du navigateur, stockage persistant

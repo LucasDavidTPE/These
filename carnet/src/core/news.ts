@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.66.1",
+    title: "Ne plus perdre le lien avec ton dépôt",
+    detail:
+      "Effacer les données du navigateur faisait oublier le jeton GitHub (tes données, elles, restent dans le dépôt). Le navigateur peut maintenant garder le jeton dans son gestionnaire de mots de passe, et « Reprendre mon carnet », dans les Réglages, relie tout d'un clic après un effacement.",
+    href: "#/reglages",
+  },
+  {
     version: "0.66.0",
     title: "La concentration dans le journal, et une interface peaufinée",
     detail:

@@ -476,3 +476,9 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     sections ; Frise → l'étiquette « auj. » ; lecteur sur le téléphone → titre lisible en première
     ligne, outils en dessous ; Campagne TSRST → éprouvettes groupées par formulation, statut en haut
     à droite.
+
+53. **Données du navigateur effacées** (PC, Edge ou Brave) : Réglages → « Garder le jeton dans le
+    navigateur » → accepter l'enregistrement proposé. Effacer les données du site (cookies et
+    données de site), rouvrir le Carnet → Réglages → « Reprendre mon carnet » → choisir le
+    compte → tout revient du dépôt (journal, tâches, notes). Sans jeton enregistré, le message
+    dit de le coller ou d'en créer un nouveau.

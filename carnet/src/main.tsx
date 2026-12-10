@@ -9,6 +9,7 @@ import { Workspace } from "./core/store/workspace";
 import { openIdbStore } from "./platform/idb";
 import { setupPwa } from "./platform/pwa";
 import { applyTheme, isConfigured, loadSettings, remoteKey, saveSettings, type Settings } from "./platform/settings";
+import { persistStorage } from "./platform/credentials";
 import { App } from "./ui/App";
 import { AppContext, type AppContextValue } from "./ui/context";
 import "./ui/styles.css";
@@ -93,6 +94,7 @@ async function start() {
       await ws.writeMany([...demoFiles(dayOf(new Date())), ...(large ? largeDemoFiles(dayOf(new Date())) : [])]);
     }
   } else {
+    void persistStorage();
     await attachRemote(ws, settings);
   }
 

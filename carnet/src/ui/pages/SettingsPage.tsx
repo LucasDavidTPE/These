@@ -8,6 +8,7 @@ import { library } from "../../core/views";
 import { backupZip } from "../../platform/backup";
 import { folderBlocker, folderSupported, forgetFolder, pickFolder, savedRoots } from "../../platform/folder";
 import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
+import { canRemember, recall, remember } from "../../platform/credentials";
 import { isConfigured, type Theme } from "../../platform/settings";
 import { useApp, useWs } from "../context";
 import { ImportPanel } from "../components/ImportPanel";
@@ -28,11 +29,11 @@ function Connection() {
 
   if (demo) return <p>Mode démonstration : rien n'est envoyé, les données restent dans ce navigateur. Ouvre l'adresse sans « ?demo » pour ton vrai carnet.</p>;
 
-  const connect = async () => {
+  const connect = async (repoText = repo, tokenText = token) => {
     setError(null);
-    const r = parseRepo(repo);
+    const r = parseRepo(repoText);
     if (!r) return setError("Écris le dépôt sous la forme « nom-github/nom-du-depot ».");
-    const t = token.trim() || settings.token;
+    const t = tokenText.trim() || settings.token;
     if (!t) return setError("Colle le jeton créé sur GitHub.");
     setBusy(true);
     try {
@@ -41,6 +42,8 @@ function Connection() {
       if (!info.canPush) throw new Error("Ce jeton peut lire le dépôt mais pas y écrire : donne-lui « Contents : Read and write ».");
       await updateSettings({ ...settings, ...r, branch: info.defaultBranch, token: t });
       setToken("");
+      // Kept by the browser's password manager: an emptied browser gets it back in one click.
+      void remember(`${r.owner}/${r.repo}`, t);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -54,13 +57,46 @@ function Connection() {
         <p>
           Relié à <strong>{`${settings.owner}/${settings.repo}`}</strong> (branche {settings.branch}). <SyncBadge long />
         </p>
-      ) : (
+      ) : null}
+      {connected && canRemember() ? (
+        <p className="petit discret">
+          Si tu effaces les données du navigateur, ce lien est oublié (tes données restent dans le dépôt).{" "}
+          <button className="bouton petit" type="button" onClick={() => void remember(`${settings.owner}/${settings.repo}`, settings.token)}>
+            Garder le jeton dans le navigateur
+          </button>{" "}
+          : le gestionnaire de mots de passe le garde, et « Reprendre mon carnet » le retrouve d'un clic.
+        </p>
+      ) : null}
+      {connected ? null : (
         <p>
           Pour l'instant, tout reste <strong>sur cet appareil</strong> ({ws.pending()} fichier{ws.pending() > 1 ? "s" : ""}). Relie le carnet à un dépôt GitHub privé pour le retrouver sur tes autres
           appareils : ce qui est déjà écrit ici y sera envoyé.
         </p>
       )}
       {ws.state.kind === "error" ? <p className="erreur">{ws.state.message}</p> : null}
+      {!connected && canRemember() ? (
+        <div className="encart carte reprendre-depot">
+          <p>
+            <strong>Déjà un carnet ?</strong> Si tu as enregistré le jeton dans le navigateur (après avoir relié ce carnet, il te l'a proposé), tout revient d'un clic : tes données sont dans
+            ton dépôt GitHub, rien n'est perdu.
+          </p>
+          <div className="actions gauche">
+            <button
+              className="bouton principal"
+              disabled={busy}
+              onClick={() =>
+                void recall().then((c) => {
+                  if (!c) return setError("Aucun jeton enregistré dans ce navigateur : colle-le ci-dessous (ou crée-en un nouveau sur GitHub, l'ancien peut être révoqué).");
+                  setRepo(c.repo);
+                  return connect(c.repo, c.token);
+                })
+              }
+            >
+              Reprendre mon carnet
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <details className="guide" open={!connected}>
         <summary>Comment faire (une fois, environ 3 minutes)</summary>
@@ -98,7 +134,16 @@ function Connection() {
       >
         <label>
           Dépôt
-          <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="nom-github/these-carnet" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+          <input
+            name="username"
+            value={repo}
+            onChange={(e) => setRepo(e.target.value)}
+            placeholder="nom-github/these-carnet"
+            autoComplete="username"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
         </label>
         <label>
           Jeton
@@ -106,8 +151,9 @@ function Connection() {
             type="password"
             value={token}
             onChange={(e) => setToken(e.target.value)}
+            name="password"
             placeholder={connected ? "(inchangé)" : "github_pat_…"}
-            autoComplete="off"
+            autoComplete="current-password"
             autoCapitalize="off"
             spellCheck={false}
           />

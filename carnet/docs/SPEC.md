@@ -59,6 +59,9 @@ carnet/
 - Un dépôt vide est initialisé (`.carnet.json`). Relier l'appareil à un autre dépôt renvoie tout.
 - Réglages de l'appareil (dépôt, jeton, nom de l'appareil, thème) : `localStorage`, jamais envoyés.
   Un jeton *fine-grained* par appareil, limité au dépôt du carnet, permission « Contents » seule.
+  Effacer les données du navigateur l'oublie : une fois relié, le Carnet le propose au gestionnaire
+  de mots de passe du navigateur (`PasswordCredential`, navigateurs Chromium), et « Reprendre mon
+  carnet » le reprend d'un clic. Le stockage est demandé persistant (`navigator.storage.persist`).
 
 ### 3.2 Formats
 
