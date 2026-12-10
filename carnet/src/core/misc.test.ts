@@ -17,6 +17,8 @@ describe("dates", () => {
     expect(isoWeek("2026-11-28")).toBe(48);
     expect(isoWeek("2027-01-01")).toBe(53);
     expect(dayTitle("2026-11-28")).toBe("samedi 28 novembre 2026");
+    expect(dayTitle("2026-10-01")).toBe("jeudi 1er octobre 2026");
+    expect(dayTitle("2026-10-11")).toBe("dimanche 11 octobre 2026");
     expect(relativeDay("2026-11-29", "2026-11-28")).toBe("demain");
     expect(relativeDay("2026-12-05", "2026-11-28")).toBe("dans 7 jours");
   });

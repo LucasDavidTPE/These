@@ -26,7 +26,10 @@ export function daysBetween(from: string, to: string): number {
 
 /** « samedi 28 novembre 2026 ». */
 export function dayTitle(day: string): string {
-  return dateOf(day).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  // « jeudi 1er octobre 2026 », as it is written in French.
+  return dateOf(day)
+    .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .replace(/^(\S+) 1 /, "$1 1er ");
 }
 
 /** « sam. 28 nov. ». */

@@ -5468,3 +5468,135 @@ details.carte:not([open]) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* ---- Journal: one compact line per day, grouped by month ---- */
+.journal-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.journal-outils input[type="search"] {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.journal-outils select {
+  width: auto;
+  flex: none;
+}
+
+.journal-compte {
+  margin: 0;
+}
+
+.journal-mois {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scroll-margin-top: 16px;
+}
+
+.journal-mois h2 {
+  margin: 6px 2px 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.journal-mois h2::first-letter {
+  text-transform: uppercase;
+}
+
+.journal-mois h2 .discret {
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+.journal-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  overflow: hidden;
+}
+
+.journal-liste li + li {
+  border-top: 1px solid var(--bord);
+}
+
+.journal-ligne {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 10px;
+  color: var(--texte);
+  text-decoration: none;
+}
+
+.journal-ligne:hover {
+  background: var(--surface-2);
+}
+
+.journal-ligne.aujourdhui .journal-num {
+  color: var(--accent);
+}
+
+.journal-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.journal-num {
+  font-weight: 700;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-sem {
+  color: var(--discret);
+  font-size: 0.75rem;
+}
+
+.journal-texte {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.journal-taches {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--discret);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.journal-taches .en-attente {
+  color: var(--attente);
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  .journal-ligne {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .journal-taches {
+    grid-column: 2;
+    flex-direction: row;
+    gap: 8px;
+  }
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MemoryLocalStore } from "./store/local";
 import { Workspace } from "./store/workspace";
-import { captures, conflicts, itemWhen, journalEntries, noteFor, planning, searchEntries } from "./views";
+import { captures, conflicts, filterJournal, itemWhen, journalEntries, journalMonths, noteFor, planning, searchEntries } from "./views";
 import { emptyItem, itemJson } from "./planning";
 
 async function ws(files: Record<string, string>) {
@@ -27,10 +27,17 @@ describe("views", () => {
       "journal/2026-11-27.md": "## À faire\n",
       "journal/brouillon.md": "pas une note du jour",
     });
-    expect(journalEntries(w)).toEqual([
+    const entries = journalEntries(w);
+    expect(entries.map(({ text: _, doneTasks: __, ...e }) => e)).toEqual([
       { day: "2026-11-27", open: 0, done: 0, excerpt: "" },
       { day: "2026-11-26", open: 1, done: 1, excerpt: "Bonne journée." },
     ]);
+    expect(entries[1]!.doneTasks).toEqual(["b"]);
+    expect(filterJournal(entries, "notes", "").map((e) => e.day)).toEqual(["2026-11-26"]);
+    expect(filterJournal(entries, "ouvertes", "").map((e) => e.day)).toEqual(["2026-11-26"]);
+    expect(filterJournal(entries, "tous", "BONNE journee").map((e) => e.day)).toEqual(["2026-11-26"]);
+    expect(filterJournal(entries, "tous", "relire")).toEqual([]);
+    expect(journalMonths(entries).map((m) => [m.month, m.entries.length])).toEqual([["2026-11", 2]]);
   });
 
   it("reads the planning and reports unreadable files instead of failing", async () => {

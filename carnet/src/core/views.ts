@@ -4,9 +4,10 @@
  */
 import { ANNOTATIONS_DIR, COLOR_NAMES_PATH, colorLabel, parseAnnotations, parseColorNames } from "./annotations/model";
 import { memo } from "./memo";
+import { normalize } from "./text";
 import { dayTitle, mediumDay, shortDay } from "./dates";
 import { INBOX_DIR, captureMoment, captureTitle } from "./inbox";
-import { JOURNAL_DIR, addTask, dayOfPath, journalPath, newNote, notesSection, openTasks, previousDay, tasks } from "./journal";
+import { JOURNAL_DIR, addTask, dayOfPath, journalPath, newNote, notesSection, previousDay, tasks } from "./journal";
 import {
   PARAGRAPHS_DIR,
   PARAMETERS_PATH,
@@ -75,17 +76,48 @@ export interface JournalEntry {
   open: number;
   done: number;
   excerpt: string;
+  /** What was done that day: the checked tasks. */
+  doneTasks: string[];
+  /** The whole note, normalized, to filter on. */
+  text: string;
 }
 
 export function journalEntries(ws: Reader): JournalEntry[] {
   return memo(ws, "journalEntries", () => {
     return [...journalDays(ws)].reverse().map((day) => {
       const md = ws.read(journalPath(day)) ?? "";
-      const open = openTasks(md).length;
-      const all = md.split("\n").filter((l) => /^\s*[-*]\s+\[[ xX]\]/.test(l)).length;
-      return { day, open, done: all - open, excerpt: notesSection(md).replace(/\s+/g, " ").slice(0, 140) };
+      const list = tasks(md);
+      const open = list.filter((t) => !t.done).length;
+      const done = list.length - open;
+      return { day, open, done, excerpt: notesSection(md).replace(/\s+/g, " ").slice(0, 240), doneTasks: list.filter((t) => t.done).map((t) => t.text), text: normalize(md) };
     });
   });
+}
+
+export type JournalFilter = "tous" | "notes" | "ouvertes";
+
+/** The days to show: those with notes, or with tasks still open, and containing every word typed. */
+export function filterJournal(entries: readonly JournalEntry[], filter: JournalFilter, query: string): JournalEntry[] {
+  const words = normalize(query).split(" ").filter(Boolean);
+  return entries.filter((e) => (filter === "notes" ? e.excerpt !== "" : filter === "ouvertes" ? e.open > 0 : true) && words.every((w) => e.text.includes(w)));
+}
+
+export interface JournalMonth {
+  /** YYYY-MM. */
+  month: string;
+  entries: JournalEntry[];
+}
+
+/** Entries (newest first) grouped by month, in the same order. */
+export function journalMonths(entries: readonly JournalEntry[]): JournalMonth[] {
+  const out: JournalMonth[] = [];
+  for (const e of entries) {
+    const month = e.day.slice(0, 7);
+    const last = out[out.length - 1];
+    if (last?.month === month) last.entries.push(e);
+    else out.push({ month, entries: [e] });
+  }
+  return out;
 }
 
 // ---- Planning ----------------------------------------------------------------------------
