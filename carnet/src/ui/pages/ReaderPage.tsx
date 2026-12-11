@@ -27,7 +27,7 @@ import { downloadBytes } from "../../platform/download";
 import { findPdf, folderSupported } from "../../platform/folder";
 import { pdfMissing, pdfName } from "../../core/biblio/pdfImport";
 import { lastPage, prefs, setLastPage } from "../../platform/prefs";
-import { forgetPdf, keepPdf, keptPdf, openPdf, pagesText, zoneImage, type PdfDocument } from "../../platform/pdf";
+import { demoPdfUrl, forgetPdf, keepPdf, keptPdf, openPdf, pagesText, zoneImage, type PdfDocument } from "../../platform/pdf";
 import { useApp, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
@@ -113,7 +113,10 @@ function revealHit(root: HTMLElement | null, page: number): void {
 }
 
 /** Reading a PDF and annotating it: highlights in five colours, notes, boxed figures. */
-export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string; startPage?: number; focus?: string; initialQuery?: string }) {
+/** Where the reader was opened from, to go back there as it was (filters, pupitre, scroll). */
+const FROM: Record<string, string> = { notes: "Notes", hypothese: "Hypothèse" };
+
+export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: string; startPage?: number; focus?: string; initialQuery?: string; from?: string }) {
   const ws = useWs();
   const { demo } = useApp();
   const { byId } = library(ws);
@@ -203,12 +206,12 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
     }
   };
   // The demonstration (`?demo`) has its PDF on the site: a fictional article.
-  const demoPdf = demo && r?.fichierPdf === "Bernard2017.pdf" ? `${import.meta.env.BASE_URL}demo/Bernard2017.pdf` : null;
+  const demoPdf = demo ? demoPdfUrl(r?.fichierPdf) : null;
   const fetchDemo = useEffectEvent(async (url: string) => {
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(String(res.status));
-      await load(new Uint8Array(await res.arrayBuffer()), "Bernard2017.pdf", false);
+      await load(new Uint8Array(await res.arrayBuffer()), url.split("/").pop() ?? "demo.pdf", false);
     } catch {
       setStatus({ s: "absent" });
     }
@@ -709,9 +712,15 @@ export function ReaderPage({ id, startPage, focus, initialQuery }: { id: string;
   return (
     <div className={`page lecteur${panel ? " avec-panneau" : ""}${pdf ? " avec-pdf" : ""}${night ? " nuit" : ""}`}>
       <div className="lecteur-barre" role="toolbar" aria-label="Lecture">
-        <a href={`#/lectures/${id}`} className="bouton petit discret" aria-label="Retour à la fiche de la référence" title="Retour à la fiche">
-          <Icon name="gauche" size={16} />
-        </a>
+        {from && FROM[from] ? (
+          <button className="bouton petit lecteur-retour" onClick={() => window.history.back()} title="Revenir là où tu étais, comme tu l'avais laissé">
+            <Icon name="gauche" size={16} /> {FROM[from]}
+          </button>
+        ) : (
+          <a href={`#/lectures/${id}`} className="bouton petit discret" aria-label="Retour à la fiche de la référence" title="Retour à la fiche">
+            <Icon name="gauche" size={16} />
+          </a>
+        )}
         <span className="lecteur-titre" title={r.titre}>
           {title}
         </span>

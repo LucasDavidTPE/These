@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   annotationsOf,
   colorNames,
@@ -39,6 +39,11 @@ import { AiReadingDialog } from "../components/AiReadingDialog";
 import { ParagraphEditor } from "../components/ParagraphEditor";
 import { suggestTags } from "../../core/annotations/suggest";
 import { AnnotationCard, parseTags } from "../components/reader/AnnotationCard";
+import { Pupitre } from "../components/pupitre/Pupitre";
+import { pupitre, usePupitre } from "../components/pupitre/store";
+import { Icon } from "../components/Icon";
+import { useMedia } from "../useMedia";
+import { replaceHash } from "../router";
 
 const GROUPS: [GroupBy, string][] = [
   ["reference", "Référence"],
@@ -96,6 +101,17 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [queue, setQueue] = useState<string[] | null>(() => (view === "trier" ? toSort() : null));
   const untaggedCount = filterNotes(all, { ...filter, untagged: true }).length;
   const groups = groupNotes(list, by, names);
+  // The pupitre: the notes of the list in their page, beside it on a wide screen.
+  const desk = usePupitre();
+  const wideScreen = useMedia("(min-width: 1100px)");
+  const docked = wideScreen && view === "liste";
+  const deskOpen = desk.open === "notes";
+  const onDesk = deskOpen ? desk.p.sheets : [];
+  const focusedKey = deskOpen ? desk.p.sheets[desk.p.focus]?.key : undefined;
+  const sequence = [...new Set(groups.flatMap((g) => g.notes.map((n) => noteKey(n.refId, n.a.id))))];
+  const at = focusedKey ? sequence.indexOf(focusedKey) : -1;
+  const shownUpTo = Math.max(limit, at + 1);
+
   const filtered = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0) > 0;
   const nRefs = new Set(list.map((n) => n.refId)).size;
   // Counts on what the other filters leave, so that a chip never promises notes that are not there.
@@ -120,6 +136,20 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const title = refs.length === 1 && byId.get(refs[0]!) ? `Notes — ${byId.get(refs[0]!)!.titre || refs[0]}` : chosenTags.length ? `Notes — ${chosenTags.join(", ")}` : "Notes de lecture";
   const today = dayOf(new Date());
   const subtitle = `${list.length} note${list.length > 1 ? "s" : ""} sur ${nRefs} référence${nRefs > 1 ? "s" : ""} — Carnet, ${mediumDay(today)}`;
+
+  // The filters stay in the address: back from the reader (or after a reload), the same notes.
+  useEffect(() => replaceHash(`#/notes${query ? `?${query}` : ""}`), [query]);
+
+  // The note shown on the pupitre stays in sight in the list (J / K, back from the reader).
+  const listRef = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!focusedKey) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-cle="${CSS.escape(focusedKey)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: placed.current ? "nearest" : "center", behavior: placed.current ? "smooth" : "auto" });
+    placed.current = true;
+  }, [focusedKey, desk.flash]);
 
   const copyMarkdown = async () => {
     const md = notesMarkdown(title, list, names);
@@ -157,7 +187,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
 
   // The first notes only (a few hundred cards stay fast on a phone).
   const visible: { g: (typeof groups)[number]; notes: LibraryNote[] }[] = [];
-  let left = limit;
+  let left = shownUpTo;
   for (const g of groups) {
     if (left <= 0) break;
     const notes = g.notes.slice(0, left);
@@ -166,7 +196,8 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   }
 
   return (
-    <div className="page large notes-page">
+    <div className={`notes-et-pupitre${docked && onDesk.length ? " avec-pupitre" : ""}${desk.wide && docked ? " pupitre-large" : ""}`} data-feuillets={onDesk.length}>
+    <div className="page large notes-page" ref={listRef}>
       <header className="page-titre">
         <h1>Notes de lecture</h1>
         <p className="discret">
@@ -540,9 +571,16 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                   <div className="annotations">
                     {notes.map((n) => {
                       const key = `${g.key}:${n.refId}:${n.a.id}`;
+                      const cle = noteKey(n.refId, n.a.id);
+                      const sheet = onDesk.findIndex((x) => x.key === cle);
                       const r = n.ref;
                       return (
-                        <div key={key}>
+                        <div key={key} data-cle={cle} className={`note-ligne${sheet >= 0 ? " au-pupitre" : ""}${cle === focusedKey ? " focus" : ""}`}>
+                          {sheet >= 0 && onDesk.length > 1 ? (
+                            <span className="note-feuillet" title="Sur le pupitre">
+                              {sheet + 1}
+                            </span>
+                          ) : null}
                           <AnnotationCard
                             a={n.a}
                             inHypotheses={evidenceIndex(ws).get(noteKey(n.refId, n.a.id))}
@@ -552,14 +590,21 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                             names={names}
                             suggested={selected === key ? suggestTags(n.a, n.refId, all) : undefined}
                             source={by === "reference" ? undefined : { label: r ? `${r.cle || n.refId} — ${r.titre}` : n.refId, href: `#/lectures/${n.refId}` }}
-                            onSelect={() => setSelected(selected === key ? null : key)}
+                            onSelect={() => {
+                              setSelected(selected === key ? null : key);
+                              if (docked && selected !== key) pupitre.show(cle, "notes");
+                            }}
+                            onGoTo={() => pupitre.show(cle, "notes")}
                             onChange={(p) => change(n, p)}
                             onRemove={undefined}
                           />
                           {selected === key ? (
                             <p className="notes-actions">
-                              <a className="bouton petit" href={`#/lire/${n.refId}?note=${n.a.id}`}>
-                                Voir dans le PDF
+                              <button className="bouton petit" onClick={() => pupitre.show(cle, "notes")} title="La note dans sa page du PDF, sans quitter la liste ; « Comparer » en garde plusieurs côte à côte">
+                                <Icon name="pupitre" size={15} /> Dans sa page
+                              </button>
+                              <a className="bouton petit discret" href={`#/lire/${n.refId}?note=${n.a.id}&depuis=notes`} title="Ouvrir le lecteur à ce passage (surligner, annoter)">
+                                Lecteur
                               </a>
                               <button className="bouton petit" onClick={() => setParagraph({ ref: n.refId, text: paragraphFromNote(n.refId, n.a), theme: n.a.tags[0] ?? "" })}>
                                 → Paragraphe d'état de l'art
@@ -585,14 +630,21 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                 </section>
               );
             })}
-          {view === "liste" && list.length > limit ? (
-            <button className="bouton" onClick={() => setLimit(limit + PAGE)}>
-              Afficher {Math.min(PAGE, list.length - limit)} de plus ({list.length - limit} restantes)
+          {view === "liste" && list.length > shownUpTo ? (
+            <button className="bouton" onClick={() => setLimit(shownUpTo + PAGE)}>
+              Afficher {Math.min(PAGE, list.length - shownUpTo)} de plus ({list.length - shownUpTo} restantes)
             </button>
           ) : null}
         </>
       )}
       {paragraph ? <ParagraphEditor reference={paragraph.ref} initialText={paragraph.text} initialTheme={paragraph.theme} onClose={() => setParagraph(null)} /> : null}
+      {!deskOpen && desk.p.sheets.length && list.length ? (
+        <button className="pupitre-rappel" onClick={() => pupitre.reopen("notes")} title="Rouvrir le pupitre et les pages gardées">
+          <Icon name="pupitre" size={18} /> Pupitre <span className="nombre-pieces">{desk.p.sheets.length}</span>
+        </button>
+      ) : null}
+    </div>
+    <Pupitre sequence={view === "liste" ? sequence : []} docked={docked} label="les notes affichées" from="notes" />
     </div>
   );
 }
@@ -636,7 +688,16 @@ function Matrix({ m, by, excerpts, onPick }: { m: ReturnType<typeof noteMatrix>;
                     <ul className="extraits-case">
                       {r.notes[i]!.slice(0, 3).map((x) => (
                         <li key={x.a.id} style={{ "--c": COLORS.find(([c]) => c === x.a.color)?.[2] } as CSSProperties}>
-                          <a href={`#/lire/${r.refId}?note=${x.a.id}`}>{noteExcerpt(x.a, 140)}</a>
+                          <a
+                            href={`#/lire/${r.refId}?note=${x.a.id}`}
+                            onClick={(e) => {
+                              if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                              e.preventDefault();
+                              pupitre.show(noteKey(r.refId, x.a.id), "notes");
+                            }}
+                          >
+                            {noteExcerpt(x.a, 140)}
+                          </a>
                         </li>
                       ))}
                       {n > 3 ? (

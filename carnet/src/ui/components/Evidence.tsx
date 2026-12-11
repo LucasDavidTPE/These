@@ -8,6 +8,7 @@ import { Dialog } from "./Dialog";
 import { FigureView, svgSrc } from "./FigureView";
 import { Icon } from "./Icon";
 import { MathPreview, RichText } from "./Markdown";
+import { pupitre } from "./pupitre/store";
 
 /** Writes the pieces of a hypothesis. */
 export function usePieces() {
@@ -84,7 +85,23 @@ export function PieceCard({ piece, onSens, onNote, onRemove, draggable }: { piec
         {piece.date ? <span className="discret petit">{mediumDay(piece.date)}</span> : null}
       </header>
       <p className="piece-titre">
-        {v.href ? <a href={v.href}>{v.title}</a> : <strong>{v.title}</strong>}
+        {v.href && v.kind === "note" && !v.missing ? (
+          <a
+            href={`${v.href}&depuis=hypothese`}
+            title="Voir le passage dans sa page (le pupitre)"
+            onClick={(e) => {
+              if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+              e.preventDefault();
+              pupitre.show(piece.cible, "hypothese");
+            }}
+          >
+            {v.title}
+          </a>
+        ) : v.href ? (
+          <a href={v.href}>{v.title}</a>
+        ) : (
+          <strong>{v.title}</strong>
+        )}
         {v.missing ? <span className="badge rouge">introuvable</span> : null}
       </p>
       {v.detail && !v.quote && !svg && !(v.kind === "jour" && piece.note) ? (

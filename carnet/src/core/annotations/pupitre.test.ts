@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { EMPTY_PUPITRE, closeSheet, confrontation, idOfKey, parsePupitre, positionIn, pupitreJson, refOfKey, replaceNote, showNote, stepIn, toggleKept } from "./pupitre";
+
+const A = "BIB-001/a";
+const B = "BIB-001/b";
+const C = "BIB-002/c";
+const D = "BIB-003/d";
+const E = "BIB-004/e";
+
+describe("the pupitre", () => {
+  it("opens a note in the sheet that follows the list", () => {
+    let p = showNote(EMPTY_PUPITRE, A);
+    expect(p).toEqual({ sheets: [{ key: A, kept: false }], focus: 0 });
+    p = showNote(p, B);
+    expect(p).toEqual({ sheets: [{ key: B, kept: false }], focus: 0 });
+  });
+
+  it("keeps a sheet to compare: the next note goes beside it", () => {
+    let p = toggleKept(showNote(EMPTY_PUPITRE, A), 0);
+    p = showNote(p, C);
+    expect(p.sheets).toEqual([
+      { key: A, kept: true },
+      { key: C, kept: false },
+    ]);
+    expect(p.focus).toBe(1);
+    // Already on it: only focused.
+    expect(showNote(p, A).focus).toBe(0);
+    expect(showNote(p, A).sheets).toEqual(p.sheets);
+  });
+
+  it("never holds more than three sheets: with three kept, the last one follows the list again", () => {
+    let p = EMPTY_PUPITRE;
+    for (const k of [A, C, D]) p = toggleKept(showNote(p, k), p.sheets.length);
+    expect(p.sheets.every((s) => s.kept)).toBe(true);
+    p = showNote(p, E);
+    expect(p.sheets.map((s) => s.key)).toEqual([A, C, E]);
+    expect(p.sheets[2]).toEqual({ key: E, kept: false });
+    expect(p.focus).toBe(2);
+  });
+
+  it("gives a kept sheet back to the list, the one that followed is kept instead", () => {
+    let p = toggleKept(showNote(EMPTY_PUPITRE, A), 0);
+    p = showNote(p, C);
+    p = toggleKept(p, 0);
+    expect(p.sheets).toEqual([
+      { key: A, kept: false },
+      { key: C, kept: true },
+    ]);
+    expect(showNote(p, D).sheets.map((s) => s.key)).toEqual([D, C]);
+  });
+
+  it("replaces the note of one sheet, or focuses the sheet that already shows it", () => {
+    let p = toggleKept(showNote(EMPTY_PUPITRE, A), 0);
+    p = showNote(p, C);
+    expect(replaceNote(p, 0, B).sheets).toEqual([
+      { key: B, kept: true },
+      { key: C, kept: false },
+    ]);
+    expect(replaceNote(p, 0, C)).toEqual({ ...p, focus: 1 });
+    expect(replaceNote(EMPTY_PUPITRE, 4, A).sheets).toEqual([{ key: A, kept: false }]);
+  });
+
+  it("closes a sheet and keeps the focus on the same one", () => {
+    let p = toggleKept(showNote(EMPTY_PUPITRE, A), 0);
+    p = toggleKept(showNote(p, C), 1);
+    p = showNote(p, D);
+    expect(closeSheet(p, 0)).toEqual({ sheets: p.sheets.slice(1), focus: 1 });
+    expect(closeSheet(p, 2).focus).toBe(1);
+    expect(closeSheet(closeSheet(closeSheet(p, 0), 0), 0)).toEqual({ sheets: [], focus: 0 });
+  });
+
+  it("sets the first note for against the first note against, from another article if there is one", () => {
+    expect(confrontation([A, B], [B, C]).sheets).toEqual([
+      { key: A, kept: true },
+      { key: C, kept: false },
+    ]);
+    expect(confrontation([A], [B]).sheets.map((s) => s.key)).toEqual([A, B]);
+    expect(confrontation([A], []).sheets).toEqual([{ key: A, kept: false }]);
+    expect(confrontation([], [C]).sheets).toEqual([{ key: C, kept: false }]);
+    expect(confrontation([], [])).toEqual(EMPTY_PUPITRE);
+  });
+
+  it("moves through the list shown", () => {
+    const list = [A, B, C];
+    expect(stepIn(list, A, 1)).toBe(B);
+    expect(stepIn(list, C, 1)).toBeNull();
+    expect(stepIn(list, A, -1)).toBeNull();
+    expect(stepIn(list, "BIB-009/x", 1)).toBe(A);
+    expect(stepIn(list, undefined, -1)).toBe(C);
+    expect(stepIn([], A, 1)).toBeNull();
+    expect(positionIn(list, B)).toEqual({ at: 2, total: 3 });
+    expect(positionIn(list, D)).toBeNull();
+  });
+
+  it("is remembered on the device, and read back tolerantly", () => {
+    const p = showNote(toggleKept(showNote(EMPTY_PUPITRE, A), 0), C);
+    expect(parsePupitre(pupitreJson(p))).toEqual(p);
+    expect(parsePupitre(null)).toEqual(EMPTY_PUPITRE);
+    expect(parsePupitre("{")).toEqual(EMPTY_PUPITRE);
+    // Duplicates, bad keys, two sheets following the list, too many sheets, a focus out of range.
+    const odd = JSON.stringify({ sheets: [{ key: A }, { key: A }, { key: "x" }, { key: C }, { key: D, kept: true }, { key: E }], focus: 9 });
+    expect(parsePupitre(odd)).toEqual({
+      sheets: [
+        { key: A, kept: false },
+        { key: C, kept: true },
+        { key: D, kept: true },
+      ],
+      focus: 2,
+    });
+  });
+
+  it("splits a key into reference and note", () => {
+    expect(refOfKey("BIB-012/abc/def")).toBe("BIB-012");
+    expect(idOfKey("BIB-012/abc")).toBe("abc");
+  });
+});

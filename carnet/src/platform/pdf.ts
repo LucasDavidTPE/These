@@ -53,6 +53,26 @@ export async function zoneImage(doc: PdfDocument, pageNumber: number, [x, y, w, 
   return new Promise((done) => out.toBlob(done, "image/png"));
 }
 
+// ---- The demonstration ------------------------------------------------------------------------
+
+/** The PDFs of the demonstration (`?demo`), on the site: fictional articles, never kept. */
+const DEMO_PDFS = ["Bernard2017.pdf", "Martin2019.pdf"];
+
+/** The address of a demonstration PDF, for the file named by a reference (null: not one of them). */
+export const demoPdfUrl = (fichier: string | undefined): string | null => (fichier && DEMO_PDFS.includes(fichier) ? `${import.meta.env.BASE_URL}demo/${fichier}` : null);
+
+/** The bytes of a demonstration PDF (null when it is not one, or cannot be fetched). */
+export async function demoPdfBytes(fichier: string | undefined): Promise<Uint8Array | null> {
+  const url = demoPdfUrl(fichier);
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---- The copy kept on this device -----------------------------------------------------------
 
 const CACHE = "pdf-sur-cet-appareil";

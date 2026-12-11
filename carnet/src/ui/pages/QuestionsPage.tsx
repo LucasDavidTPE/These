@@ -31,6 +31,9 @@ import { Icon } from "../components/Icon";
 import { Markdown, MathPreview, RichText } from "../components/Markdown";
 import { useFocus } from "../components/useFocus";
 import { go } from "../router";
+import { Pupitre } from "../components/pupitre/Pupitre";
+import { pupitre } from "../components/pupitre/store";
+import { confrontation } from "../../core/annotations/pupitre";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -268,6 +271,10 @@ export function HypothesisPage({ id }: { id: string }) {
   const after = siblings[k + 1];
   const mentions = mentionsToSort(ws, h.id);
   const hint = leaning(h);
+  // The reading notes among the pieces: in their page on the pupitre, for set against each other.
+  const isNote = (c: string) => /^BIB-\d{3,}\/\S+$/.test(c);
+  const readings = { pour: [] as string[], contre: [] as string[], neutre: [] as string[] };
+  for (const p of h.pieces) if (isNote(p.cible)) readings[p.sens].push(p.cible);
   const path = researchPath(h.id);
 
   const setStatus = async (statut: string, note: string) => {
@@ -428,6 +435,15 @@ export function HypothesisPage({ id }: { id: string }) {
       <div className="hyp-pieces-tete">
         <h2>Pièces du dossier</h2>
         <span className="espace" />
+        {readings.pour.length && readings.contre.length ? (
+          <button
+            className="bouton petit"
+            onClick={() => pupitre.put(confrontation(readings.pour, readings.contre), "hypothese")}
+            title="Un passage pour et un passage contre, côte à côte dans leurs pages ; J et K passent aux autres pièces"
+          >
+            <Icon name="comparer" size={15} /> Confronter
+          </button>
+        ) : null}
         <button className="bouton principal petit" onClick={() => setAdding("pour")}>
           + Ajouter une pièce
         </button>
@@ -483,6 +499,7 @@ export function HypothesisPage({ id }: { id: string }) {
 
       {editing ? <HypothesisDialog hypothesis={h} question={h.question} onClose={() => setEditing(false)} /> : null}
       {adding ? <AddPiece h={h} initialSens={adding} onClose={() => setAdding(null)} /> : null}
+      <Pupitre sequence={[...readings.pour, ...readings.contre, ...readings.neutre]} docked={false} label="les pièces" from="hypothese" />
     </div>
   );
 }

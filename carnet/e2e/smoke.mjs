@@ -957,6 +957,71 @@ try {
     await ctx.close();
   }
 
+  // The pupitre: a note shown in its page beside the list, the next ones with J, one kept to
+  // compare (C), the reader and back to the same list, two articles confronted from a hypothesis;
+  // over the list on a phone, one page at a time with tabs. Both pass the accessibility checks.
+  for (const [name, opts] of [
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+    ["téléphone (sombre)", { ...devices["Pixel 5"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const phone = name.startsWith("téléphone");
+    const axe = async (where) => {
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () =>
+        (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+      );
+      for (const v of violations) fail(`pupitre ${name} ${where} : accessibilité ${v}`);
+    };
+    const nav = () => page.locator(".pupitre-nav").innerText().catch(() => "");
+    await page.goto(BASE + "#/notes");
+    await page.waitForSelector(".notes-groupe");
+    await page.click(".notes-page .annotation >> nth=0 >> .annotation-tete");
+    if (phone) await page.click(".notes-actions >> text=Dans sa page");
+    const sheet = await page.waitForSelector(`.pupitre.${phone ? "par-dessus" : "a-quai"} .feuillet .pdf-page canvas`, { timeout: 15000 }).catch(() => null);
+    if (!sheet) fail(`pupitre ${name} : la note ne s'ouvre pas dans sa page`);
+    if (!(await page.isVisible(".feuillet .surligne"))) fail(`pupitre ${name} : passage non surligné`);
+    if (!/^1 \/ \d+$/.test((await nav()).trim())) fail(`pupitre ${name} : position dans la liste`);
+    await page.keyboard.press("j");
+    await page.waitForTimeout(300);
+    if (!(await nav()).startsWith("2 /")) fail(`pupitre ${name} : J ne passe pas à la note suivante`);
+    if (!phone && !(await page.isVisible(".note-ligne.focus"))) fail("pupitre : la note montrée n'est pas marquée dans la liste");
+    await page.keyboard.press("c");
+    for (let i = 0; i < 6; i++) await page.keyboard.press("j");
+    await page.waitForTimeout(400);
+    const sheets = phone ? page.locator(".pupitre-onglets [role=tab]") : page.locator(".feuillet");
+    if ((await sheets.count()) !== 2 || (!phone && (await page.locator(".feuillet.garde").count()) !== 1))
+      fail(`pupitre ${name} : C garde la page, la suivante s'ouvre à côté`);
+    await axe("ouvert");
+    if (!phone) {
+      await page.click('.feuillet >> nth=1 >> a[aria-label="Ouvrir dans le lecteur"]');
+      await page.waitForSelector(".lecteur-retour", { timeout: 15000 }).catch(() => fail("pupitre : lecteur sans retour aux notes"));
+      await page.click(".lecteur-retour");
+      await page.waitForSelector(".pupitre .feuillet", { timeout: 8000 }).catch(() => null);
+      if (!page.url().includes("#/notes") || (await page.locator(".feuillet").count()) !== 2) fail("pupitre : retour du lecteur, pupitre perdu");
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    if ((await page.locator(".pupitre").count()) !== 0 || !(await page.isVisible(".pupitre-rappel"))) fail(`pupitre ${name} : Échap le referme, un bouton le rouvre`);
+    await page.click(".pupitre-rappel");
+    if ((await page.locator(".pupitre").count()) !== 1) fail(`pupitre ${name} : le bouton ne le rouvre pas`);
+    // From a hypothesis: the strongest « pour » and a « contre » from another article.
+    await page.goto(BASE + "#/questions/HYP-004");
+    await page.waitForSelector(".hyp-pieces-tete");
+    if (await page.locator(".pupitre").count()) fail(`pupitre ${name} : celui des notes s'ouvre sur l'hypothèse`);
+    await page.click('.hyp-pieces-tete button:has-text("Confronter")');
+    await page.waitForSelector(".pupitre .feuillet", { timeout: 8000 }).catch(() => null);
+    const titles = phone ? await page.locator(".pupitre-onglets [role=tab]").allInnerTexts() : await page.locator(".feuillet-titre").allInnerTexts();
+    if (titles.length !== 2 || !titles[0].includes("Martin") || !titles[1].includes("Bernard")) fail(`pupitre ${name} : confronter, ${JSON.stringify(titles)}`);
+    await page.keyboard.press("Escape");
+    for (const e of errors) fail(`pupitre ${name} : ${e}`);
+    await ctx.close();
+  }
+
   // The year in review: every card, the count-up reaches its value, the poster downloads as a PNG.
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block", acceptDownloads: true });

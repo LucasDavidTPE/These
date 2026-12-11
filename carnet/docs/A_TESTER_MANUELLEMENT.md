@@ -553,3 +553,14 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     « Mentionnée dans tes notes », à classer d'un clic. « Word » sur la page des questions :
     le document s'ouvre avec questions, hypothèses, état, pièces et formules. Tableau de bord :
     tuile « hypothèses tranchées » ; Bilan : section « Questions de recherche ».
+62. **Pupitre** (PC large puis téléphone) : Notes de lecture, vue « Liste ». Cliquer une note →
+    sa page s'ouvre à droite, le passage surligné vers le haut, la note au-dessus. J, J → les notes
+    suivantes, la liste défile avec elles (la note montrée est entourée). Sur une note à garder :
+    C (ou « Comparer ») → J → la note suivante s'ouvre à côté ; « 1 » / « 2 » passent de l'une à
+    l'autre. « + » grossit les pages ; l'icône « agrandir » prend toute la largeur. Icône livre →
+    le lecteur s'ouvre sur la note ; « ← Notes » en haut → retour à la même liste (mêmes filtres,
+    même endroit) avec les deux pages. Échap ferme ; le bouton « Pupitre » en bas le rouvre.
+    Sur une page d'hypothèse avec des pièces pour et contre : « Confronter » → deux articles côte
+    à côte. Téléphone : une note → « Dans sa page » → la page par-dessus la liste ; avec deux pages,
+    des onglets en haut ; ‹ › passent d'une note à l'autre. Une référence dont le PDF n'est pas sur
+    l'appareil : la citation et « Choisir le PDF… ».

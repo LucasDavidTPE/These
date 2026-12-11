@@ -414,3 +414,5 @@ These/                    ← dossier choisi une fois par PC
       sur les références, jours, campagnes, pistes et demandes, liens cassés signalés)
 - [x] 0.74.0 : questions de recherche et hypothèses (pièces pour et contre depuis les notes de lecture,
       figures, références, jours ; état avec historique ; mentions à classer ; export Word)
+- [x] 0.75.0 : Pupitre (une note dans sa page à côté de la liste, J / K, « Comparer » jusqu'à
+      3 pages, aller-retour avec le lecteur, « Confronter » sur une hypothèse)

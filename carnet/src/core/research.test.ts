@@ -121,7 +121,7 @@ describe("the demonstration: pieces, mentions, links, exports", () => {
   });
 
   it("finds the pieces that are a reference or one of its notes", () => {
-    expect(evidenceOf(ws, "BIB-001").map((e) => `${e.number}:${e.piece.sens}`)).toEqual(["H1.1:pour", "H1.1:contre"]);
+    expect(evidenceOf(ws, "BIB-001").map((e) => `${e.number}:${e.piece.sens}`)).toEqual(["H1.1:pour", "H1.1:contre", "H2.1:contre"]);
     expect(evidenceOf(ws, "serie-a").map((e) => e.number)).toEqual(["H2.2"]);
   });
 
@@ -160,7 +160,7 @@ describe("the demonstration: pieces, mentions, links, exports", () => {
 
   it("counts by state and finds what changed in a week", () => {
     const c = researchCounts(ws);
-    expect(c).toMatchObject({ questions: 2, hypotheses: 5, settled: 3, pieces: 11 });
+    expect(c).toMatchObject({ questions: 2, hypotheses: 5, settled: 3, pieces: 12 });
     expect(c.byStatus.get("Étayée")).toBe(1);
     const week = researchActivity(ws, "2026-12-06", TODAY);
     expect(week.map((x) => `${x.number}:${x.changes.map((s) => s.statut).join()}:${x.added.length}`)).toEqual(["H1.1:En test:1", "H2.2:Réfutée:1"]);

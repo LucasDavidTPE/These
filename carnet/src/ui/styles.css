@@ -8947,3 +8947,386 @@ button.dans-hypothese {
     transition: none;
   }
 }
+
+/* ---- The pupitre: reading notes in their page, beside the list or over it ---------------------- */
+
+.coquille {
+  --barre-l: var(--barre);
+}
+
+@media (min-width: 900px) {
+  .coquille.etroite {
+    --barre-l: 60px;
+  }
+}
+
+.notes-et-pupitre {
+  --pupitre-l: min(48vw, 760px);
+}
+
+.notes-et-pupitre[data-feuillets="2"],
+.notes-et-pupitre[data-feuillets="3"] {
+  --pupitre-l: max(560px, calc(100vw - var(--barre-l) - 400px));
+}
+
+.notes-et-pupitre.pupitre-large {
+  --pupitre-l: calc(100vw - var(--barre-l));
+}
+
+.notes-et-pupitre.avec-pupitre {
+  margin-right: calc(var(--pupitre-l) - 16px);
+}
+
+.notes-et-pupitre.avec-pupitre.pupitre-large .notes-page {
+  display: none;
+}
+
+.avec-pupitre .notes-page .annotations {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pupitre {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.pupitre.a-quai {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  width: var(--pupitre-l);
+  padding: 12px 14px 8px;
+  border-left: 1px solid var(--bord);
+  box-shadow: -14px 0 30px -24px rgb(40 25 10 / 45%);
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--fond));
+}
+
+.pupitre.par-dessus {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  padding: calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));
+}
+
+.pupitre-tete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pupitre-tete h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px 0 0;
+  font-size: 1.15rem;
+}
+
+.pupitre-tete h2 svg {
+  color: var(--ton-lecture);
+}
+
+.pupitre-nav,
+.pupitre-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--bord);
+}
+
+.pupitre-nav .petit,
+.pupitre-zoom .zoom-valeur {
+  min-width: 3.6em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pupitre-onglets {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pupitre-onglets button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 70vw;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--bord);
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pupitre-onglets button.actif {
+  box-shadow: inset 0 0 0 2px var(--c, var(--accent));
+  font-weight: 600;
+}
+
+.pupitre-feuillets {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--feuillets, 1), minmax(0, 1fr));
+  gap: 10px;
+}
+
+.feuillet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--ombre), inset 0 3px 0 var(--c);
+}
+
+.feuillet {
+  container-type: inline-size;
+}
+
+.feuillet.focus {
+  box-shadow: var(--ombre-forte), inset 0 3px 0 var(--c), 0 0 0 2px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+.feuillet-tete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 8px 7px 12px;
+}
+
+.feuillet-tete .teinte.fixe {
+  flex: none;
+}
+
+.feuillet-titre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.feuillet-titre a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.feuillet-titre a:hover {
+  text-decoration: underline;
+}
+
+.feuillet-outils {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.feuillet-outils .bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.feuillet-outils .bouton.actif {
+  background: color-mix(in srgb, var(--c) 18%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);
+  color: var(--texte);
+}
+
+/* A narrow sheet (two or three side by side) keeps the room for the
+   reference: the button shows its icon only, its name stays for screen
+   readers. */
+@container (max-width: 420px) {
+  .feuillet-outils .bouton .libelle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .feuillet-outils .bouton {
+    padding-inline: 8px;
+  }
+
+  .feuillet-titre {
+    font-size: 0.94rem;
+  }
+}
+
+.feuillet-note {
+  max-height: 7.5em;
+  overflow: auto;
+  padding: 6px 12px 8px;
+  border-block: 1px solid var(--bord);
+  background: color-mix(in srgb, var(--c) 9%, var(--surface));
+}
+
+.feuillet-note p {
+  margin: 0;
+}
+
+.feuillet-etiquettes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+.feuillet-pages {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-2);
+}
+
+.feuillet-pages-int {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 100%;
+  margin: 0 auto;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.feuillet-pages.nuit .pdf-page {
+  background: #16181b;
+}
+
+.feuillet-pages.nuit .pdf-page canvas {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+.feuillet-pages.nuit .surligne {
+  mix-blend-mode: screen;
+  opacity: 0.4;
+}
+
+.feuillet-vide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.feuillet-vide p {
+  margin: 0;
+}
+
+.feuillet-citation {
+  margin: 0;
+  padding: 4px 0 4px 12px;
+  border-left: 3px solid var(--c);
+  font-style: italic;
+}
+
+.feuillet-vide .ligne-outils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pupitre-aide {
+  margin: 0;
+  text-align: center;
+}
+
+.pupitre-aide kbd {
+  font-size: 0.78rem;
+}
+
+/* In the list: the notes on the pupitre, the one followed by J / K. */
+.note-ligne {
+  position: relative;
+}
+
+.note-ligne.au-pupitre > .annotation {
+  box-shadow: var(--ombre), 0 0 0 2px color-mix(in srgb, var(--ton-lecture) 35%, transparent);
+}
+
+.note-ligne.focus > .annotation {
+  box-shadow: var(--ombre), 0 0 0 2px var(--ton-lecture);
+}
+
+.note-feuillet {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ton-lecture);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.pupitre-rappel {
+  position: fixed;
+  right: 18px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--foret);
+  color: var(--foret-texte);
+  font: inherit;
+  font-weight: 600;
+  box-shadow: var(--ombre-forte);
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .pupitre-rappel {
+    bottom: 24px;
+    right: 28px;
+  }
+}
+
+@media (max-width: 899px) {
+  .pupitre-tete h2 {
+    font-size: 1rem;
+  }
+
+  .pupitre-zoom .zoom-valeur {
+    display: none;
+  }
+
+  .feuillet-outils .bouton {
+    padding-inline: 8px;
+  }
+}

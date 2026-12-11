@@ -94,6 +94,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
       "BIB-002",
       {
         cle: "Martin2019",
+        fichierPdf: "Martin2019.pdf",
         axe: 1,
         titre: "From small samples to full-scale structures: a review",
         auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.",
@@ -475,6 +476,7 @@ function demoResearch(d: (n: number) => string): { path: string; content: string
         piece("p1", "BIB-002/demo0008", "pour", "Les petites éprouvettes ne voient pas les mêmes conditions aux limites.", -24),
         piece("p2", "BIB-003", "contre", "À déformation empêchée, l'écart persiste même quand les conditions aux limites sont maîtrisées.", -14),
         piece("p3", "BIB-002/demo0009", "neutre", "Peu d'études comparent les deux échelles : à vérifier avec nos essais.", -24),
+        piece("p4", "BIB-001/demo0006", "contre", "Deux éprouvettes seulement : l'écart peut venir de la dispersion, pas des conditions aux limites.", -12),
       ],
       [change(-50, "À tester"), change(-12, "Nuancée", "vrai pour le module, pas pour la rupture")],
     ),
@@ -609,8 +611,8 @@ export function largeDemoFiles(today: string): { path: string; content: string }
 }
 
 /**
- * Reading notes on the demonstration PDF (`public/demo/Bernard2017.pdf`, made by
- * `scripts/demo-pdf.py`, whose output gives the boxes), and a few on a reference without PDF.
+ * Reading notes on the demonstration PDFs (`public/demo/Bernard2017.pdf` and `Martin2019.pdf`, made by
+ * `scripts/demo-pdf.py` and `scripts/demo-pdf-martin.py`, whose output gives the boxes).
  */
 function demoNotes(d: (n: number) => string): { path: string; content: string }[] {
   let n = 0;
@@ -644,15 +646,15 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
     note(2, "violet", "Its constants are found from a standard series in a few minutes.", [[0.1703, 0.6664, 0.4448, 0.0166]], { tags: ["calage"] }, -1),
   ];
   const martin = [
-    note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.12, 0.3, 0.6, 0.017]], { tags: ["échelle", "protocole"] }, -24),
-    note(7, "rose", "Few studies compare both scales on the same material.", [[0.12, 0.52, 0.55, 0.017]], { note: "C'est exactement le trou que ma thèse vise.", tags: ["échelle", "piste"] }, -24),
+    note(3, "jaune", "Small samples do not see the same boundary conditions as the structure.", [[0.1042, 0.101, 0.5095, 0.0166]], { tags: ["échelle", "protocole"] }, -24),
+    note(7, "rose", "Few studies compare both scales on the same material.", [[0.1042, 0.101, 0.3865, 0.0166]], { note: "C'est exactement le trou que ma thèse vise.", tags: ["échelle", "piste"] }, -24),
     // Not sorted yet (Notes → Trier).
-    note(9, "bleu", "The modulus back-calculated on the track was about 20 percent lower than in the laboratory.", [[0.12, 0.41, 0.62, 0.017]], {}, -30),
-    note(11, "vert", "Specimens were cored from the track after two winters of traffic.", [[0.12, 0.22, 0.58, 0.017]], { note: "Comme nos carottages sur la piste." }, -30),
+    note(9, "bleu", "The modulus back-calculated on the track was about 20 percent lower than in the laboratory.", [[0.1042, 0.101, 0.654, 0.0166]], {}, -30),
+    note(11, "vert", "Specimens were cored from the track after two winters of traffic.", [[0.1042, 0.101, 0.458, 0.0166]], { note: "Comme nos carottages sur la piste." }, -30),
   ];
   return [
     { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },
-    { path: annotationsPath("BIB-002"), content: annotationsJson({ reference: "BIB-002", pdf: null, annotations: martin }) },
+    { path: annotationsPath("BIB-002"), content: annotationsJson({ reference: "BIB-002", pdf: { fingerprint: "6c947c97d09ca54560372e899cc2757a", pages: 11 }, annotations: martin }) },
     { path: SAVED_VIEWS_PATH, content: savedViewsJson([{ nom: "Limites des essais", requete: "couleur=rose&par=etiquette" }]) },
     {
       path: PLAN_PATH,

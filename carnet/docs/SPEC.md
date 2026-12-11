@@ -282,6 +282,23 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   `#/notes`) ;
   étiquettes en lot ; vers la fiche de lecture (couleur → rubrique), un paragraphe d'état
   de l'art, Markdown, Word.
+- **Pupitre** (0.75.0) : voir une note dans sa page sans quitter la liste
+  (`src/core/annotations/pupitre.ts`, `src/ui/components/pupitre/`). « Dans sa page » (ou un clic
+  sur la note, sur un PC large ≥ 1100 px en vue liste) ouvre la page du PDF, le passage surligné
+  et amené au tiers haut, la note et ses étiquettes au-dessus : à côté de la liste sur un PC large,
+  par-dessus ailleurs (un onglet par page sur le téléphone). J / K (et ‹ ›) : note suivante ou
+  précédente de la liste filtrée, marquée dans la liste qui défile avec elle. « Comparer » (C) garde
+  la page : la suivante s'ouvre à côté, jusqu'à 3 pages ; 1–3 pour passer de l'une à l'autre. Zoom
+  (100 à 200 %), « Toute la largeur » (la liste se replie). Un autre surlignage de la page cliqué
+  prend la place. Lien vers le lecteur avec retour « ← Notes » (ou « ← Hypothèse ») : la liste
+  revient avec ses filtres (gardés dans l'adresse), sa position et le pupitre. Échap ferme ; les
+  pages restent pour la fois suivante (bouton « Pupitre »). Propre à l'appareil
+  (`carnet.pupitre` dans le navigateur), un pupitre pour les notes et un pour les hypothèses.
+  Page d'une hypothèse : un clic sur une pièce note de lecture l'ouvre dans sa page ;
+  « Confronter » met côte à côte la première pièce « pour » (gardée) et une « contre » d'un autre
+  article. Grille en extraits : un extrait ouvre le pupitre (Ctrl+clic : le lecteur). Sans PDF sur
+  l'appareil : le passage cité et « Choisir le PDF… ». La démonstration a un second PDF
+  (`public/demo/Martin2019.pdf`, `scripts/demo-pdf-martin.py`).
 
 - **Plan de rédaction** (`#/plan`) : le plan d'un chapitre (parties sur 3 niveaux, numérotées),
   les notes rangées sous chaque partie dans l'ordre du texte (clic depuis le panneau, glisser sur

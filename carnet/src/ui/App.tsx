@@ -147,6 +147,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           startPage={Number(route.query.get("page")) || undefined}
           focus={route.query.get("note") ?? undefined}
           initialQuery={route.query.get("q") ?? undefined}
+          from={route.query.get("depuis") ?? undefined}
         />
       ) : (
         <NotesPage />

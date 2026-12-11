@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { findInPages, type PageHit } from "../../core/annotations/fulltext";
 import { citation } from "../../core/library";
 import { library } from "../../core/views";
-import { keptPdfs, pdfTexts } from "../../platform/pdf";
+import { demoPdfBytes, demoPdfUrl, keptPdfs, pdfTexts } from "../../platform/pdf";
 import { useApp, useWs } from "../context";
 
 interface Found {
@@ -21,15 +21,15 @@ export function PdfTextSearch({ q }: { q: string }) {
   const [kept, setKept] = useState<string[] | null>(null);
   const [run, setRun] = useState<{ q: string; done: number; total: number; found: Found[] } | null>(null);
 
-  // The demonstration's PDF is on the site, not kept: searched all the same.
-  const demoRef = demo ? [...byId.values()].find((r) => r.fichierPdf === "Bernard2017.pdf")?.id : undefined;
+  // The demonstration's PDFs are on the site, not kept: searched all the same.
+  const demoRefs = demo ? [...byId.values()].filter((r) => demoPdfUrl(r.fichierPdf)).map((r) => r.id).join(",") : "";
   useEffect(() => {
     let stop = false;
-    void keptPdfs().then((s) => !stop && setKept([...new Set([...s, ...(demoRef ? [demoRef] : [])])].filter((r) => byId.has(r)).sort()));
+    void keptPdfs().then((s) => !stop && setKept([...new Set([...s, ...demoRefs.split(",").filter(Boolean)])].filter((r) => byId.has(r)).sort()));
     return () => {
       stop = true;
     };
-  }, [demoRef, byId]);
+  }, [demoRefs, byId]);
 
   const start = async () => {
     const refs = kept ?? [];
@@ -37,7 +37,8 @@ export function PdfTextSearch({ q }: { q: string }) {
     let state = { q: query, done: 0, total: refs.length, found: [] as Found[] };
     setRun(state);
     for (const ref of refs) {
-      const fallback = ref === demoRef ? async () => new Uint8Array(await (await fetch(`${import.meta.env.BASE_URL}demo/Bernard2017.pdf`)).arrayBuffer()) : undefined;
+      const fichier = byId.get(ref)?.fichierPdf;
+      const fallback = demo && demoPdfUrl(fichier) ? () => demoPdfBytes(fichier) : undefined;
       const texts = await pdfTexts(ref, fallback).catch(() => null);
       const hits = texts ? findInPages(texts, query, 40) : [];
       state = { ...state, done: state.done + 1, found: hits.length ? [...state.found, { ref, hits }] : state.found };

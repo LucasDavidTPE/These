@@ -31,3 +31,9 @@ export function useRoute(): Route {
 export function go(href: string): void {
   window.location.hash = href.replace(/^#/, "");
 }
+
+/** Changes the address without a new step in the history nor a jump of the page (filters of a list). */
+export function replaceHash(href: string): void {
+  const hash = `#${href.replace(/^#/, "")}`;
+  if (window.location.hash !== hash) window.history.replaceState(window.history.state, "", hash);
+}

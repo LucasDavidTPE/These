@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.75.0",
+    title: "Le pupitre : tes notes dans leur page",
+    detail:
+      "Dans Notes de lecture, une note s'ouvre dans sa page du PDF à côté de la liste, passage surligné. J et K passent à la suivante, « Comparer » garde une page et ouvre la suivante à côté (jusqu'à trois), et le lecteur te ramène à la même liste. Sur une hypothèse, « Confronter » met côte à côte un article pour et un contre.",
+    href: "#/notes",
+  },
+  {
     version: "0.74.0",
     title: "Tes questions et tes hypothèses",
     detail:
