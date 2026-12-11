@@ -23,6 +23,8 @@ interface State {
   zoom: number;
   /** Counts the jumps to a note: its passage flashes again each time. */
   flash: number;
+  /** Shown beside the list (PC): the side menu folds to its icons meanwhile. Not kept. */
+  docked: boolean;
 }
 
 const read = (): State => {
@@ -39,6 +41,7 @@ const read = (): State => {
     wide: raw.wide === true,
     zoom: ZOOMS.includes(Number(raw.zoom)) ? Number(raw.zoom) : 1,
     flash: 0,
+    docked: false,
   };
 };
 
@@ -63,6 +66,12 @@ export function usePupitre(): State {
 }
 
 export const pupitre = {
+  /** The pupitre says whether it is beside the list (it alone knows the width it has). */
+  setDocked(docked: boolean): void {
+    if (docked === state.docked) return;
+    state = { ...state, docked };
+    for (const l of listeners) l();
+  },
   /** Opens a note on the pupitre (in the sheet that follows the list). */
   show(key: string, host: Host): void {
     set({ p: showNote(state.p, key), open: host, flash: state.flash + 1 });

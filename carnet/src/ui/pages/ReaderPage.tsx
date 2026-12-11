@@ -28,6 +28,8 @@ import { findPdf, folderSupported } from "../../platform/folder";
 import { pdfMissing, pdfName } from "../../core/biblio/pdfImport";
 import { lastPage, prefs, setLastPage } from "../../platform/prefs";
 import { demoPdfUrl, forgetPdf, keepPdf, keptPdf, openPdf, pagesText, zoneImage, type PdfDocument } from "../../platform/pdf";
+import { anchorSummary } from "../../core/annotations/anchors";
+import { checkPlaces, type PlacesChecked } from "../components/reader/checkPlaces";
 import { useApp, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
@@ -369,8 +371,29 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
     const out = await anchorPassages(doc as never, ann);
     if (out.doc !== ann && pdf?.doc === doc) await commit(out.doc);
   });
+  // The highlights checked against the text of the PDF, once per PDF on this device (and on demand):
+  // those off their words are put back on them. All found on another copy of the article (one passed
+  // through OCR): it becomes the PDF of the notes, without the warning.
+  const [placesNote, setPlacesNote] = useState<{ text: string; before: AnnotationDoc | null; first: string | null } | null>(null);
+  const showPlaces = ({ check, before }: PlacesChecked, always: boolean) => {
+    if (before) undo.current = [...undo.current.slice(-30), before];
+    let text = anchorSummary(check);
+    if (!text && always)
+      text = check.checked
+        ? `${check.checked} surlignage${check.checked > 1 ? "s" : ""} vérifié${check.checked > 1 ? "s" : ""} : tous sur leur texte`
+        : "Rien à vérifier : aucun surlignage n'a de texte cité assez long";
+    if (text) setPlacesNote({ text, before: check.moved.length ? before : null, first: check.moved[0]?.id ?? check.missing[0] ?? null });
+  };
+  const verifyPlaces = useEffectEvent(async (loaded: Loaded) => {
+    const done = await checkPlaces(ws, id, loaded.doc);
+    if (done) showPlaces(done, false);
+  });
   useEffect(() => {
-    if (pdf) void placePassages(pdf.doc).catch(() => undefined);
+    if (!pdf) return;
+    void placePassages(pdf.doc)
+      .catch(() => undefined)
+      .then(() => verifyPlaces(pdf))
+      .catch(() => undefined);
   }, [pdf]);
 
   const now = () => new Date().toISOString();
@@ -948,6 +971,10 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
               ) : null}
               <p className="discret petit lecteur-fin">
                 {pdf.name} · gardé sur cet appareil ·{" "}
+                <button className="lien-texte" onClick={() => void checkPlaces(ws, id, pdf.doc, true).then((d) => d && showPlaces(d, true))} title="Comparer chaque surlignage au texte du PDF et replacer ceux qui sont à côté de leurs mots">
+                  vérifier les surlignages
+                </button>{" "}
+                ·{" "}
                 <button
                   className="lien-texte"
                   onClick={() => {
@@ -1130,6 +1157,40 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
             ))}
           </dl>
         </Dialog>
+      ) : null}
+
+      {placesNote ? (
+        <div className="toast" role="status">
+          {placesNote.text}.{" "}
+          {placesNote.first ? (
+            <button
+              className="lien-texte"
+              onClick={() => {
+                const a = annotationsOf(ws, id).annotations.find((x) => x.id === placesNote.first);
+                if (a) {
+                  setSelected(a.id);
+                  toNote(a);
+                }
+              }}
+            >
+              Voir
+            </button>
+          ) : null}{" "}
+          {placesNote.before ? (
+            <button
+              className="lien-texte"
+              onClick={() => {
+                void ws.write(path, annotationsJson(placesNote.before!));
+                setPlacesNote(null);
+              }}
+            >
+              Annuler
+            </button>
+          ) : null}
+          <button className="lien-texte" aria-label="Fermer" onClick={() => setPlacesNote(null)}>
+            ×
+          </button>
+        </div>
       ) : null}
 
       {lastRemoved ? (

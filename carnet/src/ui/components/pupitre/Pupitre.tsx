@@ -1,19 +1,23 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { annotationsOf, colorNames } from "../../../core/annotations/library";
-import { colorOf, type Annotation } from "../../../core/annotations/model";
+import { anchorSummary } from "../../../core/annotations/anchors";
+import { annotationsOf, colorNames, quoteCitation } from "../../../core/annotations/library";
+import { addAnnotation, annotationsJson, annotationsPath, cleanQuote, colorOf, newId, type Annotation, type Color } from "../../../core/annotations/model";
 import { noteKey } from "../../../core/annotations/plan";
 import { MAX_SHEETS, idOfKey, positionIn, refOfKey, stepIn, type Sheet } from "../../../core/annotations/pupitre";
 import { pdfMissing } from "../../../core/biblio/pdfImport";
-import { citation, type Reference } from "../../../core/library";
+import { citation, patchReference, referencePath, type Reference } from "../../../core/library";
 import { library } from "../../../core/views";
+import { copyRich } from "../../../platform/clipboard";
 import { findPdf, folderSupported } from "../../../platform/folder";
 import { prefs } from "../../../platform/prefs";
 import { demoPdfBytes, keepPdf, keptPdf, openPdf, type PdfDocument } from "../../../platform/pdf";
 import { useApp, useWs } from "../../context";
 import { arrowsTaken, typing } from "../../keys";
+import { ColorPicker } from "../ColorPicker";
 import { Icon } from "../Icon";
-import { RichText } from "../Markdown";
-import { PdfPageView } from "../reader/PdfPageView";
+import { checkPlaces } from "../reader/checkPlaces";
+import { PdfPageView, readSelection, type PageSelection } from "../reader/PdfPageView";
+import { SheetNote } from "./SheetNote";
 import { pupitre, usePupitre, type Host } from "./store";
 import { useMedia } from "../../useMedia";
 
@@ -31,6 +35,8 @@ export function Pupitre({ sequence, docked, label = "la liste", from }: { sequen
   const phone = useMedia("(max-width: 899px)") && !docked;
   const focused = p.sheets[p.focus];
   const where = positionIn(sequence, focused?.key);
+  // The note being written, by its key (E, « Modifier », « + note » on a new highlight).
+  const [editing, setEditing] = useState<string | null>(null);
   // A kept page stays: the next note opens beside it.
   const step = (delta: number) => {
     const next = stepIn(sequence, focused?.key, delta);
@@ -54,6 +60,9 @@ export function Pupitre({ sequence, docked, label = "la liste", from }: { sequen
     } else if (e.key === "c" || e.key === "C") {
       e.preventDefault();
       pupitre.toggleKept(p.focus);
+    } else if ((e.key === "e" || e.key === "E") && focused) {
+      e.preventDefault();
+      setEditing(focused.key);
     } else if (/^[1-3]$/.test(e.key) && p.sheets.length > 1) {
       e.preventDefault();
       pupitre.focus(Number(e.key) - 1);
@@ -65,6 +74,13 @@ export function Pupitre({ sequence, docked, label = "la liste", from }: { sequen
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   }, [open, p.sheets.length]);
+
+  // Beside the list: the side menu folds to its icons meanwhile (and unfolds after).
+  const besideList = docked && open && p.sheets.length > 0;
+  useEffect(() => {
+    pupitre.setDocked(besideList);
+    return () => pupitre.setDocked(false);
+  }, [besideList]);
 
   // Over the page: the page below does not scroll.
   useEffect(() => {
@@ -133,12 +149,23 @@ export function Pupitre({ sequence, docked, label = "la liste", from }: { sequen
       ) : null}
       <div className="pupitre-feuillets">
         {shown.map(([s, i]) => (
-          <Feuillet key={i} from={from} sheet={s} index={i} focused={i === p.focus && p.sheets.length > 1} zoom={zoom} flash={flash} canKeep={s.kept || p.sheets.length < MAX_SHEETS || p.sheets.some((x) => !x.kept)} />
+          <Feuillet
+            key={i}
+            from={from}
+            sheet={s}
+            index={i}
+            focused={i === p.focus && p.sheets.length > 1}
+            zoom={zoom}
+            flash={flash}
+            canKeep={s.kept || p.sheets.length < MAX_SHEETS || p.sheets.some((x) => !x.kept)}
+            editing={editing === s.key}
+            onEditing={(key) => setEditing(key)}
+          />
         ))}
       </div>
       {!phone ? (
         <p className="pupitre-aide discret petit">
-          <kbd>J</kbd> <kbd>K</kbd> note suivante, précédente · <kbd>C</kbd> comparer : garder la page et ouvrir la suivante à côté · <kbd>Échap</kbd> fermer
+          <kbd>J</kbd> <kbd>K</kbd> suivante, précédente · <kbd>C</kbd> garder la page et ouvrir la suivante à côté · <kbd>E</kbd> écrire la note · sélectionner du texte : surligner · <kbd>Échap</kbd> fermer
         </p>
       ) : null}
     </aside>
@@ -159,7 +186,27 @@ function SheetTab({ sheet, index, active }: { sheet: Sheet; index: number; activ
 }
 
 /** One sheet: a note in its page, with what you wrote about it. */
-function Feuillet({ sheet, index, focused, zoom, flash, canKeep, from }: { sheet: Sheet; index: number; focused: boolean; zoom: number; flash: number; canKeep: boolean; from: string }) {
+function Feuillet({
+  sheet,
+  index,
+  focused,
+  zoom,
+  flash,
+  canKeep,
+  from,
+  editing,
+  onEditing,
+}: {
+  sheet: Sheet;
+  index: number;
+  focused: boolean;
+  zoom: number;
+  flash: number;
+  canKeep: boolean;
+  from: string;
+  editing: boolean;
+  onEditing(key: string | null): void;
+}) {
   const ws = useWs();
   const ref = refOfKey(sheet.key);
   const id = idOfKey(sheet.key);
@@ -169,6 +216,18 @@ function Feuillet({ sheet, index, focused, zoom, flash, canKeep, from }: { sheet
   const names = colorNames(ws);
   const title = r ? citation(r) || r.cle || r.id : ref;
   const hex = a ? colorOf(a.color)[2] : "var(--discret)";
+
+  // A passage selected on the page: a new note, shown on this sheet (as in the reader).
+  const highlight = (sel: PageSelection, color: Color, withNote: boolean, pdf: { fingerprint: string; pages: number }) => {
+    const nid = newId();
+    const now = new Date().toISOString();
+    const next = addAnnotation(annotationsOf(ws, ref), { kind: "surlignage", page: sel.page, color, quote: cleanQuote(sel.text), note: "", tags: [], boxes: sel.boxes }, now, nid);
+    void ws.write(annotationsPath(ref), annotationsJson(!next.pdf && pdf.fingerprint ? { ...next, pdf } : next));
+    if (r?.statut === "À lire") void ws.write(referencePath(ref), patchReference(ref, ws.read(referencePath(ref)), { statut: "En cours" }));
+    const key = noteKey(ref, nid);
+    pupitre.replace(index, key);
+    onEditing(withNote ? key : null);
+  };
 
   return (
     <section
@@ -205,21 +264,18 @@ function Feuillet({ sheet, index, focused, zoom, flash, canKeep, from }: { sheet
       </header>
       {a ? (
         <>
-          {a.note || a.tags.length ? (
-            <div className="feuillet-note petit">
-              {a.note ? <RichText text={a.note} /> : null}
-              {a.tags.length ? (
-                <span className="feuillet-etiquettes">
-                  {a.tags.map((t) => (
-                    <span key={t} className="etiquette">
-                      {t}
-                    </span>
-                  ))}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-          <SheetPdf key={ref} refId={ref} r={r} a={a} annotations={doc.annotations} zoom={zoom} flash={`${a.id}:${flash}`} onPick={(other) => pupitre.replace(index, noteKey(ref, other))} />
+          <SheetNote refId={ref} a={a} editing={editing} onEditing={(on) => onEditing(on ? sheet.key : null)} />
+          <SheetPdf
+            key={ref}
+            refId={ref}
+            r={r}
+            a={a}
+            annotations={doc.annotations}
+            zoom={zoom}
+            flash={`${a.id}:${flash}`}
+            onPick={(other) => pupitre.replace(index, noteKey(ref, other))}
+            onHighlight={highlight}
+          />
         </>
       ) : (
         <p className="feuillet-vide discret">Cette note n'existe plus (supprimée, ou pas encore synchronisée sur cet appareil).</p>
@@ -307,9 +363,34 @@ function useSheetPdf(refId: string, fichier: string | undefined): { status: Stat
   };
 }
 
-function SheetPdf({ refId, r, a, annotations, zoom, flash, onPick }: { refId: string; r: Reference | null; a: Annotation; annotations: readonly Annotation[]; zoom: number; flash: string; onPick(id: string): void }) {
+type Selected = PageSelection & { top: number; left: number };
+
+function SheetPdf({
+  refId,
+  r,
+  a,
+  annotations,
+  zoom,
+  flash,
+  onPick,
+  onHighlight,
+}: {
+  refId: string;
+  r: Reference | null;
+  a: Annotation;
+  annotations: readonly Annotation[];
+  zoom: number;
+  flash: string;
+  onPick(id: string): void;
+  onHighlight(sel: PageSelection, color: Color, withNote: boolean, pdf: { fingerprint: string; pages: number }): void;
+}) {
+  const ws = useWs();
   const { status, give } = useSheetPdf(refId, r?.fichierPdf);
   const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [sel, setSel] = useState<Selected | null>(null);
+  const [placed, setPlaced] = useState<string | null>(null);
+  const names = colorNames(ws);
   const fileInput = useRef<HTMLInputElement>(null);
   const [width, setWidth] = useState(0);
   const [visible, setVisible] = useState(a.page);
@@ -324,6 +405,50 @@ function SheetPdf({ refId, r, a, annotations, zoom, flash, onPick }: { refId: st
     ro.observe(el);
     return () => ro.disconnect();
   }, [pdf]);
+
+  // Once per PDF on this device: the highlights off their words put back on them (as in the reader).
+  useEffect(() => {
+    if (!pdf) return;
+    let stop = false;
+    void checkPlaces(ws, refId, pdf.doc)
+      .then((done) => !stop && done && setPlaced(anchorSummary(done.check)))
+      .catch(() => undefined);
+    return () => {
+      stop = true;
+    };
+  }, [pdf, ws, refId]);
+
+  // Text selected on a page of the sheet: the colours to highlight it, under the selection.
+  useEffect(() => {
+    if (!pdf) return;
+    let t = 0;
+    const on = () => {
+      clearTimeout(t);
+      t = window.setTimeout(() => {
+        const root = box.current;
+        const into = inner.current;
+        const s = root ? readSelection(root) : null;
+        if (!s || !root || !into) return setSel(null);
+        const pageEl = root.querySelector<HTMLElement>(`.pdf-page[data-page="${s.page}"]`);
+        if (!pageEl) return setSel(null);
+        const ir = into.getBoundingClientRect();
+        const pr = pageEl.getBoundingClientRect();
+        const half = Math.min(170, ir.width / 2);
+        setSel({ ...s, top: pr.top - ir.top + s.anchor[1] * pr.height + 8, left: Math.min(Math.max(pr.left - ir.left + s.anchor[0] * pr.width, half), ir.width - half) });
+      }, 180);
+    };
+    document.addEventListener("selectionchange", on);
+    return () => {
+      document.removeEventListener("selectionchange", on);
+      clearTimeout(t);
+    };
+  }, [pdf]);
+  const take = (color: Color, withNote = false) => {
+    if (!sel || !pdf) return;
+    onHighlight(sel, color, withNote, { fingerprint: pdf.doc.fingerprints[0] ?? "", pages: pdf.sizes.length });
+    window.getSelection()?.removeAllRanges();
+    setSel(null);
+  };
 
   const pageWidth = Math.max(160, Math.floor((width - 2 * PAD) * zoom));
   const heights = pdf ? pdf.sizes.map(([w, h]) => Math.round((h * pageWidth) / w)) : [];
@@ -392,7 +517,15 @@ function SheetPdf({ refId, r, a, annotations, zoom, flash, onPick }: { refId: st
 
   return (
     <div ref={box} className={`feuillet-pages${night ? " nuit" : ""}`} onScroll={onScroll}>
-      <div className="feuillet-pages-int" style={{ width: pageWidth + 2 * PAD }}>
+      {placed ? (
+        <p className="feuillet-info petit" role="status">
+          {placed}.
+          <button className="icone petit" aria-label="Fermer" onClick={() => setPlaced(null)}>
+            <Icon name="fermer" size={14} />
+          </button>
+        </p>
+      ) : null}
+      <div ref={inner} className="feuillet-pages-int" style={{ width: pageWidth + 2 * PAD }}>
         {pdf!.sizes.map((size, i) => {
           const page = i + 1;
           return (
@@ -412,6 +545,26 @@ function SheetPdf({ refId, r, a, annotations, zoom, flash, onPick }: { refId: st
             />
           );
         })}
+        {sel ? (
+          <div className="selection-barre" style={{ top: sel.top, left: sel.left }} role="toolbar" aria-label="Surligner la sélection" onMouseDown={(e) => e.preventDefault()}>
+            <ColorPicker names={names} action="Surligner" label="Couleur du surlignage" onPick={(c) => take(c)} />
+            <button className="bouton petit" title="Surligner et écrire une note" onClick={() => take("jaune", true)}>
+              + note
+            </button>
+            <button
+              className="bouton petit discret"
+              title="Copier le passage avec sa référence (en italique dans Word)"
+              onClick={() => {
+                const c = quoteCitation(cleanQuote(sel.text), sel.page, r, refId);
+                void copyRich(c.text, c.html);
+                window.getSelection()?.removeAllRanges();
+                setSel(null);
+              }}
+            >
+              Copier
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

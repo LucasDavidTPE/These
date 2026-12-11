@@ -416,3 +416,6 @@ These/                    ← dossier choisi une fois par PC
       figures, références, jours ; état avec historique ; mentions à classer ; export Word)
 - [x] 0.75.0 : Pupitre (une note dans sa page à côté de la liste, J / K, « Comparer » jusqu'à
       3 pages, aller-retour avec le lecteur, « Confronter » sur une hypothèse)
+- [x] 0.76.0 : pupitre « travailler sur place » (note, étiquettes, couleur, hypothèse et plan ;
+      surligner sur la page), menu réduit avec le pupitre et Ctrl+B, surlignages vérifiés et
+      replacés sur le texte du PDF à la première ouverture

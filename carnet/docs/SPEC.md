@@ -299,6 +299,30 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   article. Grille en extraits : un extrait ouvre le pupitre (Ctrl+clic : le lecteur). Sans PDF sur
   l'appareil : le passage cité et « Choisir le PDF… ». La démonstration a un second PDF
   (`public/demo/Martin2019.pdf`, `scripts/demo-pdf-martin.py`).
+- **Pupitre : travailler sur place** (0.76.0) : sans aller au lecteur. « Modifier » (ou E) sur la
+  page montrée : la note, ses étiquettes (suggérées, celles de la bibliothèque), sa couleur, « →
+  Hypothèse » et le plan de rédaction ; enregistrée en quittant le champ ou par Ctrl+Entrée, Échap
+  abandonne. Sélectionner du texte sur la page : une barre de couleurs (« Surligner », « + note »
+  pour écrire tout de suite, « Copier » avec la citation) ; la note créée prend la place sur la
+  page, la référence « À lire » passe « En cours » comme dans le lecteur.
+- **Menu réduit avec le pupitre** (0.76.0) : à côté de la liste sur un PC, le pupitre réduit le
+  menu de gauche à ses icônes ; il revient à la fermeture. Ctrl+B (et le bouton du menu) le
+  déploie ou le réduit partout ; le choix fait pendant le pupitre est gardé à part
+  (`carnet.menu.pupitre`, à côté de `carnet.menu`).
+- **Surlignages vérifiés sur le texte du PDF** (0.76.0, `src/core/annotations/anchors.ts`) : une
+  note surlignée garde ses rectangles (fractions de page) ; s'ils ont été mesurés sur un calque
+  texte décalé (polices d'un autre appareil, calcul d'une ancienne version), ils tombent à côté
+  du passage. À la première ouverture d'un PDF dans le lecteur ou le pupitre (une fois par
+  empreinte et par version du calcul, `carnet.ancrage` dans le navigateur), le Carnet compare
+  chaque citation (≥ 8 lettres) au texte du PDF : lettres et chiffres seuls, sans accents ni
+  ligatures. Les lettres sous les rectangles couvrent la citation (≥ 80 % en commun) : rien ne
+  bouge. Sinon, la citation est cherchée dans la page (l'occurrence la plus proche), puis dans les
+  voisines, puis partout ; les nouveaux rectangles suivent les lignes, largeur des lettres
+  mesurée avec la police du calque. Introuvable (OCR, passage réécrit) ou page sans texte : la
+  note reste où elle est. Les notes déplacées sont écrites une seule fois (celles changées entre-
+  temps sont gardées) ; un message dit combien, « Voir » montre la première, « Annuler » remet
+  tout. Tout bien placé et le PDF changé (même article, autre fichier) : la nouvelle empreinte
+  est retenue. « vérifier les surlignages » au bas du lecteur relance la vérification.
 
 - **Plan de rédaction** (`#/plan`) : le plan d'un chapitre (parties sur 3 niveaux, numérotées),
   les notes rangées sous chaque partie dans l'ordre du texte (clic depuis le panneau, glisser sur

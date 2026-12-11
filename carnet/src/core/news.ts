@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.76.0",
+    title: "Le pupitre, pour travailler sur place",
+    detail:
+      "Sur la page montrée par le pupitre, E (ou « Modifier ») change la note, ses étiquettes et sa couleur, ou la verse à une hypothèse ; sélectionne une phrase pour la surligner sans aller au lecteur. Le menu de gauche se réduit pendant le pupitre (Ctrl+B partout). Et tes surlignages qui tombaient à côté du texte sont remis sur leurs mots à la première ouverture du PDF.",
+    href: "#/notes",
+  },
+  {
     version: "0.75.0",
     title: "Le pupitre : tes notes dans leur page",
     detail:

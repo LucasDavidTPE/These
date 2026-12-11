@@ -8,6 +8,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { SyncBadge } from "./components/SyncBadge";
 import { useRoute } from "./router";
 import { useMenuCompact } from "./menuCompact";
+import { usePupitre } from "./components/pupitre/store";
 import { DayPage } from "./pages/DayPage";
 import { DeadlinesPage } from "./pages/DeadlinesPage";
 import { InboxPage } from "./pages/InboxPage";
@@ -69,9 +70,11 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
   const ws = useWs();
   const route = useRoute();
   const compact = useMenuCompact();
+  const desk = usePupitre();
   const inbox = captures(ws).length;
   const issues = issueCount(ws);
   const p = route.page;
+  const etroite = desk.docked ? compact.pupitre !== "large" : compact.choix ? compact.choix === "etroite" : p === "lire" && compact.petit;
   const [online, setOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
@@ -106,6 +109,12 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         setPalette((v) => !v);
         return;
       }
+      // Ctrl+B (as in VS Code): the side menu folded to its icons, or unfolded (PC only).
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b" && window.matchMedia?.("(min-width: 900px)").matches) {
+        e.preventDefault();
+        compact.basculer(etroite, desk.docked);
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
       if (e.key === "n") {
         e.preventDefault();
@@ -115,7 +124,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         window.location.hash = "/recherche";
       }
     },
-    [setCapturing],
+    [setCapturing, compact, etroite, desk.docked],
   );
   useEffect(() => {
     window.addEventListener("keydown", onKey);
@@ -236,7 +245,6 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
   }
 
   const today = p === "" || p === "jour";
-  const etroite = compact.choix ? compact.choix === "etroite" : p === "lire" && compact.petit;
   return (
     <div className={`coquille${etroite ? " etroite" : ""}`}>
       <aside className="barre">
@@ -283,8 +291,8 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
             <SyncBadge />
             <button
               className="barre-reduire"
-              onClick={() => compact.basculer(etroite)}
-              title={etroite ? "Déployer le menu" : "Réduire le menu aux icônes (plus de place pour lire)"}
+              onClick={() => compact.basculer(etroite, desk.docked)}
+              title={etroite ? "Déployer le menu (Ctrl+B)" : "Réduire le menu aux icônes, plus de place pour lire (Ctrl+B)"}
               aria-label={etroite ? "Déployer le menu" : "Réduire le menu"}
             >
               <span aria-hidden>{etroite ? "»" : "«"}</span>

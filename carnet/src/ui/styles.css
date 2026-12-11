@@ -1408,7 +1408,8 @@ button.liste-ligne:hover {
 .voile {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  /* Above the pupitre opened over the page (30): « → Hypothèse » from a sheet. */
+  z-index: 40;
   background: rgb(0 0 0 / 35%);
   display: flex;
   align-items: flex-end;
@@ -4551,8 +4552,16 @@ kbd {
 
 .annotation-actions {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.annotation-actions .choix-plan {
+  max-width: 12em;
 }
 
 .lecteur-barre .lecteur-pages-num input[type="number"] {
@@ -9190,6 +9199,66 @@ button.dans-hypothese {
   margin: 0;
 }
 
+.feuillet-note p:has(+ .feuillet-ecrire),
+.feuillet-note .feuillet-etiquettes {
+  display: inline;
+}
+
+.feuillet-ecrire {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--discret);
+  white-space: nowrap;
+}
+
+.feuillet-ecrire.seul {
+  margin-left: 0;
+}
+
+.feuillet-edition {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 55%;
+  overflow: auto;
+  padding: 8px 12px 10px;
+  border-block: 1px solid var(--bord);
+  background: color-mix(in srgb, var(--c) 9%, var(--surface));
+}
+
+.feuillet-edition textarea,
+.feuillet-edition input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.feuillet-edition .etiquettes-suggerees {
+  margin: 0;
+}
+
+.feuillet-edition-pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.feuillet-info {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 6px 4px 12px;
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+  border-bottom: 1px solid var(--bord);
+}
+
 .feuillet-etiquettes {
   display: inline-flex;
   flex-wrap: wrap;
@@ -9206,6 +9275,7 @@ button.dans-hypothese {
 }
 
 .feuillet-pages-int {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;

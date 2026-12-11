@@ -564,3 +564,17 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     à côte. Téléphone : une note → « Dans sa page » → la page par-dessus la liste ; avec deux pages,
     des onglets en haut ; ‹ › passent d'une note à l'autre. Une référence dont le PDF n'est pas sur
     l'appareil : la citation et « Choisir le PDF… ».
+63. **Pupitre, sur place** (PC) : Notes de lecture, cliquer une note → le menu de gauche se réduit
+    à ses icônes. Ctrl+B → il se déploie, Ctrl+B → il se réduit. Sur la page : E (ou « Modifier »)
+    → écrire « test », changer la couleur, Ctrl+Entrée → la note est changée dans la liste aussi.
+    « → Hypothèse » dans l'éditeur → la fenêtre s'ouvre au-dessus, Échap la ferme sans fermer
+    l'éditeur. Sélectionner une phrase sur la page → une barre de couleurs → une couleur : une
+    nouvelle note dans la liste, montrée sur la page ; « + note » → l'éditeur s'ouvre tout de
+    suite. Échap ferme le pupitre → le menu revient. Téléphone : « Modifier » sur la page, écrire,
+    « OK ».
+64. **Surlignages remis sur leur texte** : ouvrir dans le lecteur un article où des surlignages
+    tombaient à côté du passage (sur le téléphone ou l'autre PC surtout) → à la première ouverture,
+    un message « n surlignages replacés sur le texte cité » ; « Voir » montre le premier, sur ses
+    mots. « Annuler » les remet où ils étaient. Rouvrir l'article : plus de message. Au bas du
+    lecteur, « vérifier les surlignages » → « tous sur leur texte » (ou le nombre replacé). Un PDF
+    scanné : « une page sans texte (PDF scanné ?) », rien ne bouge.

@@ -7,6 +7,7 @@
  */
 import type { Reference } from "../library";
 import type { ContenuTexte } from "../word/lirePdf";
+import { locateQuote, matchKey } from "./anchors";
 import { pdfName } from "../biblio/pdfImport";
 import { COLORS, byPosition, cleanQuote, palette, type Annotation, type AnnotationDoc, type Box, type Color, type ColorNames } from "./model";
 import type { ImportDocument } from "./importPdf";
@@ -227,19 +228,7 @@ export function addAiPassages(doc: AnnotationDoc, passages: readonly AiPassage[]
 
 // ---- Placing them on the page ---------------------------------------------------------------------
 
-/** Letters and digits only, lower case, no accents, ligatures opened: the text as compared. */
-function key(s: string): string {
-  return s
-    .replace(/ﬁ/g, "fi")
-    .replace(/ﬂ/g, "fl")
-    .replace(/ﬀ/g, "ff")
-    .replace(/ﬃ/g, "ffi")
-    .replace(/ﬄ/g, "ffl")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
+const key = matchKey;
 
 const r4 = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 10000) / 10000;
 
@@ -249,58 +238,7 @@ const r4 = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 10000) / 1000
  * quote whose middle differs (an AI's slip) is still found by its first and last words.
  */
 export function anchorQuote(content: ContenuTexte, view: readonly number[], quote: string): Box[] | null {
-  const q = key(quote);
-  if (q.length < 8) return null;
-  // The page's text as compared, each character with its item and its place in the item.
-  let text = "";
-  const at: [number, number][] = [];
-  content.items.forEach((it, i) => {
-    const s = it.str ?? "";
-    for (let k = 0; k < s.length; k++) {
-      const c = key(s[k]!);
-      for (const ch of c) {
-        text += ch;
-        at.push([i, k]);
-      }
-    }
-  });
-  let from = text.indexOf(q);
-  let to = from + q.length - 1;
-  if (from < 0) {
-    const n = Math.min(30, Math.floor(q.length / 3));
-    const head = text.indexOf(q.slice(0, n));
-    const tail = head < 0 ? -1 : text.indexOf(q.slice(-n), head + n);
-    if (head < 0 || tail < 0 || tail + n - head > q.length * 1.3 + 10) return null;
-    [from, to] = [head, tail + n - 1];
-  }
-  // Items covered, with the part of each.
-  const parts = new Map<number, [number, number]>();
-  for (let c = from; c <= to; c++) {
-    const [i, k] = at[c]!;
-    const p = parts.get(i);
-    parts.set(i, p ? [Math.min(p[0], k), Math.max(p[1], k)] : [k, k]);
-  }
-  const [vx0, vy0, vx1, vy1] = view as [number, number, number, number];
-  const W = vx1 - vx0 || 1;
-  const H = vy1 - vy0 || 1;
-  const lines: { y: number; x1: number; x2: number; top: number; bottom: number }[] = [];
-  for (const [i, [a, b]] of [...parts].sort((x, y) => x[0] - y[0])) {
-    const it = content.items[i]!;
-    const len = (it.str ?? "").length || 1;
-    const x = it.transform[4]!;
-    const y = it.transform[5]!;
-    const h = it.height || Math.abs(it.transform[3] ?? 10);
-    const x1 = x + (it.width * a) / len;
-    const x2 = x + (it.width * (b + 1)) / len;
-    const line = lines.find((l) => Math.abs(l.y - y) < h * 0.5);
-    if (line) [line.x1, line.x2, line.top, line.bottom] = [Math.min(line.x1, x1), Math.max(line.x2, x2), Math.max(line.top, y + h * 0.85), Math.min(line.bottom, y - h * 0.25)];
-    else lines.push({ y, x1, x2, top: y + h * 0.85, bottom: y - h * 0.25 });
-  }
-  const boxes = lines
-    .sort((l, m) => m.y - l.y)
-    .map((l): Box => [r4((l.x1 - vx0) / W), r4((vy1 - l.top) / H), r4((l.x2 - l.x1) / W), r4((l.top - l.bottom) / H)])
-    .filter((b) => b[2] > 0 && b[3] > 0);
-  return boxes.length ? boxes : null;
+  return locateQuote(content, view, quote);
 }
 
 /**

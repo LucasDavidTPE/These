@@ -4,6 +4,7 @@
  * looking for it — on the phone above all. The copy never leaves the device: it is not synced.
  */
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
+import { prefs } from "./prefs";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 export type PdfDocument = Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
@@ -155,4 +156,50 @@ export async function pdfTexts(ref: string, fallback?: () => Promise<Uint8Array 
   } finally {
     void doc.loadingTask.destroy();
   }
+}
+
+// ---- Highlights checked against the text of their PDF ---------------------------------------------
+
+let measurer: CanvasRenderingContext2D | null | undefined;
+const widthsSeen = new Map<string, number>();
+
+/**
+ * Widths of the letters of `s` in the font the text layer of pdf.js uses for it (the one the
+ * selection was made on): the places of the letters inside a piece of text, as on screen.
+ */
+export function letterWidths(s: string, fontFamily: string): number[] {
+  if (measurer === undefined) measurer = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
+  const ctx = measurer;
+  if (!ctx) return [];
+  ctx.font = `100px ${fontFamily}`;
+  const out: number[] = [];
+  for (let k = 0; k < s.length; k++) {
+    const c = s[k]!;
+    const id = `${fontFamily}\u0000${c}`;
+    let w = widthsSeen.get(id);
+    if (w === undefined) {
+      w = ctx.measureText(c).width;
+      widthsSeen.set(id, w);
+    }
+    out.push(w);
+  }
+  return out;
+}
+
+const demoMode = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("demo");
+const CHECKED = demoMode ? "carnet.demo.ancrage" : "carnet.ancrage";
+const checkedMap = (): Record<string, string> => {
+  try {
+    const v = JSON.parse(prefs.get(CHECKED) ?? "{}") as unknown;
+    return v && typeof v === "object" ? (v as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** The highlights of this reference were checked on this device against this PDF (`fingerprint`). */
+export const anchorsChecked = (ref: string, fingerprint: string, version: number): boolean => checkedMap()[ref] === `${fingerprint}:${version}`;
+
+export function markAnchorsChecked(ref: string, fingerprint: string, version: number): void {
+  prefs.set(CHECKED, JSON.stringify({ ...checkedMap(), [ref]: `${fingerprint}:${version}` }));
 }

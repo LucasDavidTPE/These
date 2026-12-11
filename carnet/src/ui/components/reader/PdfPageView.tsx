@@ -169,18 +169,21 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
       if (cancelled) return;
       setDrawnAt(`${width}:${height}`);
       const { TextLayer } = await pdfjs();
+      const content = await p.getTextContent();
+      // The page may have left the screen (or the sheet been replaced) while waiting.
       const box = text.current;
+      if (cancelled || !box) return;
       box.replaceChildren();
       const layer = new TextLayer({
-        textContentSource: await p.getTextContent(),
+        textContentSource: content,
         container: box,
         viewport: p.getViewport({ scale }),
       });
       await layer.render().catch(() => undefined);
+      if (cancelled) return;
       // As in Firefox's reader: an element at the end so that a selection does not jump.
       const end = document.createElement("div");
       end.className = "fin-texte";
-      if (cancelled) return;
       box.append(end);
       setLayers((n) => n + 1);
     })();

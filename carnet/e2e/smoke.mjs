@@ -990,6 +990,37 @@ try {
     await page.waitForTimeout(300);
     if (!(await nav()).startsWith("2 /")) fail(`pupitre ${name} : J ne passe pas à la note suivante`);
     if (!phone && !(await page.isVisible(".note-ligne.focus"))) fail("pupitre : la note montrée n'est pas marquée dans la liste");
+    if (!phone) {
+      // The side menu folds while the pupitre is beside the list; Ctrl+B unfolds it, and back.
+      if ((await page.locator(".coquille.etroite").count()) !== 1) fail("pupitre : le menu ne se réduit pas");
+      await page.keyboard.press("Control+b");
+      if ((await page.locator(".coquille.etroite").count()) !== 0) fail("pupitre : Ctrl+B ne déploie pas le menu");
+      await page.keyboard.press("Control+b");
+    }
+    // E: the note written in place, saved with Ctrl+Entrée.
+    await page.keyboard.press("e");
+    await page.waitForSelector(".feuillet-edition textarea", { timeout: 3000 }).catch(() => fail(`pupitre ${name} : E n'ouvre pas la note`));
+    await page.keyboard.type("Revu au pupitre");
+    await page.keyboard.press("Control+Enter");
+    if (!(await page.waitForSelector(".feuillet-note >> text=Revu au pupitre", { timeout: 3000 }).catch(() => null))) fail(`pupitre ${name} : note écrite sur place non enregistrée`);
+    if (!phone) {
+      // A passage selected on the sheet's page: a new note, shown on the sheet.
+      const before = await page.locator(".notes-page .annotation").count();
+      const picked = await page.evaluate(() => {
+        const span = [...document.querySelectorAll(".feuillet .textLayer span")].find((x) => (x.textContent ?? "").length > 30);
+        if (!span?.firstChild) return "";
+        const r = document.createRange();
+        r.setStart(span.firstChild, 0);
+        r.setEnd(span.firstChild, 24);
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        return getSelection().toString();
+      });
+      await page.waitForSelector(".feuillet .selection-barre", { timeout: 3000 }).catch(() => fail("pupitre : pas de couleurs pour surligner"));
+      await page.click('.feuillet .selection-barre [aria-label^="Surligner : "] >> nth=0');
+      await page.waitForTimeout(400);
+      if (!picked || (await page.locator(".notes-page .annotation").count()) !== before + 1) fail("pupitre : surligner sur la page ne crée pas la note");
+    }
     await page.keyboard.press("c");
     for (let i = 0; i < 6; i++) await page.keyboard.press("j");
     await page.waitForTimeout(400);
@@ -1007,6 +1038,7 @@ try {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(200);
     if ((await page.locator(".pupitre").count()) !== 0 || !(await page.isVisible(".pupitre-rappel"))) fail(`pupitre ${name} : Échap le referme, un bouton le rouvre`);
+    if (!phone && (await page.locator(".coquille.etroite").count()) !== 0) fail("pupitre : le menu ne revient pas à la fermeture");
     await page.click(".pupitre-rappel");
     if ((await page.locator(".pupitre").count()) !== 1) fail(`pupitre ${name} : le bouton ne le rouvre pas`);
     // From a hypothesis: the strongest « pour » and a « contre » from another article.
@@ -1019,6 +1051,58 @@ try {
     if (titles.length !== 2 || !titles[0].includes("Martin") || !titles[1].includes("Bernard")) fail(`pupitre ${name} : confronter, ${JSON.stringify(titles)}`);
     await page.keyboard.press("Escape");
     for (const e of errors) fail(`pupitre ${name} : ${e}`);
+    await ctx.close();
+  }
+
+  // Highlights checked against the text of the PDF: one put three lines off its words (as a device
+  // whose fonts set the text layer off would) is put back on them at the first opening; « Annuler »
+  // puts it back where it was; the good ones are not touched.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.goto(BASE + "#/");
+    await page.waitForSelector("main .page");
+    await page.waitForTimeout(500);
+    const FILE = "bibliotheque/annotations/BIB-002.json";
+    const zonesOf = (id) =>
+      page.evaluate(
+        async ([path, id]) => {
+          const db = await new Promise((r) => (indexedDB.open("carnet-demo", 1).onsuccess = (e) => r(e.target.result)));
+          const rec = await new Promise((r) => (db.transaction("fichiers").objectStore("fichiers").get(path).onsuccess = (e) => r(e.target.result)));
+          return JSON.parse(rec.content).annotations.find((a) => a.id === id).zones;
+        },
+        [FILE, id],
+      );
+    const right = await zonesOf("demo0008");
+    await page.evaluate(async (path) => {
+      const db = await new Promise((r) => (indexedDB.open("carnet-demo", 1).onsuccess = (e) => r(e.target.result)));
+      const store = () => db.transaction("fichiers", "readwrite").objectStore("fichiers");
+      const rec = await new Promise((r) => (store().get(path).onsuccess = (e) => r(e.target.result)));
+      const doc = JSON.parse(rec.content);
+      const a = doc.annotations.find((x) => x.id === "demo0008");
+      a.zones = a.zones.map(([x, y, w, h]) => [x, y + 0.05, w, h]);
+      rec.content = JSON.stringify(doc);
+      await new Promise((r) => (store().put(rec).onsuccess = r));
+      localStorage.removeItem("carnet.demo.ancrage");
+    }, FILE);
+    await page.goto(BASE + "#/lire/BIB-002");
+    await page.reload();
+    const toast = await page.waitForSelector(".toast >> text=1 surlignage replacé sur le texte cité", { timeout: 15000 }).catch(() => null);
+    if (!toast) fail("surlignages : le surlignage décalé n'est pas replacé");
+    const back = await zonesOf("demo0008");
+    if (Math.abs(back[0][1] - right[0][1]) > 0.005 || Math.abs(back[0][0] - right[0][0]) > 0.005) fail(`surlignages : replacé à côté (${JSON.stringify(back)} au lieu de ${JSON.stringify(right)})`);
+    await page.click(".toast >> text=Annuler");
+    await page.waitForTimeout(300);
+    if (Math.abs((await zonesOf("demo0008"))[0][1] - (right[0][1] + 0.05)) > 0.001) fail("surlignages : « Annuler » ne remet pas le surlignage");
+    // The other article: every highlight already on its words, nothing moved.
+    await page.goto(BASE + "#/lire/BIB-001");
+    await page.waitForSelector(".pdf-page canvas", { timeout: 15000 });
+    await page.click("text=vérifier les surlignages");
+    if (!(await page.waitForSelector(".toast >> text=/surlignages vérifiés : tous sur leur texte/", { timeout: 8000 }).catch(() => null))) fail("surlignages : un bon surlignage déplacé");
+    for (const e of errors) fail(`surlignages : ${e}`);
     await ctx.close();
   }
 
