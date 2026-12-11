@@ -3,12 +3,13 @@ import { warmSearch } from "../core/search";
 import { captures, issueCount, searchEntries } from "../core/views";
 import { useWs } from "./context";
 import { Icon } from "./components/Icon";
+import { useMedia } from "./useMedia";
 import { CaptureDialog } from "./components/CaptureDialog";
 import { CommandPalette } from "./components/CommandPalette";
 import { SyncBadge } from "./components/SyncBadge";
 import { useRoute } from "./router";
 import { useMenuCompact } from "./menuCompact";
-import { usePupitre } from "./components/pupitre/store";
+import { hostOf, pupitre, usePupitre } from "./components/pupitre/store";
 import { DayPage } from "./pages/DayPage";
 import { DeadlinesPage } from "./pages/DeadlinesPage";
 import { InboxPage } from "./pages/InboxPage";
@@ -26,6 +27,8 @@ import { LinkPreview } from "./components/LinkPreview";
 
 // Pages of everyday use are in the main file; the others are loaded when opened (a lighter start
 // on the phone). All are downloaded at installation by the service worker, so they open offline.
+// The pupitre (pdf.js, the pages): loaded the first time a note is opened on it.
+const Pupitre = lazy(() => import("./components/pupitre/Pupitre").then((m) => ({ default: m.Pupitre })));
 const ManuscriptPage = lazy(() => import("./pages/ManuscriptPage").then((m) => ({ default: m.ManuscriptPage })));
 const CampaignPage = lazy(() => import("./pages/CampaignPage").then((m) => ({ default: m.CampaignPage })));
 const CampaignsPage = lazy(() => import("./pages/CampaignsPage").then((m) => ({ default: m.CampaignsPage })));
@@ -74,7 +77,16 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
   const inbox = captures(ws).length;
   const issues = issueCount(ws);
   const p = route.page;
-  const etroite = desk.docked ? compact.pupitre !== "large" : compact.choix ? compact.choix === "etroite" : p === "lire" && compact.petit;
+  // The pupitre of the page shown (the reader has its own pages): beside it on a wide screen when
+  // the page allows it, over it otherwise.
+  const host = hostOf(p);
+  const wideScreen = useMedia("(min-width: 1100px)");
+  const listed = desk.list?.host === host ? desk.list : null;
+  const pupitreHere = p !== "lire" && desk.open === host && desk.p.sheets.length > 0;
+  const dockable = wideScreen && (listed?.dock ?? true);
+  const besideList = pupitreHere && dockable;
+  // Beside the page: the side menu folds to its icons meanwhile (and unfolds after).
+  const etroite = besideList ? compact.pupitre !== "large" : compact.choix ? compact.choix === "etroite" : p === "lire" && compact.petit;
   const [online, setOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
@@ -112,7 +124,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       // Ctrl+B (as in VS Code): the side menu folded to its icons, or unfolded (PC only).
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b" && window.matchMedia?.("(min-width: 900px)").matches) {
         e.preventDefault();
-        compact.basculer(etroite, desk.docked);
+        compact.basculer(etroite, besideList);
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
@@ -124,7 +136,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
         window.location.hash = "/recherche";
       }
     },
-    [setCapturing, compact, etroite, desk.docked],
+    [setCapturing, compact, etroite, besideList],
   );
   useEffect(() => {
     window.addEventListener("keydown", onKey);
@@ -246,7 +258,10 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
 
   const today = p === "" || p === "jour";
   return (
-    <div className={`coquille${etroite ? " etroite" : ""}`}>
+    <div
+      className={`coquille${etroite ? " etroite" : ""}${besideList ? " avec-pupitre" : ""}${besideList && desk.wide ? " pupitre-large" : ""}`}
+      data-feuillets={besideList ? desk.p.sheets.length : undefined}
+    >
       <aside className="barre">
         <div className="marque">
           <img src="./icone.svg" alt="" width={28} height={28} />
@@ -291,7 +306,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
             <SyncBadge />
             <button
               className="barre-reduire"
-              onClick={() => compact.basculer(etroite, desk.docked)}
+              onClick={() => compact.basculer(etroite, besideList)}
               title={etroite ? "Déployer le menu (Ctrl+B)" : "Réduire le menu aux icônes, plus de place pour lire (Ctrl+B)"}
               aria-label={etroite ? "Déployer le menu" : "Réduire le menu"}
             >
@@ -320,6 +335,16 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       <main>
         <Suspense fallback={<p className="discret chargement">Chargement…</p>}>{page}</Suspense>
       </main>
+      {pupitreHere ? (
+        <Suspense fallback={null}>
+          <Pupitre sequence={listed?.sequence ?? []} docked={dockable} label={listed?.label} from={host} />
+        </Suspense>
+      ) : null}
+      {listed && !pupitreHere && desk.p.sheets.length ? (
+        <button className="pupitre-rappel" onClick={() => pupitre.reopen(host)} title="Rouvrir le pupitre et les pages gardées">
+          <Icon name="pupitre" size={18} /> Pupitre <span className="nombre-pieces">{desk.p.sheets.length}</span>
+        </button>
+      ) : null}
 
       <nav className="bas" aria-label="Navigation">
         <NavLink href="#/" icon="jour" label="Aujourd'hui" active={today} />

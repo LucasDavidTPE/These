@@ -1,9 +1,10 @@
 /**
- * Links between notes: `[[BIB-001]]`, `[[2026-12-08]]`, `[[LEX-003]]`, `[[PIS-002|la piste]]`…
- * What a link can point to (references, days, notations, leads, requests, campaigns, planning
- * items), how a link is read, what to propose while typing `[[`, and the other way round: for
+ * Links between notes: `[[BIB-001]]`, `[[2026-12-08]]`, `[[LEX-003]]`, `[[PIS-002|la piste]]`,
+ * `[[BIB-001/k3x9]]` (one passage of a reading)… What a link can point to (references, reading
+ * passages, days, notations, leads, requests, campaigns, planning items), how a link is read, what to propose while typing `[[`, and the other way round: for
  * each note, the places that point to it (links and `[@BIB-…]` citations).
  */
+import { libraryNotes } from "./annotations/library";
 import { campaigns } from "./campaigns";
 import { dayTitle, isDay, mediumDay, shiftDay } from "./dates";
 import { journalPath, notesSection } from "./journal";
@@ -17,11 +18,12 @@ import { texPlain } from "./tex";
 import { normalize } from "./text";
 import { itemWhen, journalDays, leads, library, planning, requests, type Reader } from "./views";
 
-export type LinkKind = "reference" | "jour" | "notation" | "piste" | "demande" | "campagne" | "element" | "question" | "hypothese";
+export type LinkKind = "reference" | "passage" | "jour" | "notation" | "piste" | "demande" | "campagne" | "element" | "question" | "hypothese";
 
 /** How each kind is named, and the family colour of its pages. */
 export const LINK_KINDS: Record<LinkKind, { label: string; tone: string }> = {
   reference: { label: "Référence", tone: "lecture" },
+  passage: { label: "Passage", tone: "lecture" },
   jour: { label: "Jour", tone: "temps" },
   notation: { label: "Notation", tone: "ecriture" },
   piste: { label: "Piste", tone: "lecture" },
@@ -103,6 +105,18 @@ export function linkTargets(ws: Reader): LinkTarget[] {
     for (const d of requests(ws))
       out.push({ key: d.id, kind: "demande", title: d.document || d.id, detail: [d.statut, d.interlocuteur].filter(Boolean).join(" · "), href: `#/demandes?d=${d.id}`, words: d.references });
     for (const i of planning(ws).items) out.push({ key: i.id, kind: "element", title: i.titre || i.id, detail: itemWhen(i), href: `#/semaine/${i.debut}?element=${i.id}`, words: i.notes });
+    // Last: one passage of a reading (there are many), found by its words or its reference.
+    for (const n of libraryNotes(ws)) {
+      const r = n.ref;
+      out.push({
+        key: `${n.refId}/${n.a.id}`,
+        kind: "passage",
+        title: `${r ? citation(r) || r.cle || r.id : n.refId}, p. ${n.a.page}`,
+        detail: n.a.quote ? `« ${short(n.a.quote, 70)} »` : short(n.a.note, 70) || (n.a.kind === "zone" ? "Zone de la page" : "Note"),
+        href: `#/lire/${n.refId}?note=${n.a.id}`,
+        words: `${r ? `${r.cle} ${r.auteurs}` : ""} ${n.a.quote} ${n.a.note} ${n.a.tags.join(" ")}`,
+      });
+    }
     return out;
   });
 }
@@ -164,10 +178,11 @@ export function suggestLinks(ws: Reader, query: string, today: string, limit = 8
       const key = normalize(t.key);
       const title = normalize(t.title);
       const rank = key.startsWith(q) || key === q ? 0 : title.startsWith(q) ? 1 : words.every((w) => hay(t).includes(w)) ? 2 : -1;
-      return { t, rank };
+      // A passage (its title is its reference's citation) comes after everything else.
+      return { t, rank: t.kind === "passage" && rank >= 0 ? 3 : rank };
     })
     .filter((x) => x.rank >= 0);
-  for (const r of [0, 1, 2]) for (const x of ranked) if (x.rank === r) add(x.t);
+  for (const r of [0, 1, 2, 3]) for (const x of ranked) if (x.rank === r) add(x.t);
   return out;
 }
 
@@ -251,6 +266,11 @@ export function linkPreview(ws: Reader, t: LinkTarget): string {
       const q = questionOf(ws, t.key);
       const n = q ? (research(ws).byQuestion.get(q.id) ?? []).length : 0;
       return q ? [q.titre, `**${q.statut}** — ${n} hypothèse${n > 1 ? "s" : ""}`, q.detail].filter((s) => s.trim()).join("\n") : t.detail;
+    }
+    case "passage": {
+      const n = libraryNotes(ws).find((x) => `${x.refId}/${x.a.id}` === t.key);
+      if (!n) return t.detail;
+      return [n.a.quote ? `« ${n.a.quote} »` : "", n.a.note].filter((s) => s.trim()).join("\n");
     }
     case "piste": {
       const l = leads(ws).find((x) => x.id === t.key);

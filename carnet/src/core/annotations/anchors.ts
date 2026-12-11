@@ -110,6 +110,42 @@ export function boxesOf(p: PageLetters, from: number, to: number): Box[] {
     .filter((b) => b[2] > 0 && b[3] > 0);
 }
 
+/**
+ * The column a passage is written in, as fractions of the page width: the text of its lines that runs
+ * on from it across the gaps between words — not across the gutter to the other column of a
+ * two-column article. For a preview that shows whole lines. Null when the page has no text there.
+ */
+export function columnOf(content: PageText, view: readonly number[], boxes: readonly Box[]): [number, number] | null {
+  if (!boxes.length) return null;
+  const [vx0, vy0, vx1, vy1] = view as [number, number, number, number];
+  const W = vx1 - vx0 || 1;
+  const H = vy1 - vy0 || 1;
+  const top = Math.min(...boxes.map((b) => b[1]));
+  const bottom = Math.max(...boxes.map((b) => b[1] + b[3]));
+  const runs = content.items
+    .filter((it) => (it.str ?? "").trim() && it.width > 0)
+    .map((it) => {
+      const h = it.height || Math.abs(it.transform[3] ?? 10);
+      return { x1: (it.transform[4]! - vx0) / W, x2: (it.transform[4]! + it.width - vx0) / W, mid: (vy1 - (it.transform[5]! + h * 0.35)) / H };
+    })
+    .filter((r) => r.mid >= top && r.mid <= bottom);
+  if (!runs.length) return null;
+  let lo = Math.min(...boxes.map((b) => b[0]));
+  let hi = Math.max(...boxes.map((b) => b[0] + b[2]));
+  // A gap wider than this between two runs of a line is a gutter, not a space.
+  const GAP = 0.02;
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const r of runs)
+      if (r.x2 >= lo - GAP && r.x1 <= hi + GAP && (r.x1 < lo - 1e-6 || r.x2 > hi + 1e-6)) {
+        lo = Math.min(lo, r.x1);
+        hi = Math.max(hi, r.x2);
+        grew = true;
+      }
+  }
+  return [r4(Math.max(0, lo)), r4(Math.min(1, hi))];
+}
+
 /** The letters of the page drawn inside the boxes (the middle of each letter, a third up its line). */
 export function lettersUnder(p: PageLetters, boxes: readonly Box[]): string {
   const [vx0, vy0, vx1, vy1] = p.view;

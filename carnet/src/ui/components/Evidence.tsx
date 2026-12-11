@@ -87,12 +87,12 @@ export function PieceCard({ piece, onSens, onNote, onRemove, draggable }: { piec
       <p className="piece-titre">
         {v.href && v.kind === "note" && !v.missing ? (
           <a
-            href={`${v.href}&depuis=hypothese`}
+            href={`${v.href}&depuis=questions`}
             title="Voir le passage dans sa page (le pupitre)"
             onClick={(e) => {
               if (e.ctrlKey || e.metaKey || e.shiftKey) return;
               e.preventDefault();
-              pupitre.show(piece.cible, "hypothese");
+              pupitre.show(piece.cible);
             }}
           >
             {v.title}

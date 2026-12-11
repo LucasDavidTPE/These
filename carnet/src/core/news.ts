@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.77.0",
+    title: "Le pupitre pendant que tu écris",
+    detail:
+      "Le pupitre s'ouvre aussi depuis le plan de rédaction, l'état de l'art (un paragraphe s'écrit sur place, ses sources à côté), la fiche d'une référence et la recherche. Tape [[ et un mot d'un passage surligné pour lier ce passage précis, et survole un passage cité (appui long sur le téléphone) pour voir sa page sans rien ouvrir.",
+    href: "#/etat-de-l-art",
+  },
+  {
     version: "0.76.0",
     title: "Le pupitre, pour travailler sur place",
     detail:

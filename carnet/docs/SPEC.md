@@ -293,7 +293,8 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   prend la place. Lien vers le lecteur avec retour « ← Notes » (ou « ← Hypothèse ») : la liste
   revient avec ses filtres (gardés dans l'adresse), sa position et le pupitre. Échap ferme ; les
   pages restent pour la fois suivante (bouton « Pupitre »). Propre à l'appareil
-  (`carnet.pupitre` dans le navigateur), un pupitre pour les notes et un pour les hypothèses.
+  (`carnet.pupitre` dans le navigateur) ; depuis 0.77.0, un seul pupitre pour toute l'appli,
+  rattaché à la page où il a été ouvert (il ne la suit pas sur une autre page).
   Page d'une hypothèse : un clic sur une pièce note de lecture l'ouvre dans sa page ;
   « Confronter » met côte à côte la première pièce « pour » (gardée) et une « contre » d'un autre
   article. Grille en extraits : un extrait ouvre le pupitre (Ctrl+clic : le lecteur). Sans PDF sur
@@ -323,6 +324,35 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   temps sont gardées) ; un message dit combien, « Voir » montre la première, « Annuler » remet
   tout. Tout bien placé et le PDF changé (même article, autre fichier) : la nouvelle empreinte
   est retenue. « vérifier les surlignages » au bas du lecteur relance la vérification.
+- **Le pupitre en écrivant** (0.77.0, `src/core/annotations/cited.ts`) : le pupitre s'ouvre là où
+  l'on écrit, pas seulement dans Notes de lecture. Chaque page donne sa suite de notes (J / K) :
+  le **plan de rédaction** (les notes placées, dans l'ordre du plan ; une note du plan → le
+  pupitre, la note montrée entourée dans le plan ; avec le pupitre ouvert, le plan passe sur une
+  colonne), l'**état de l'art** (les sources d'un paragraphe), la **fiche d'une référence** (ses
+  notes), la **recherche** (les notes trouvées, la liste reste). Ctrl+clic : le lecteur, dont le
+  bouton ← ramène à la page de départ. Le pupitre n'est à côté de la page que sur un écran large
+  (≥ 1 100 px) ; plus étroit (et sur le téléphone), par-dessus.
+- **Sources d'un paragraphe de l'état de l'art** : les notes qu'il cite, dans l'ordre du texte —
+  une citation entre « » qui reprend les premiers mots d'une note de la référence du paragraphe
+  ou d'une référence citée `[@BIB-…]` (lettres et chiffres seuls, au moins 12), un lien de
+  passage —, puis les autres notes de ces références (page, puis haut de page). Sous le
+  paragraphe : une pastille par source citée (« Martin et al. (2019), p. 7 »), « + n autres
+  notes ». Cliquer le paragraphe l'ouvre **sur place** (plus de fenêtre) ; sur un écran large,
+  ses sources s'ouvrent au pupitre à côté. Ctrl+Entrée enregistre, Échap abandonne (avec
+  confirmation s'il a changé). « → Paragraphe » d'un passage à citer ouvre l'éditeur en haut,
+  le passage au pupitre.
+- **Liens vers un passage** `[[BIB-001/<id>]]` (0.77.0) : `[[` propose aussi les notes de lecture
+  (« Passage », après les autres), Entrée écrit le lien ; il s'affiche « Auteurs (année), p. N »
+  et l'ouvre au pupitre sur la page où il est écrit (Ctrl+clic : le lecteur). Compté dans « Cité
+  dans » de la référence ; pas proposé comme pièce d'une hypothèse (la note l'est déjà). Le
+  brouillon Word le rend comme une citation.
+- **Aperçu d'un passage** (0.77.0) : survoler (PC, 350 ms) un lien de passage, une pastille de
+  source, une note du plan ou de la recherche montre une carte : la référence, la page autour du
+  passage (le PDF gardé sur l'appareil, ou celui de la démonstration), surligné comme au lecteur,
+  la note. Le cadre prend les lignes entières de la colonne du passage (calque texte de la page),
+  au plus 62 % de la largeur de la page pour rester lisible : les lignes coupées s'estompent sur
+  le bord. Sur le téléphone, un appui long (450 ms) ; le toucher qui suit n'ouvre pas le lien ;
+  toucher ailleurs ferme la carte. Sans PDF : la citation.
 
 - **Plan de rédaction** (`#/plan`) : le plan d'un chapitre (parties sur 3 niveaux, numérotées),
   les notes rangées sous chaque partie dans l'ordre du texte (clic depuis le panneau, glisser sur

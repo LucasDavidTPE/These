@@ -1,5 +1,5 @@
 import { RichText } from "../components/Markdown";
-import { useState, type CSSProperties, type DragEvent } from "react";
+import { useEffect, useState, type CSSProperties, type DragEvent } from "react";
 import { filterNotes, libraryNotes, libraryTags, quoteSource, type LibraryNote } from "../../core/annotations/library";
 import { colorOf } from "../../core/annotations/model";
 import {
@@ -33,6 +33,7 @@ import { LecturesNav } from "../components/LecturesNav";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
+import { pupitre, usePupitre, usePupitreList } from "../components/pupitre/store";
 
 const DRAG = "application/x-carnet-note";
 type Drag = { key: string; from: string | null };
@@ -74,6 +75,15 @@ export function PlanPage() {
   const [done, setDone] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
+  // The notes of the plan in the order of the text, on the pupitre beside it: J goes to the next one.
+  const sequence = [...new Set(plan.sections.flatMap((x) => x.notes.filter((k) => byKey.has(k))))];
+  usePupitreList("plan", sequence, "les notes du plan");
+  const desk = usePupitre();
+  const focusedKey = desk.open === "plan" ? desk.p.sheets[desk.p.focus]?.key : undefined;
+  useEffect(() => {
+    if (!focusedKey) return;
+    document.querySelector(`.plan-arbre [data-cle="${CSS.escape(focusedKey)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [focusedKey]);
 
   const flash = (what: string) => {
     setDone(what);
@@ -288,6 +298,7 @@ export function PlanPage() {
               onDragOver={(e) => allowDrop(e, s.id)}
               onDragLeave={() => over === s.id && setOver(null)}
               onDrop={(e, before) => drop(e, s.id, before)}
+              focusedKey={focusedKey}
             />
           ))}
           <form
@@ -328,10 +339,22 @@ export function PlanPage() {
 
 function NoteText({ n }: { n: LibraryNote }) {
   const q = n.a.quote.length > 280 ? `${n.a.quote.slice(0, 280).replace(/\s+\S*$/, "")}…` : n.a.quote;
+  const key = keyOfNote(n);
   return (
     <span className="plan-note-texte">
       {q ? <span className="plan-citation">« {q} »</span> : <span className="discret">[{n.a.kind === "zone" ? "figure" : "note"}]</span>}{" "}
-      <a className="discret petit" href={`#/lire/${n.refId}?note=${n.a.id}`} title="Voir dans le PDF">
+      <a
+        className="discret petit"
+        href={`#/lire/${n.refId}?note=${n.a.id}&depuis=plan`}
+        data-passage={key}
+        title="Le passage dans sa page, sur le pupitre (Ctrl+clic : le lecteur)"
+        onClick={(e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          e.stopPropagation();
+          pupitre.show(key);
+        }}
+      >
         ({quoteSource(n.a.page, n.ref, n.refId)})
       </a>
       {n.a.note ? (
@@ -361,6 +384,7 @@ function SectionCard({
   onDragLeave,
   onDrop,
   onAddNotes,
+  focusedKey,
 }: {
   s: PlanSection;
   number: string;
@@ -378,6 +402,7 @@ function SectionCard({
   onDragLeave(): void;
   onDrop(e: DragEvent, before?: string): void;
   onAddNotes(): void;
+  focusedKey?: string;
 }) {
   const [editText, setEditText] = useState(!!s.texte);
   const notes = s.notes.filter((k) => byKey.has(k));
@@ -459,7 +484,8 @@ function SectionCard({
             return (
               <li
                 key={k}
-                className="plan-note"
+                className={`plan-note${focusedKey === k ? " au-pupitre" : ""}`}
+                data-cle={k}
                 draggable
                 onDragStart={(e) => {
                   e.dataTransfer.setData(DRAG, JSON.stringify({ key: k, from: s.id } satisfies Drag));

@@ -116,7 +116,18 @@ function revealHit(root: HTMLElement | null, page: number): void {
 
 /** Reading a PDF and annotating it: highlights in five colours, notes, boxed figures. */
 /** Where the reader was opened from, to go back there as it was (filters, pupitre, scroll). */
-const FROM: Record<string, string> = { notes: "Notes", hypothese: "Hypothèse" };
+/** « ← Notes »: the page the reader was opened from (by its pupitre), to go back to it as it was left. */
+const FROM: Record<string, string> = {
+  notes: "Notes",
+  hypothese: "Hypothèse",
+  questions: "Hypothèse",
+  plan: "Plan",
+  "etat-de-l-art": "État de l'art",
+  lectures: "Fiche",
+  recherche: "Recherche",
+  jour: "Journal",
+  accueil: "Aujourd'hui",
+};
 
 export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: string; startPage?: number; focus?: string; initialQuery?: string; from?: string }) {
   const ws = useWs();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchorSummary, applyCheck, boxesOf, checkAnchors, commonLength, covers, findQuote, lettersUnder, locateQuote, pageLetters, samePlace, type PageText } from "./anchors";
+import { anchorSummary, applyCheck, boxesOf, checkAnchors, columnOf, commonLength, covers, findQuote, lettersUnder, locateQuote, pageLetters, samePlace, type PageText } from "./anchors";
 import type { Annotation, AnnotationDoc, Box } from "./model";
 
 const view = [0, 0, 600, 800];
@@ -174,5 +174,26 @@ describe("applying the check", () => {
     expect(applyCheck(doc, { moved: [], missing: ["a"], checked: 3 }, "ocr", 11)).toBe(doc);
     // Nothing checked (a scan): nothing to say it is the same article.
     expect(applyCheck(doc, { moved: [], missing: [], checked: 0 }, "ocr", 11)).toBe(doc);
+  });
+});
+
+describe("the column of a passage", () => {
+  // A page 600 × 800, y upwards: two columns, x 60–290 and 310–540; one line at y = 700.
+  const view = [0, 0, 600, 800];
+  const run = (x: number, w: number, y = 700) => ({ str: "word", transform: [10, 0, 0, 10, x, y], width: w, height: 10 });
+  const content = { items: [run(60, 50), run(113, 80), run(196, 94), run(310, 100), run(414, 126), run(60, 230, 650)] };
+  // The passage: the second word of the left column's line (y from the top: 800 − 700 − 8.5 = 91.5).
+  const box: Box = [113 / 600, 91.5 / 800, 80 / 600, 11 / 800];
+  it("runs on to the whole line of its column, not across the gutter", () => {
+    const [lo, hi] = columnOf(content, view, [box])!;
+    expect(lo).toBeCloseTo(60 / 600, 3);
+    expect(hi).toBeCloseTo(290 / 600, 3);
+  });
+  it("is the other column for a passage there, and nothing on an empty line", () => {
+    const [lo, hi] = columnOf(content, view, [[414 / 600, 91.5 / 800, 126 / 600, 11 / 800]])!;
+    expect(lo).toBeCloseTo(310 / 600, 3);
+    expect(hi).toBeCloseTo(540 / 600, 3);
+    expect(columnOf(content, view, [[0.1, 0.5, 0.2, 0.01]])).toBeNull();
+    expect(columnOf(content, view, [])).toBeNull();
   });
 });

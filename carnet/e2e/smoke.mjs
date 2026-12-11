@@ -1054,6 +1054,124 @@ try {
     await ctx.close();
   }
 
+  // The pupitre while writing: the notes of the plan, the sources of a paragraph of the state of
+  // the art (edited in place, its sources beside it), the notes of a reference and of a search, a
+  // passage link [[BIB-001/…]] typed in the journal. A passage shows its page on hover (a long
+  // press on a phone).
+  for (const [name, opts] of [
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+    ["téléphone (sombre)", { ...devices["Pixel 5"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const phone = name.startsWith("téléphone");
+    const where = phone ? "par-dessus" : "a-quai";
+    const nav = () => page.locator(".pupitre-nav span.petit").innerText().catch(() => "");
+    const opened = (what) => page.waitForSelector(`.pupitre.${where} .feuillet`, { timeout: 8000 }).catch(() => fail(`pupitre en écrivant ${name} : ${what}`));
+    const axe = async (what) => {
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () =>
+        (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+      );
+      for (const v of violations) fail(`pupitre en écrivant ${name} ${what} : accessibilité ${v}`);
+    };
+    // The passage shown on a hover (PC) or a long press (phone): its page around it.
+    const preview = async (sel, what) => {
+      await page.locator(sel).first().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      if (phone) {
+        await page.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          const r = el.getBoundingClientRect();
+          const o = { bubbles: true, pointerType: "touch", clientX: r.left + 4, clientY: r.top + 4, isPrimary: true };
+          el.dispatchEvent(new PointerEvent("pointerdown", o));
+          setTimeout(() => el.dispatchEvent(new PointerEvent("pointerup", o)), 650);
+        }, sel);
+      } else await page.hover(sel + " >> nth=0");
+      if (!(await page.waitForSelector(".apercu-passage .apercu-page-cadre.oui", { timeout: 10000 }).catch(() => null))) fail(`pupitre en écrivant ${name} : aperçu de la page du passage (${what})`);
+      if ((await page.locator(".pupitre").count()) && phone) fail(`pupitre en écrivant ${name} : l'appui long ouvre le passage (${what})`);
+    };
+
+    // The plan: a placed note opens on the pupitre, J goes to the next of the plan.
+    await page.goto(BASE + "#/plan");
+    await page.waitForSelector(".plan-arbre");
+    await page.click(".plan-arbre .plan-note >> nth=0 >> [data-passage]");
+    await opened("plan");
+    if (!/^1 \/ \d+$/.test((await nav()).trim())) fail(`pupitre en écrivant ${name} : plan, position ${await nav()}`);
+    await page.keyboard.press("j");
+    await page.waitForTimeout(300);
+    if (!(await nav()).startsWith("2 /")) fail(`pupitre en écrivant ${name} : plan, J`);
+    if (!phone && (await page.locator(".plan-note.au-pupitre").count()) !== 1) fail("pupitre en écrivant : plan, la note montrée n'est pas marquée");
+    await page.keyboard.press("Escape");
+
+    // The state of the art: the sources of a paragraph, its editor in place, sources beside it.
+    await page.goto(BASE + "#/etat-de-l-art");
+    await page.waitForSelector(".paragraphes");
+    const chips = await page.locator(".sources-ligne .puce-source").allInnerTexts();
+    if (chips.join("|") !== "Martin et al. (2019), p. 7|Martin et al. (2019), p. 9") fail(`pupitre en écrivant ${name} : sources du paragraphe (${chips.join("|")})`);
+    await preview(".sources-ligne .puce-source", "état de l'art");
+    if (!phone) await axe("aperçu");
+    await page.mouse.click(4, phone ? 200 : 840);
+    await page.waitForTimeout(300);
+    if (await page.locator(".apercu-passage").count()) fail(`pupitre en écrivant ${name} : l'aperçu ne se ferme pas`);
+    await page.click(".paragraphe >> text=Martin et al. relèvent");
+    await page.waitForSelector(".paragraphe-edition textarea", { timeout: 3000 }).catch(() => fail(`pupitre en écrivant ${name} : le paragraphe ne s'ouvre pas sur place`));
+    if (!phone) {
+      await opened("sources du paragraphe en l'écrivant");
+      if (!(await nav()).startsWith("1 / 4")) fail(`pupitre en écrivant : sources en l'écrivant, ${await nav()}`);
+      await axe("paragraphe et sources");
+    }
+    await page.locator(".paragraphe-edition textarea").press("Control+End");
+    await page.keyboard.type(" Relu.");
+    await page.keyboard.press("Control+Enter");
+    if (!(await page.waitForSelector(".paragraphe >> text=Relu.", { timeout: 3000 }).catch(() => null)) || (await page.locator(".paragraphe-edition").count()))
+      fail(`pupitre en écrivant ${name} : Ctrl+Entrée n'enregistre pas le paragraphe`);
+    await page.keyboard.press("Escape");
+
+    // A reference: its notes on the pupitre.
+    await page.goto(BASE + "#/lectures/BIB-001");
+    await page.waitForSelector(".notes-ref .annotation");
+    await page.click(".notes-ref .annotation >> nth=1");
+    await opened("notes de la fiche");
+    if (!(await nav()).startsWith("2 /")) fail(`pupitre en écrivant ${name} : fiche, ${await nav()}`);
+    await page.keyboard.press("Escape");
+
+    // The search: a note found opens on the pupitre, the results stay.
+    await page.goto(BASE + "#/recherche?q=specimens");
+    await page.waitForSelector(".liste-ligne[data-passage]");
+    await page.click(".liste-ligne[data-passage] >> nth=0");
+    await opened("note trouvée");
+    if (!page.url().includes("#/recherche?q=specimens")) fail(`pupitre en écrivant ${name} : la recherche est quittée`);
+    await page.keyboard.press("Escape");
+
+    // A passage linked from the journal: proposed while typing, previewed, opened on the pupitre.
+    await page.goto(BASE + "#/jour/2026-12-09");
+    await page.waitForSelector(".zone-notes");
+    await page.click(".zone-notes >> text=Écrire");
+    const area = page.locator(".zone-notes textarea");
+    await area.click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("\n\nVoir [[microstrains");
+    if (!(await page.waitForSelector(".liens-propositions >> text=Passage", { timeout: 3000 }).catch(() => null))) fail(`pupitre en écrivant ${name} : passage proposé`);
+    await page.keyboard.press("Enter");
+    if (!(await area.inputValue()).endsWith("Voir [[BIB-001/demo0003]]")) fail(`pupitre en écrivant ${name} : Entrée écrit [[BIB-001/demo0003]]`);
+    await page.click(".zone-notes >> text=Enregistrer");
+    const link = await page.waitForSelector(".zone-notes a[data-passage]", { timeout: 3000 }).catch(() => null);
+    if (!link || (await link.innerText()) !== "Bernard & Moreau (2017), p. 1") fail(`pupitre en écrivant ${name} : le lien du passage`);
+    await preview(".zone-notes a[data-passage]", "lien du journal");
+    await page.mouse.click(4, phone ? 120 : 840);
+    await page.waitForTimeout(500);
+    await page.click(".zone-notes a[data-passage]");
+    await opened("lien du journal");
+    if (!page.url().includes("#/jour/2026-12-09")) fail(`pupitre en écrivant ${name} : le lien quitte le journal`);
+    await page.keyboard.press("Escape");
+    for (const e of errors) fail(`pupitre en écrivant ${name} : ${e}`);
+    await ctx.close();
+  }
+
   // Highlights checked against the text of the PDF: one put three lines off its words (as a device
   // whose fonts set the text layer off would) is put back on them at the first opening; « Annuler »
   // puts it back where it was; the good ones are not touched.

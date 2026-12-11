@@ -1744,9 +1744,67 @@ details.carte > summary h2 {
   cursor: pointer;
 }
 
+.paragraphe-pied {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.paragraphe-pied > button {
+  margin-left: auto;
+}
+
 .paragraphe .genre {
   display: block;
   margin-bottom: 2px;
+}
+
+/* The passages a paragraph rests on: a chip each, the pupitre opens on it. */
+.sources-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 4px 0 0;
+}
+
+.sources-ligne .lien-texte {
+  width: auto;
+  color: var(--ton-lecture);
+  font-size: inherit;
+}
+
+.puce-source {
+  border: 1px solid color-mix(in srgb, var(--ton-lecture) 40%, var(--bord));
+  background: color-mix(in srgb, var(--ton-lecture) 9%, var(--surface));
+  color: var(--texte);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.puce-source:hover,
+.puce-source:focus-visible {
+  border-color: var(--ton-lecture);
+}
+
+/* A paragraph written in the page (the pupitre beside it). */
+.paragraphe-edition {
+  border-left: 3px solid var(--accent);
+}
+
+.paragraphe-edition h2 {
+  margin: 0 0 6px;
+}
+
+.paragraphe-edition-pied {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .photos {
@@ -4882,6 +4940,19 @@ kbd {
     display: none;
   }
 }
+/* The pupitre beside the plan: the notes to sort fold away (the « + » of a part opens them). */
+.coquille.avec-pupitre .plan-colonnes {
+  grid-template-columns: minmax(0, 1fr);
+}
+.coquille.avec-pupitre .plan-reserve.cote {
+  display: none;
+}
+.coquille.avec-pupitre .plan-ajouter-notes {
+  display: inline-flex;
+}
+.plan-note.au-pupitre {
+  box-shadow: 0 0 0 2px var(--ton-lecture);
+}
 .plan-ajout input:not([type="checkbox"]),
 .plan-ajout select {
   width: auto;
@@ -7981,6 +8052,78 @@ p.avertissement {
   margin: 0.2em 0;
 }
 
+/* A passage: its page around it. */
+.apercu-passage {
+  width: min(440px, calc(100vw - 16px));
+  max-height: min(70vh, 520px);
+}
+
+.apercu-page-cadre {
+  margin: 8px 0 4px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--bord);
+  line-height: 0;
+}
+
+.apercu-page-cadre.attente {
+  min-height: 90px;
+  background: linear-gradient(90deg, var(--surface-2), color-mix(in srgb, var(--surface-2) 40%, #fff), var(--surface-2));
+  background-size: 200% 100%;
+  animation: chargement-lueur 1.2s linear infinite;
+}
+
+.apercu-page-cadre.attente .apercu-page {
+  visibility: hidden;
+  height: 90px;
+}
+
+.apercu-page-cadre.non {
+  display: none;
+}
+
+.apercu-page {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* The lines go on past the crop: they fade out instead of stopping mid-word. */
+.apercu-page[data-coupe="droite"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+.apercu-page[data-coupe="gauche"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+
+.apercu-page[data-coupe="deux"] {
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+
+.apercu-citation {
+  margin: 8px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--ton-lecture);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+/* A long press shows the preview of a link on a phone, not the browser's menu. */
+@media (hover: none) {
+  a.lien-interne,
+  [data-passage] {
+    -webkit-touch-callout: none;
+  }
+}
+
+@keyframes chargement-lueur {
+  to {
+    background-position: -200% 0;
+  }
+}
+
 /* Backlinks */
 
 .liens-retour h2 {
@@ -8969,25 +9112,26 @@ button.dans-hypothese {
   }
 }
 
-.notes-et-pupitre {
+/* Beside the page shown (wide screen): the page keeps the room the pupitre leaves it. */
+.coquille {
   --pupitre-l: min(48vw, 760px);
 }
 
-.notes-et-pupitre[data-feuillets="2"],
-.notes-et-pupitre[data-feuillets="3"] {
+.coquille[data-feuillets="2"],
+.coquille[data-feuillets="3"] {
   --pupitre-l: max(560px, calc(100vw - var(--barre-l) - 400px));
 }
 
-.notes-et-pupitre.pupitre-large {
+.coquille.pupitre-large {
   --pupitre-l: calc(100vw - var(--barre-l));
 }
 
-.notes-et-pupitre.avec-pupitre {
+.coquille.avec-pupitre main {
   margin-right: calc(var(--pupitre-l) - 16px);
 }
 
-.notes-et-pupitre.avec-pupitre.pupitre-large .notes-page {
-  display: none;
+.coquille.avec-pupitre.pupitre-large main {
+  visibility: hidden;
 }
 
 .avec-pupitre .notes-page .annotations {

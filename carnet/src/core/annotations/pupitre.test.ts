@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_PUPITRE, closeSheet, confrontation, idOfKey, parsePupitre, positionIn, pupitreJson, refOfKey, replaceNote, showNote, stepIn, toggleKept } from "./pupitre";
+import { EMPTY_PUPITRE, closeSheet, confrontation, idOfKey, parsePupitre, positionIn, pupitreJson, refOfKey, replaceNote, showNote, stepIn, toggleKept, peekFrame } from "./pupitre";
 
 const A = "BIB-001/a";
 const B = "BIB-001/b";
@@ -112,5 +112,53 @@ describe("the pupitre", () => {
   it("splits a key into reference and note", () => {
     expect(refOfKey("BIB-012/abc/def")).toBe("BIB-012");
     expect(idOfKey("BIB-012/abc")).toBe("abc");
+  });
+});
+
+describe("the preview of a passage", () => {
+  it("shows the passage with its column and the lines around it", () => {
+    // One line in the left column of a two-column article.
+    const [x0, y0, x1, y1] = peekFrame([[0.08, 0.5, 0.38, 0.015]]);
+    expect(x0).toBeLessThanOrEqual(0.08 - 0.03);
+    expect(x1).toBeGreaterThanOrEqual(0.46);
+    expect(x1 - x0).toBeCloseTo(0.46, 3);
+    expect(y1 - y0).toBeCloseTo(0.14, 3);
+    expect(y0).toBeLessThan(0.5);
+    expect(y1).toBeGreaterThan(0.515);
+  });
+  it("stays inside the page, at its edges too", () => {
+    const top = peekFrame([[0.02, 0.005, 0.2, 0.012]]);
+    expect(top[0]).toBe(0);
+    expect(top[1]).toBe(0);
+    expect(top[3]).toBeCloseTo(0.14, 3);
+    const bottom = peekFrame([[0.6, 0.98, 0.39, 0.015]]);
+    expect(bottom[2]).toBe(1);
+    expect(bottom[3]).toBe(1);
+    expect(bottom[3] - bottom[1]).toBeCloseTo(0.14, 3);
+  });
+  it("shows the beginning of a long passage, and the whole width of a wide one", () => {
+    const boxes = Array.from({ length: 40 }, (_, i) => [0.1, 0.1 + i * 0.02, 0.8, 0.015] as const);
+    const f = peekFrame(boxes);
+    expect(f[1]).toBeCloseTo(0.07, 3);
+    expect(f[3] - f[1]).toBeCloseTo(0.42, 3);
+    expect(f[0]).toBeCloseTo(0.065, 3);
+    expect(f[2]).toBeCloseTo(0.935, 3);
+    expect(peekFrame([])).toEqual([0, 0, 1, 0.28]);
+  });
+  it("takes the whole column of the passage when it is known, at most a readable width around it", () => {
+    // A column of a two-column article: all of it.
+    const two = peekFrame([[0.3, 0.5, 0.1, 0.015]], [0.08, 0.47]);
+    expect(two[0]).toBeCloseTo(0.045, 3);
+    expect(two[2]).toBeCloseTo(0.505, 3);
+    // A full-width column: 62 % of the page around the passage, inside the column.
+    const one = peekFrame([[0.3, 0.5, 0.2, 0.015]], [0.1, 0.9]);
+    expect(one[2] - one[0]).toBeCloseTo(0.62, 3);
+    expect(one[0]).toBeCloseTo(0.09, 3);
+    const start = peekFrame([[0.1, 0.5, 0.2, 0.015]], [0.1, 0.9]);
+    expect(start[0]).toBeCloseTo(0.065, 3);
+    // A passage wider than that: all of it.
+    const wide = peekFrame([[0.1, 0.5, 0.8, 0.015]], [0.1, 0.9]);
+    expect(wide[0]).toBeCloseTo(0.065, 3);
+    expect(wide[2]).toBeCloseTo(0.935, 3);
   });
 });

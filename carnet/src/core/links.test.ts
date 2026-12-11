@@ -41,6 +41,10 @@ describe("links in the Markdown", () => {
     const used = new Set<string>();
     expect(draftText({ text: "Comme [[BIB-001]], le jour [[2026-12-08|du calage]].", reference: "" }, refs, used)).toBe("Comme Bernard & Moreau (2017), le jour du calage.");
     expect([...used]).toEqual(["BIB-001"]);
+    // A link to one of its passages cites it too, or keeps its own text.
+    const again = new Set<string>();
+    expect(draftText({ text: "Selon [[BIB-001/k3x9]], la limite ([[BIB-001/k3x9|p. 2]]).", reference: "" }, refs, again)).toBe("Selon Bernard & Moreau (2017), la limite (p. 2).");
+    expect([...again]).toEqual(["BIB-001"]);
   });
   it("writes links as text for Word", () => {
     expect(linksAsText("voir [[BIB-001]] et [[2026-12-08|ce jour-là]]")).toBe("voir BIB-001 et ce jour-là");

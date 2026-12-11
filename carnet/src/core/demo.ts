@@ -383,6 +383,15 @@ export function demoFiles(today: string): { path: string; content: string }[] {
         text: "Un seul jeu de paramètres décrit le comportement de toute une famille de matériaux, ce qui évite de recaler le modèle pour chaque formulation. [@BIB-001]\n\n$$E^*(i\\omega\\tau) = E_{00} + \\frac{E_0 - E_{00}}{1 + \\delta (i\\omega\\tau)^{-k} + (i\\omega\\tau)^{-h} + (i\\omega\\beta\\tau)^{-1}}$$",
       }),
     },
+    {
+      path: `bibliotheque/paragraphes/BIB-002-${d(-12)}-180000.md`,
+      content: paragraphContent({
+        reference: "BIB-002",
+        theme: "Échelle des essais",
+        date: d(-12),
+        text: "Martin et al. relèvent que « Few studies compare both scales on the same material. » (p. 7). Sur la piste, le module recalculé était plus faible qu'en laboratoire ([[BIB-002/demo0010|p. 9]]) : les petites éprouvettes ne voient pas les conditions aux limites de la structure. [@BIB-002]",
+      }),
+    },
     ...history,
     note(
       d(-2),

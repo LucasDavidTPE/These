@@ -419,3 +419,6 @@ These/                    ← dossier choisi une fois par PC
 - [x] 0.76.0 : pupitre « travailler sur place » (note, étiquettes, couleur, hypothèse et plan ;
       surligner sur la page), menu réduit avec le pupitre et Ctrl+B, surlignages vérifiés et
       replacés sur le texte du PDF à la première ouverture
+- [x] 0.77.0 : le pupitre en écrivant (plan de rédaction, sources d'un paragraphe de l'état de l'art
+      éditable sur place, fiche, recherche), liens vers un passage `[[BIB-001/…]]`, aperçu de la
+      page du passage au survol (appui long sur le téléphone)

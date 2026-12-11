@@ -54,6 +54,22 @@ export async function zoneImage(doc: PdfDocument, pageNumber: number, [x, y, w, 
   return new Promise((done) => out.toBlob(done, "image/png"));
 }
 
+/**
+ * A part of a page (fractions `[x0, y0, x1, y1]`) drawn `width` CSS pixels wide, sharp on the
+ * screen (the previews of a passage): only that part is drawn.
+ */
+export async function pageCrop(doc: PdfDocument, pageNumber: number, [x0, y0, x1, y1]: readonly [number, number, number, number], width: number): Promise<HTMLCanvasElement> {
+  const page = await doc.getPage(pageNumber);
+  const base = page.getViewport({ scale: 1 });
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const vp = page.getViewport({ scale: (width * dpr) / ((x1 - x0) * base.width) });
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round((x1 - x0) * vp.width));
+  c.height = Math.max(1, Math.round((y1 - y0) * vp.height));
+  await page.render({ canvas: c, viewport: vp, transform: [1, 0, 0, 1, -x0 * vp.width, -y0 * vp.height] }).promise;
+  return c;
+}
+
 // ---- The demonstration ------------------------------------------------------------------------
 
 /** The PDFs of the demonstration (`?demo`), on the site: fictional articles, never kept. */

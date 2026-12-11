@@ -578,3 +578,17 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     mots. « Annuler » les remet où ils étaient. Rouvrir l'article : plus de message. Au bas du
     lecteur, « vérifier les surlignages » → « tous sur leur texte » (ou le nombre replacé). Un PDF
     scanné : « une page sans texte (PDF scanné ?) », rien ne bouge.
+65. **Le pupitre en écrivant** (PC large) : Plan de rédaction, cliquer le lien d'une note placée →
+    sa page s'ouvre à droite, le plan passe sur une colonne, la note est entourée ; J → la note
+    suivante du plan. État de l'art : sous un paragraphe, « Sources : » et des pastilles ; cliquer
+    le paragraphe → il s'ouvre sur place, ses sources au pupitre à côté ; écrire, Ctrl+Entrée →
+    enregistré. « → Paragraphe » sur un passage à citer → l'éditeur en haut, le passage à droite.
+    Sur la fiche d'une référence, une note → le pupitre ; dans Recherche, une note trouvée → le
+    pupitre, la liste reste. Ctrl+clic sur une note du plan → le lecteur ; « ← Plan » → retour.
+66. **Liens vers un passage et aperçu** (PC puis téléphone) : dans la note du jour, taper
+    `[[` puis un mot d'un passage surligné → « Passage » proposé → Entrée → le lien s'écrit
+    `[[BIB-…/…]]` ; enregistrer : il s'affiche « Auteurs (année), p. N ». Survoler le lien → une
+    carte montre la page autour du passage, surligné ; le texte reste lisible, les lignes coupées
+    s'estompent au bord. Cliquer → le pupitre s'ouvre sur ce passage. Même survol sur une pastille
+    de l'état de l'art. Téléphone : appui long sur le lien → la carte ; toucher ailleurs → elle se
+    ferme ; un toucher court → le pupitre par-dessus.

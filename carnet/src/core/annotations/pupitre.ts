@@ -117,3 +117,48 @@ export function positionIn(sequence: readonly string[], key: string | undefined)
 
 export const refOfKey = (key: string) => key.slice(0, key.indexOf("/"));
 export const idOfKey = (key: string) => key.slice(key.indexOf("/") + 1);
+
+/** A part of a page: `[x0, y0, x1, y1]`, fractions of its width and height from the top left. */
+export type Frame = [number, number, number, number];
+
+/**
+ * What the preview of a passage shows of its page: the passage and a little around it — its whole
+ * column when known (`column`, fractions of the width), high enough to see the lines before and
+ * after, never half a page.
+ */
+export function peekFrame(boxes: readonly (readonly [number, number, number, number])[], column?: readonly [number, number] | null): Frame {
+  const minWidth = 0.46;
+  // Wider, the words get too small to read: a wide column is shown around the passage.
+  const maxWidth = 0.62;
+  const minHeight = 0.14;
+  const maxHeight = 0.42;
+  if (!boxes.length) return [0, 0, 1, minHeight * 2];
+  const clamp = (a: number, b: number, size: number): [number, number] => {
+    // [a, b] made at least `size` long around its middle, then kept inside the page.
+    const mid = (a + b) / 2;
+    let lo = Math.min(a, mid - size / 2);
+    let hi = Math.max(b, mid + size / 2);
+    if (lo < 0) [lo, hi] = [0, Math.min(1, hi - lo)];
+    if (hi > 1) [lo, hi] = [Math.max(0, lo - (hi - 1)), 1];
+    return [lo, hi];
+  };
+  const PAD_X = 0.035;
+  const PAD_Y = 0.03;
+  const p0 = Math.min(...boxes.map((b) => b[0])) - PAD_X;
+  const p1 = Math.max(...boxes.map((b) => b[0] + b[2])) + PAD_X;
+  let x0 = Math.min(p0, (column?.[0] ?? 1) - PAD_X);
+  let x1 = Math.max(p1, (column?.[1] ?? 0) + PAD_X);
+  if (x1 - x0 > maxWidth) {
+    const w = Math.max(maxWidth, p1 - p0);
+    const left = Math.max(x0, Math.min((p0 + p1) / 2 - w / 2, x1 - w));
+    [x0, x1] = [left, left + w];
+  }
+  let y0 = Math.min(...boxes.map((b) => b[1])) - PAD_Y;
+  let y1 = Math.max(...boxes.map((b) => b[1] + b[3])) + PAD_Y;
+  // A long passage: its beginning.
+  if (y1 - y0 > maxHeight) y1 = y0 + maxHeight;
+  [y0, y1] = clamp(y0, y1, minHeight);
+  const [l, r] = clamp(x0, x1, minWidth);
+  const r4 = (v: number) => Math.round(v * 10000) / 10000;
+  return [r4(l), r4(y0), r4(r), r4(y1)];
+}

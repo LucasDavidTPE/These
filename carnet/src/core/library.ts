@@ -405,8 +405,9 @@ export function draftText(p: Pick<Paragraph, "text" | "reference">, refs: Readon
     used.add(id);
     return citation(r) || r.titre;
   };
-  // A link to a reference is a citation too: [[BIB-020]] (or [[BIB-020|text]], which keeps its text).
-  let text = p.text.replace(/\[@(BIB-\d{3,})\]/g, (_, id: string) => cite(id)).replace(/\[\[(BIB-\d{3,})(?:\|([^[\]\n]+))?\]\]/g, (_, id: string, label?: string) => {
+  // A link to a reference is a citation too: [[BIB-020]] (or [[BIB-020|text]], which keeps its text),
+  // and so is a link to one of its passages, [[BIB-020/k3x9]].
+  let text = p.text.replace(/\[@(BIB-\d{3,})\]/g, (_, id: string) => cite(id)).replace(/\[\[(BIB-\d{3,})(?:\/[^[\]|\n]+)?(?:\|([^[\]\n]+))?\]\]/g, (_, id: string, label?: string) => {
     const c = cite(id);
     return label ? label.trim() : c;
   });

@@ -22,9 +22,9 @@ import { readingSession } from "../../core/planning";
 import { library, planning, paragraphs } from "../../core/views";
 import { annotationsOf, colorNames, ficheFromNotes, ficheMapping, libraryNotes, relatedRefs } from "../../core/annotations/library";
 import { lastPage } from "../../platform/prefs";
-import { PLAN_PATH, parsePlan, sectionsOfReference } from "../../core/annotations/plan";
+import { PLAN_PATH, noteKey, parsePlan, sectionsOfReference } from "../../core/annotations/plan";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
-import { go } from "../router";
+import { pupitre, usePupitre, usePupitreList } from "../components/pupitre/store";
 import { findPdf, folderSupported, openFile } from "../../platform/folder";
 import { pdfMissing, pdfName } from "../../core/biblio/pdfImport";
 import { useToday, useWs } from "../context";
@@ -95,6 +95,11 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const [filled, setFilled] = useState(false);
   const endPrint = useCallback(() => setPrinting(false), []);
   const photosRef = useRef<HTMLElement>(null);
+  // Its notes on the pupitre, beside the reading sheet being filled (J / K go through them).
+  const desk = usePupitre();
+  const noteKeys = annotationsOf(ws, id).annotations.map((a) => noteKey(id, a.id));
+  usePupitreList("lectures", noteKeys, "les notes de la référence");
+  const focusedKey = desk.open === "lectures" ? desk.p.sheets[desk.p.focus]?.key : undefined;
   useEffect(() => {
     if (!toPhotos) return;
     // After the router's scroll to the top and the page's layout.
@@ -309,7 +314,9 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
           <>
             <div className="annotations">
               {(allNotes ? notes : notes.slice(0, 5)).map((a) => (
-                <AnnotationCard key={a.id} a={a} selected={false} tagSuggestions={[]} onSelect={() => go(`#/lire/${id}?note=${a.id}`)} />
+                <div key={a.id} className={`note-ligne${focusedKey === noteKey(id, a.id) ? " focus" : ""}`} data-cle={noteKey(id, a.id)}>
+                  <AnnotationCard a={a} selected={false} tagSuggestions={[]} onSelect={() => pupitre.show(noteKey(id, a.id))} />
+                </div>
               ))}
             </div>
             <p className="petit ligne-outils">

@@ -1,30 +1,47 @@
 /**
- * What is on the pupitre of this device, shared by the pages that open notes on it (Notes de
- * lecture, a hypothesis…): kept in localStorage, so that it is still there after a trip to the
- * reader or a reload. The demonstration has its own.
+ * What is on the pupitre of this device: one desk for the whole Carnet, opened from a page (Notes de
+ * lecture, the plan, the state of the art, a reference, a hypothesis, a link to a passage…) and
+ * shown on that page. Kept in localStorage, so that it is still there after a trip to the reader or
+ * a reload. The demonstration has its own.
  */
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { EMPTY_PUPITRE, closeSheet, parsePupitre, pupitreJson, replaceNote, showNote, toggleKept, type Pupitre } from "../../../core/annotations/pupitre";
 import { prefs } from "../../../platform/prefs";
+import { parseHash } from "../../router";
 
 const demo = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("demo");
 const KEY = demo ? "carnet.demo.pupitre" : "carnet.pupitre";
 const ZOOMS = [1, 1.25, 1.5, 2];
 
-export type Host = "notes" | "hypothese";
-const HOSTS: readonly string[] = ["notes", "hypothese"];
+/** The page the pupitre is shown on: the first part of its address (« notes », « plan »…), « accueil » for Today. */
+export type Host = string;
+const HOST = /^[a-z][a-z-]{0,30}$/;
+/** Names of 0.75: the hypothesis page was « hypothese ». */
+const RENAMED: Record<string, Host> = { hypothese: "questions" };
+
+export const hostOf = (page: string): Host => page || "accueil";
+/** The page shown now. */
+export const hereHost = (): Host => hostOf(typeof window === "undefined" ? "" : parseHash(window.location.hash).page);
+
+/** The list a page offers to the pupitre: J / K move through it; `dock`: beside the page on a wide screen. */
+export interface PupitreList {
+  host: Host;
+  sequence: readonly string[];
+  label: string;
+  dock: boolean;
+}
 
 interface State {
   p: Pupitre;
-  /** The page it is shown on (« notes », « hypothese »), or null: put away, its sheets kept for next time. */
+  /** The page it is shown on, or null: put away, its sheets kept for next time. */
   open: Host | null;
-  /** Whole width: the list folded away (PC). */
+  /** Whole width: the page folded away (PC). */
   wide: boolean;
   zoom: number;
   /** Counts the jumps to a note: its passage flashes again each time. */
   flash: number;
-  /** Shown beside the list (PC): the side menu folds to its icons meanwhile. Not kept. */
-  docked: boolean;
+  /** What the page shown offers (not kept). */
+  list: PupitreList | null;
 }
 
 const read = (): State => {
@@ -37,11 +54,11 @@ const read = (): State => {
   })();
   return {
     p: parsePupitre(prefs.get(KEY)),
-    open: typeof raw.open === "string" && HOSTS.includes(raw.open) ? (raw.open as Host) : null,
+    open: typeof raw.open === "string" && HOST.test(raw.open) ? (RENAMED[raw.open] ?? raw.open) : null,
     wide: raw.wide === true,
     zoom: ZOOMS.includes(Number(raw.zoom)) ? Number(raw.zoom) : 1,
     flash: 0,
-    docked: false,
+    list: null,
   };
 };
 
@@ -66,14 +83,13 @@ export function usePupitre(): State {
 }
 
 export const pupitre = {
-  /** The pupitre says whether it is beside the list (it alone knows the width it has). */
-  setDocked(docked: boolean): void {
-    if (docked === state.docked) return;
-    state = { ...state, docked };
+  /** A page says what it offers (from `usePupitreList`). */
+  setList(list: PupitreList | null): void {
+    state = { ...state, list };
     for (const l of listeners) l();
   },
-  /** Opens a note on the pupitre (in the sheet that follows the list). */
-  show(key: string, host: Host): void {
+  /** Opens a note on the pupitre (in the sheet that follows the list), on the page shown. */
+  show(key: string, host: Host = hereHost()): void {
     set({ p: showNote(state.p, key), open: host, flash: state.flash + 1 });
   },
   /** Another note in the same sheet (J / K, a highlight clicked in its page). */
@@ -81,7 +97,7 @@ export const pupitre = {
     set({ p: replaceNote(state.p, index, key), flash: state.flash + 1 });
   },
   /** Puts these sheets on the pupitre (a confrontation). */
-  put(p: Pupitre, host: Host): void {
+  put(p: Pupitre, host: Host = hereHost()): void {
     if (p.sheets.length) set({ p, open: host, flash: state.flash + 1 });
   },
   focus(index: number): void {
@@ -99,7 +115,7 @@ export const pupitre = {
   hide(): void {
     set({ open: null, wide: false });
   },
-  reopen(host: Host): void {
+  reopen(host: Host = hereHost()): void {
     if (state.p.sheets.length) set({ open: host });
   },
   toggleWide(): void {
@@ -112,3 +128,17 @@ export const pupitre = {
   },
   canZoom: (delta: number) => (delta > 0 ? state.zoom < ZOOMS[ZOOMS.length - 1]! : state.zoom > ZOOMS[0]!),
 };
+
+/**
+ * A page offers its notes to the pupitre while it is shown: J / K go through `sequence`, and the
+ * pupitre stands beside the page on a wide screen when `dock` (over it otherwise).
+ */
+export function usePupitreList(host: Host, sequence: readonly string[], label: string, dock = true): void {
+  const keys = sequence.join("\n");
+  useEffect(() => {
+    pupitre.setList({ host, sequence: keys ? keys.split("\n") : [], label, dock });
+    return () => {
+      if (state.list?.host === host) pupitre.setList(null);
+    };
+  }, [host, keys, label, dock]);
+}

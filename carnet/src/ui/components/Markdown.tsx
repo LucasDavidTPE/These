@@ -6,6 +6,7 @@ import type { Workspace } from "../../core/store/workspace";
 import { texPlain } from "../../core/tex";
 import { drawMath, loadedMath, loadMath } from "../../platform/math";
 import { AppContext } from "../context";
+import { hereHost, pupitre } from "./pupitre/store";
 
 const noSubscription = () => () => undefined;
 
@@ -32,6 +33,24 @@ function WikiLink({ target, label }: { target: string; label?: string }) {
       <span className="lien-casse" title={`Rien ne s'appelle « ${target} » : ce lien ne mène nulle part`}>
         {label ?? target}
       </span>
+    );
+  // A passage of a reading opens in its page on the pupitre (Ctrl+clic: in the reader).
+  if (t.kind === "passage")
+    return (
+      <a
+        className="lien-interne"
+        href={`${t.href}&depuis=${hereHost()}`}
+        data-ton={LINK_KINDS[t.kind].tone}
+        data-passage={t.key}
+        onClick={(e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          pupitre.show(t.key);
+        }}
+      >
+        {label ? label : t.title}
+      </a>
     );
   return (
     <a className="lien-interne" href={t.href} data-ton={LINK_KINDS[t.kind].tone} data-lien={t.key}>

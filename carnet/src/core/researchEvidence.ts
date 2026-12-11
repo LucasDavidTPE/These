@@ -123,7 +123,7 @@ export function suggestEvidence(ws: Reader, query: string, today: string, limit 
     .filter((f) => !words.length || words.every((w) => normalize(`${figureTitle(f)} ${f.name} ${f.path}`).includes(w)))
     .slice(0, words.length ? 3 : 2);
   for (const f of figures) out.push({ cible: f.path, kind: "figure", title: figureTitle(f), detail: f.path.split("/")[1] ?? "" });
-  for (const t of suggestLinks(ws, query, today, limit)) if (t.kind !== "hypothese" && t.kind !== "question") out.push({ cible: t.key, kind: t.kind, title: t.title, detail: t.detail });
+  for (const t of suggestLinks(ws, query, today, limit)) if (t.kind !== "hypothese" && t.kind !== "question" && t.kind !== "passage") out.push({ cible: t.key, kind: t.kind, title: t.title, detail: t.detail });
   return out.slice(0, limit);
 }
 
