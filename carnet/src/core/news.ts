@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.83.0",
+    title: "D'où vient chaque figure du manuscrit",
+    detail:
+      "Dans l'onglet Figures du manuscrit, « Source… » rattache à chaque figure le fichier d'où elle vient : un script Python du Carnet (Ouvrir, Relancer), une figure du Carnet, un classeur Excel ou une présentation PowerPoint sur OneDrive (colle son lien : « Ouvrir dans Excel » ouvre le fichier d'origine sur ton PC), ou un fichier de ton PC. La source suit sa figure d'une version du Word à l'autre, même renumérotée. Les graphiques Excel collés dans Word apparaissent enfin, avec leurs données à télécharger ; le Carnet te propose la figure de campagne qui ressemble à une légende et te prévient quand une figure est plus ancienne que son script. Ton fichier Word n'est jamais modifié.",
+    href: "#/manuscrits",
+  },
+  {
     version: "0.82.0",
     title: "Les PDF scannés deviennent lisibles",
     detail:
