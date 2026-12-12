@@ -5,6 +5,8 @@
 // - Activate: the caches of older versions are deleted.
 // - Pages: network first (a new version shows up at once when online), cache if offline.
 // - Built files (names with a hash): cache first. Other sites (GitHub API): not touched.
+// - Python (pyodide/<version>/…, ≈ 45 Mo): never at installation; kept at first use in its own
+//   cache « carnet-pyodide-<version> », which outlives the updates of the app (no new download).
 const CACHE = "carnet-__VERSION__";
 const PRECACHE = __PRECACHE__;
 
@@ -22,7 +24,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("carnet-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("carnet-") && !k.startsWith("carnet-pyodide-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -48,6 +50,31 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  const py = /\/pyodide\/([^/]+)\//.exec(url.pathname);
+  if (py) {
+    const name = `carnet-pyodide-${py[1]}`;
+    e.respondWith(
+      caches.open(name).then(async (c) => {
+        // The manifest may change with the build (network first); the rest is named after its version.
+        if (url.pathname.endsWith("/carnet-pyodide.json")) {
+          try {
+            const res = await withTimeout(fetch(req), 4000);
+            if (res.ok) c.put(req, res.clone()).catch(() => undefined);
+            return res;
+          } catch {
+            return (await c.match(req, { ignoreSearch: true })) || Response.error();
+          }
+        }
+        const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) c.put(req, res.clone()).catch(() => undefined);
+        return res;
+      }),
+    );
+    return;
+  }
 
   if (req.mode === "navigate") {
     e.respondWith(

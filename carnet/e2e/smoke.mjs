@@ -6,7 +6,7 @@
  * Every page passes the WCAG 2 A/AA checks of axe-core (contrast in both themes, names, roles).
  */
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
 import { FakeGitHub } from "./fake-github.mjs";
@@ -40,6 +40,7 @@ const PAGES = [
   "#/campagnes",
   "#/campagnes/serie-a",
   "#/campagnes/tsrst-serie-b",
+  "#/python",
   "#/manuscrits",
   "#/manuscrits/these",
   "#/echeances",
@@ -1394,6 +1395,119 @@ try {
       if ((await page.locator(".biblio-absentes").count()) || (await page.locator(".ms-biblio ol.biblio-liste > li").count()) !== 6) fail(`bibliographie ${name} : les citations ajoutées ne sont pas retrouvées`);
     } finally {
       for (const e of errors) fail(`bibliographie ${name} : ${e}`);
+      await ctx.close();
+    }
+  }
+
+  // Python in the Carnet: the page (PC and phone), a script created, listed and deleted (into
+  // .supprimes). Once, on the PC, a real run with Pyodide served by the site itself: print, an
+  // error shown at its line, a matplotlib figure kept in the repository with its script.
+  {
+    const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).dependencies.pyodide;
+    const assets = new URL(`../dist/pyodide/${version}/carnet-pyodide.json`, import.meta.url);
+    const packaged = existsSync(assets) && Object.keys(JSON.parse(readFileSync(assets, "utf8")).packages).includes("matplotlib");
+    if (!packaged) {
+      if (process.env.CI) fail("python : Pyodide et matplotlib absents de dist/ (scripts/pyodide-assets.mjs n'a pas tourné)");
+      else console.log("python : fichiers de Pyodide (avec matplotlib) absents de dist/ — exécution réelle non testée (npm run pyodide, puis npm run build)");
+    }
+    const fileIn = (page, path) =>
+      page.evaluate(async (path) => {
+        const db = await new Promise((r) => (indexedDB.open("carnet-demo", 1).onsuccess = (e) => r(e.target.result)));
+        const rec = await new Promise((r) => (db.transaction("fichiers").objectStore("fichiers").get(path).onsuccess = (e) => r(e.target.result)));
+        return rec && !rec.deleted ? rec.content : null;
+      }, path);
+    for (const [name, opts] of [
+      ["PC", { viewport: { width: 1440, height: 860 } }],
+      ["téléphone (sombre)", { ...devices["Pixel 5"], colorScheme: "dark" }],
+    ]) {
+      const ctx = await browser.newContext({ ...opts, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block" });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+      page.on("dialog", (d) => void d.accept());
+      const phone = name.startsWith("téléphone");
+      const axe = async (what) => {
+        await page.evaluate(AXE);
+        const violations = await page.evaluate(async () =>
+          (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+        );
+        for (const v of violations) fail(`python ${name} ${what} : accessibilité ${v}`);
+      };
+      if (phone) {
+        await page.goto(BASE + "#/plus");
+        await page.click('main a[href="#/python"]');
+      } else {
+        await page.goto(BASE + "#/");
+        await page.waitForSelector("main .page");
+        await page.keyboard.press("Control+k");
+        await page.keyboard.type("python");
+        await page.waitForSelector('[role="dialog"] >> text=Python', { timeout: 3000 }).catch(() => fail("python : absent de la palette (Ctrl+K)"));
+        await page.waitForTimeout(200);
+        await page.keyboard.press("Enter");
+      }
+      if (!(await page.waitForSelector(".code-editeur textarea", { timeout: 8000 }).catch(() => null))) fail(`python ${name} : la page ne s'ouvre pas`);
+      if (!(await page.inputValue(".code-editeur textarea")).includes("Courbe maîtresse")) fail(`python ${name} : le script de la démonstration n'est pas ouvert`);
+      await axe("page");
+      // A new script, in no campaign: written from the template, opened, listed.
+      await page.fill('input[aria-label="Nom du nouveau script"]', "Essai du test");
+      await page.selectOption('select[aria-label="Campagne du nouveau script"]', "");
+      await page.click('.python-nouveau button[type="submit"]');
+      await page.waitForTimeout(300);
+      if (!page.url().includes("script=scripts%2Fessai_du_test.py")) fail(`python ${name} : nouveau script non ouvert (${page.url()})`);
+      if (!(await fileIn(page, "scripts/essai_du_test.py"))?.includes("import carnet")) fail(`python ${name} : nouveau script non enregistré`);
+      const listed = phone ? await page.locator(".python-choix option").allInnerTexts() : await page.locator(".python-liste button").allInnerTexts();
+      if (!listed.includes("essai_du_test.py") || !listed.includes("courbe_maitresse.py")) fail(`python ${name} : liste des scripts ${JSON.stringify(listed)}`);
+      const area = page.locator(".code-editeur textarea");
+      // Tab puts four spaces; the code typed is saved by itself.
+      await area.fill("def f():");
+      await area.press("End");
+      await area.press("Enter");
+      await area.type("return 1");
+      if ((await area.inputValue()) !== "def f():\n    return 1") fail(`python ${name} : retrait après « : » (${JSON.stringify(await area.inputValue())})`);
+      await page.waitForTimeout(1400);
+      if ((await fileIn(page, "scripts/essai_du_test.py")) !== "def f():\n    return 1") fail(`python ${name} : le code tapé n'est pas enregistré`);
+
+      if (!phone && packaged) {
+        const ran = async (code) => {
+          await area.fill(code);
+          await area.press("Control+Enter");
+          for (let i = 0; i < 480 && !/^(Terminé|Erreur)/.test(await page.locator(".python-etat").innerText()); i++) await page.waitForTimeout(250);
+          return page.locator(".python-etat").innerText();
+        };
+        const started = Date.now();
+        const st = await ran('print("ok")\nimport matplotlib.pyplot as plt\nplt.plot([1, 2, 3], [1, 4, 9])\nplt.title("Carré du test")\nplt.show()\n');
+        console.log(`python : premier lancement (téléchargement compris) en ${((Date.now() - started) / 1000).toFixed(1)} s`);
+        if (!st.startsWith("Terminé")) fail(`python : exécution (${st})`);
+        if (!(await page.locator(".python-console").innerText()).includes("ok")) fail("python : print(\"ok\") n'apparaît pas");
+        if ((await page.locator(".python-figure img").count()) !== 1) fail("python : la figure matplotlib n'est pas montrée");
+        await page.click(".python-figure >> text=Enregistrer la figure");
+        await page.click(".python-figure form button[type=submit]");
+        await page.waitForSelector(".python-enregistree", { timeout: 8000 }).catch(() => fail("python : figure non enregistrée"));
+        const svg = await fileIn(page, "figures/carre-du-test.svg");
+        const rec = JSON.parse((await fileIn(page, "figures/carre-du-test.json")) ?? "{}");
+        if (!svg?.includes("<svg")) fail("python : SVG de la figure absent du dépôt");
+        if (rec.script !== "scripts/essai_du_test.py" || rec.capture !== 1) fail(`python : fiche de la figure ${JSON.stringify(rec)}`);
+        await axe("après exécution");
+        // An error: where it is, the line marked.
+        const err = await ran("x = 1\nprint(x / 0)\n");
+        if (!err.startsWith("Erreur") || !(await page.locator(".python-erreur strong").innerText()).startsWith("Ligne 2 — ZeroDivisionError")) fail("python : erreur et sa ligne");
+        if ((await page.locator(".code-gouttiere .erreur").innerText()) !== "2") fail("python : la ligne de l'erreur n'est pas marquée");
+        // The demonstration script: its figure goes to the campaign through carnet.figure.
+        await page.click('.python-liste button:has-text("courbe_maitresse.py")');
+        const demo = await ran(await area.inputValue());
+        if (!demo.startsWith("Terminé")) fail(`python : script de la démonstration (${demo})`);
+        if (!(await fileIn(page, "campagnes/serie-a/figures/courbe-maitresse.svg"))?.includes("Courbe maîtresse")) fail("python : carnet.figure n'a pas remplacé la figure de la campagne");
+        if ((await page.locator(".python-figure").count()) !== 2) fail("python : les deux figures de la démonstration");
+        await page.click('.python-liste button:has-text("essai_du_test.py")');
+      }
+
+      // Deleted: into .supprimes, gone from the list.
+      await page.click('button[aria-label="Supprimer le script"]');
+      await page.waitForTimeout(300);
+      if (!(await fileIn(page, "scripts/.supprimes/essai_du_test.py"))) fail(`python ${name} : script supprimé non rangé dans .supprimes`);
+      if (await fileIn(page, "scripts/essai_du_test.py")) fail(`python ${name} : script supprimé encore là`);
+      for (const e of errors) fail(`python ${name} : ${e}`);
       await ctx.close();
     }
   }

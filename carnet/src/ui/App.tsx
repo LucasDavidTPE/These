@@ -54,6 +54,7 @@ const ReaderPage = lazy(() => import("./pages/ReaderPage").then((m) => ({ defaul
 const PlanPage = lazy(() => import("./pages/PlanPage").then((m) => ({ default: m.PlanPage })));
 const NotesPage = lazy(() => import("./pages/NotesPage").then((m) => ({ default: m.NotesPage })));
 const FocusPage = lazy(() => import("./pages/FocusPage").then((m) => ({ default: m.FocusPage })));
+const PythonPage = lazy(() => import("./pages/PythonPage").then((m) => ({ default: m.PythonPage })));
 const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 
 /** Families of pages, one hue each (the icon tiles of the menu and of « Plus »). */
@@ -184,6 +185,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "campagnes":
       page = route.args[0] ? <CampaignPage key={route.args[0]} slug={route.args[0]} /> : <CampaignsPage />;
       break;
+    case "python":
+      page = <PythonPage key={route.query.get("relancer") ?? ""} script={route.query.get("script") ?? undefined} relancer={route.query.get("relancer") ?? undefined} />;
+      break;
     case "manuscrits":
       page = route.args[0] ? <ManuscriptPage key={route.args[0]} projet={route.args[0]} /> : <ManuscriptsPage />;
       break;
@@ -304,6 +308,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           <NavLink href="#/manuscrits" icon="manuscrit" tone="ecriture" label="Manuscrits" active={p === "manuscrits"} />
           <NavLink href="#/lexique" icon="sigma" tone="ecriture" label="Lexique" active={p === "lexique"} />
           <NavLink href="#/campagnes" icon="essai" tone="essais" label="Campagnes" active={p === "campagnes"} />
+          <NavLink href="#/python" icon="code" tone="essais" label="Python" active={p === "python"} />
           <span className="nav-separateur" aria-hidden />
           <NavLink href="#/tableau" icon="tableau" tone="pilotage" label="Tableau de bord" active={p === "tableau" || p === "rapport" || p === "annee"} />
           <FocusNavLink active={p === "concentration"} />
@@ -382,6 +387,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
             "boite",
             "etat-de-l-art",
             "campagnes",
+            "python",
             "manuscrits",
             "lexique",
             "questions",

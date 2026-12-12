@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.81.0",
+    title: "Python dans le Carnet",
+    detail:
+      "Écris et exécute tes scripts Python directement dans le Carnet (numpy, pandas, matplotlib, scipy) : la sortie, les erreurs à leur ligne et les figures s'affichent à côté du code. Le même script marche dans VS Code. Les données sont lues dans les dossiers de ce PC (ou les fichiers choisis sur le téléphone), jamais envoyées. « Enregistrer la figure » la range dans la campagne avec son script ; depuis la figure, « Relancer » la refait. Environ 27 Mo au premier lancement, puis hors connexion.",
+    href: "#/python",
+  },
+  {
     version: "0.80.0",
     title: "La bibliographie de tes manuscrits, et tous ses PDF d'un coup",
     detail:

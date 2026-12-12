@@ -432,3 +432,8 @@ These/                    ← dossier choisi une fois par PC
       Word retrouvées dans la bibliothèque, « Citée dans… » à la main, filtre « Citées dans » de
       Lectures, citations absentes ajoutées d'un clic) et l'archive .zip de ses PDF (numérotés,
       BibTeX, RIS, MANQUANTS.txt)
+- [x] 0.81.0 : Python dans le Carnet (Pyodide servi par le site, ≈ 27 à 45 Mo au premier
+      lancement puis hors connexion) : page Python (scripts du dépôt, éditeur, sortie, erreurs à
+      leur ligne, « Arrêter »), données copiées à la demande depuis les dossiers du PC, figures
+      enregistrées avec leur script, « Ouvrir le script » et « Relancer » depuis une figure ; le même
+      script tourne dans VS Code

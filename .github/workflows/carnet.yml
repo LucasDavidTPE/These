@@ -36,7 +36,15 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run test:python
+      # Python dans le Carnet : l'archive de Pyodide (≈ 340 Mo, empreinte vérifiée) est gardée d'une
+      # construction à l'autre ; seuls le cœur et numpy, pandas, matplotlib, scipy vont dans le site.
+      - uses: actions/cache@v4
+        with:
+          path: carnet/.cache/pyodide
+          key: pyodide-${{ hashFiles('carnet/scripts/pyodide-assets.mjs') }}
       - run: npm run build
+        env:
+          CARNET_PYODIDE_EXIGER: "1"
       - name: Test dans un navigateur (pages et actions du quotidien, démonstration)
         run: |
           npx playwright install --with-deps chromium

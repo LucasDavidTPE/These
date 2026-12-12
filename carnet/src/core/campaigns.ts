@@ -295,7 +295,8 @@ export const campaignFigures = (ws: FileLister, slug: string) => figuresIn(ws, `
 export function campaignScripts(ws: FileLister, slug: string): string[] {
   return ws
     .list(`${CAMPAIGNS_DIR}/${slug}/scripts`)
-    .filter((r) => r.path.endsWith(".py"))
+    // Not the deleted ones (scripts/.supprimes/) nor those of subfolders.
+    .filter((r) => r.path.endsWith(".py") && r.path.slice(`${CAMPAIGNS_DIR}/${slug}/scripts/`.length).indexOf("/") < 0)
     .map((r) => r.path);
 }
 

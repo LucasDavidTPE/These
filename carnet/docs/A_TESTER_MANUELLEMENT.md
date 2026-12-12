@@ -642,3 +642,19 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     Importer `bibliographie.ris` dans Zotero (collection vide) : regarder si les PDF sont joints.
     Depuis Lectures, filtrer puis « Télécharger les PDF (n) » → la liste filtrée. Un gros manuscrit
     (100 références et plus) : l'avancement s'affiche, le navigateur ne se fige pas.
+74. **Python dans le Carnet** (PC, Edge ou Chrome, connecté) : Ctrl+K « python » → la page, le
+    script de la campagne ouvert. « Exécuter » → « Téléchargement de Python… x / y Mo (une seule
+    fois) », puis la sortie et les figures. Relancer : quelques secondes, sans téléchargement.
+    Couper le réseau (mode avion), recharger, « Exécuter » → ça marche hors connexion.
+    « Enregistrer la figure » → elle apparaît dans la galerie de la campagne ; l'ouvrir →
+    « Ouvrir le script », « Relancer » (la figure est remplacée, « Versions » montre l'ancienne).
+    Un script `while True: pass` → « Arrêter » → « Arrêté », le lancement suivant marche.
+    Une erreur (`print(1/0)`) → « Ligne n — ZeroDivisionError », la ligne marquée en rouge, un clic
+    sur « ligne n » y amène le curseur. Un vrai script de campagne avec
+    `carnet.donnees("essais:…")` : « Choisir le dossier « essais »… » → la clé USB → il tourne,
+    `pd.read_csv` lit le fichier ; le même script dans VS Code donne la même figure.
+75. **Python sur le téléphone** : Plus → Python → « Exécuter » le script de la démonstration
+    (≈ 27 Mo la première fois, en Wi-Fi) → la sortie s'affiche, la page y descend. Un script qui
+    lit `carnet.donnees("essais:…/E3.csv")` → « Choisir E3.csv… » → le fichier → le script
+    repart et se termine.
+

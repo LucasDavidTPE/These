@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string; dependencies: Record<string, string> };
 
 /**
  * Content Security Policy of the published site: scripts and styles from the site only, network
@@ -33,7 +33,8 @@ function contentSecurityPolicy(): Plugin {
 /**
  * The service worker of this build (src/sw.template.js): its cache is named after the build, and
  * lists every file to download at installation (so that pages never opened yet work offline),
- * except the PDF reader, cached on first use.
+ * except the PDF reader, cached on first use, and Python (public/pyodide/, ≈ 45 Mo, written by
+ * scripts/pyodide-assets.mjs): kept in its own cache at the first « Exécuter » (see sw.template.js).
  */
 function serviceWorker(): Plugin {
   return {
@@ -47,7 +48,8 @@ function serviceWorker(): Plugin {
           relative(fileURLToPath(new URL("./public", import.meta.url)), join(e.parentPath, e.name))
             .split(sep)
             .join("/"),
-        );
+        )
+        .filter((f) => !f.startsWith("pyodide/"));
       // The PDF reader is cached on first use; formula fonts only in woff2 (every browser reads it).
       const lazy = (f: string) => /(^|\/)pdf[.-]/.test(f) || /KaTeX_.*\.(woff|ttf)$/.test(f);
       const precache = [
@@ -71,7 +73,9 @@ export default defineConfig({
   // Chemins relatifs : l'appli marche quelle que soit l'adresse où elle est publiée.
   base: "./",
   plugins: [react(), contentSecurityPolicy(), serviceWorker()],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __PYODIDE_VERSION__: JSON.stringify(pkg.dependencies.pyodide) },
+  // The Python worker is a module (it imports Pyodide from the site at run time).
+  worker: { format: "es" },
   // Fonts stay files: the CSP refuses fonts in data: URLs (KaTeX has a few very small ones).
   build: { target: "es2022", assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined) },
   test: { include: ["src/**/*.test.ts"], environment: "node" },

@@ -18,6 +18,7 @@ import { ecrireManuscrit, manuscritVide } from "./word/plan";
 import { emptyItem, itemJson, itemPath, type PlanningItem } from "./planning";
 import { IGNORED_PATH, ignoredJson, notationPath, patchNotation, type Notation } from "./lexicon";
 import { patchResearch, researchPath, type Hypothesis, type Piece, type Question, type StatusChange } from "./research";
+import { DEMO_FIGURE_SVG, DEMO_SCRIPT, DEMO_SCRIPT_PATH } from "./pythonDemo";
 
 export function demoFiles(today: string): { path: string; content: string }[] {
   const monday = mondayOf(today);
@@ -393,6 +394,23 @@ export function demoFiles(today: string): { path: string; content: string }[] {
         python: "3.12.4",
         donnees: ["essais:serie-a/E3/E3.steps.tracking.csv", "essais:serie-a/E4/E4.steps.tracking.csv"],
         commande: "python campagnes/serie-a/scripts/sigma_t.py",
+      }),
+    },
+    // Python in the Carnet: a script to run at once (#/python), and the figure it made last time.
+    { path: DEMO_SCRIPT_PATH, content: DEMO_SCRIPT },
+    { path: "campagnes/serie-a/figures/courbe-maitresse.svg", content: DEMO_FIGURE_SVG },
+    {
+      path: "campagnes/serie-a/figures/courbe-maitresse.json",
+      content: stableJson({
+        titre: "Courbe maîtresse de |E*| à 15 °C",
+        script: DEMO_SCRIPT_PATH,
+        ligne: 55,
+        date: `${d(-16)}T11:02:10`,
+        poste: "PC-BUREAU",
+        python: "3.14.2",
+        donnees: [],
+        commande: `python ${DEMO_SCRIPT_PATH}`,
+        lanceur: "Carnet",
       }),
     },
     ...refs.map(([id, r]) => ({ path: referencePath(id), content: patchReference(id, null, r) })),

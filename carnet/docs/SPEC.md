@@ -84,6 +84,7 @@ carnet/
 | `campagnes/<slug>/campagne.json` | une campagne (format de l'ancienne appli ; le Carnet ne modifie que le statut) |
 | `campagnes/<slug>/notes/2026-11-28_titre.md` | une note du carnet de bord (`# Titre` puis le texte) |
 | `campagnes/<slug>/scripts/<nom>.py` | un script Python de la campagne |
+| `scripts/<nom>.py` | un script Python sans campagne (page Python, 0.81.0) ; ses figures dans `figures/` |
 | `campagnes/<slug>/figures/<nom>.svg` + `.json` | une figure et sa fiche (script, ligne, date, poste, données) |
 | `manuscrits/<projet>/manuscrit.json` | le plan d'un document (format de l'ancienne appli) |
 | `manuscrits/<projet>/etat.json` | résumé de la dernière analyse des fichiers Word (par partie) |
@@ -432,6 +433,51 @@ lance rien lui-même. Le lien entre les deux est l'outil `carnet.py` :
 Dans le Carnet : galerie par campagne (figures blanches dans les deux thèmes, comme sur papier),
 fiche de la figure, lien `vscode://file/<dossier du dépôt>/<script>:<ligne>`, commande pour
 relancer. « Nouveau script » écrit un modèle ; « Installer carnet.py » met l'outil à jour.
+
+**Python dans le Carnet (0.81.0, accord de Lucas du 11/12/2026).** Page « Python » (menu,
+Ctrl+K « python », téléphone : Plus → Python) : les scripts du dépôt (`campagnes/<slug>/scripts/`
+et, hors campagne, `scripts/<nom>.py` ; supprimer = `…/.supprimes/`, renommer garde le lien des
+figures), un éditeur (numéros de ligne, Tab = 4 espaces, retrait gardé après « : », Ctrl+Entrée
+exécute, enregistré tout seul après 1 s), la sortie (print, erreurs en rouge), l'erreur à sa ligne
+(« Ligne 12 — NameError : … », la ligne marquée, la pile cliquable, une aide pour les erreurs
+courantes), les figures.
+
+- **Moteur** : Pyodide (`pyodide` 314.0.8, Python 3.14) dans un worker, servi **par le site
+  lui-même** (`public/pyodide/<version>/`, la CSP n'autorise aucun CDN) : le cœur vient du paquet
+  npm, numpy, pandas, matplotlib, scipy et leurs dépendances de l'archive de la version sur GitHub,
+  vérifiés par leur sha256 (`scripts/pyodide-assets.mjs`, lancé par `npm run build`, archive gardée
+  dans `.cache/pyodide/` et par le cache de la CI ; ni l'un ni l'autre dans git). ≈ 45 Mo en tout,
+  le plus gros fichier 14 Mo (scipy). Seul ce que le script importe est téléchargé (≈ 27 Mo pour
+  numpy + matplotlib), au premier « Exécuter », avec la progression ; ensuite dans le cache
+  `carnet-pyodide-<version>` (jamais téléchargé à l'installation, gardé d'une mise à jour du
+  Carnet à l'autre) : hors connexion. Le worker ne peut rien demander d'autre que le site.
+  Plus lent que Python sur le PC (quelques secondes au démarrage), bien pour les figures.
+- **Arrêter** : GitHub Pages n'envoie pas les en-têtes qu'il faudrait (COOP/COEP) pour interrompre
+  Python proprement : « Arrêter » termine le worker, le lancement suivant redémarre Python
+  (quelques secondes, rien à retélécharger, les données copiées sont à recopier). Garde-fou : arrêt
+  au bout de 10 minutes.
+- **Le même script que dans VS Code** : le dépôt est copié dans `/depot` (les scripts, `carnet.py`,
+  `.carnet.json`) ; le script tourne comme `python campagnes/…/s.py` (`__file__`, dossier courant,
+  modules voisins relus à chaque lancement), avec le vrai `carnet.py` et trois différences
+  (`python/carnet_lanceur.py`, testé par `npm run test:python`) : `carnet.donnees("racine:chemin")`
+  donne `/donnees/<racine>/<chemin>` ; `carnet.envoyer()` n'a rien à faire ; `plt.show()` montre
+  les figures dans la page (moteur AGG, SVG). Ce que `carnet.figure`, `carnet.note`,
+  `carnet.essai` écrivent va dans le dépôt comme après `carnet.envoyer()` ; les autres fichiers
+  écrits se téléchargent, ils ne vont pas dans le dépôt.
+- **Données** : rien n'est monté en entier (`mountNativeFS` de Pyodide lirait tout le dossier en
+  mémoire : impossible pour une clé d'essais). Les fichiers nommés dans le script
+  (`carnet.donnees("…")`, `"/donnees/…"`) sont copiés avant ; un fichier demandé en cours de route
+  arrête le script, est copié et le script repart du début (jusqu'à 20 fois). PC (Edge, Chrome) :
+  la racine est un dossier choisi une fois (Réglages → Dossiers sur ce PC, ou sur la page),
+  lu seulement. Téléphone : on choisit les fichiers ; un fichier est pris pour la référence qui
+  porte son nom. Au plus 150 Mo par fichier, 400 Mo en tout (« Arrêter » vide).
+- **Figures liées à leur script** : « Enregistrer la figure » range le SVG dans la galerie de la
+  campagne du script (`campagnes/<slug>/figures/`, sinon `figures/`), avec la fiche de
+  `carnet.figure` (script, ligne du `plt.show()`, date, poste, données, empreinte) plus
+  `lanceur: "Carnet"` et `capture` (son rang dans le lancement). Depuis une figure (campagne ou
+  page Python) : « Ouvrir le script », « Relancer » (exécute et remplace la figure : celle de
+  `carnet.figure`, ou celle de même rang ; l'ancienne reste dans « Versions », l'historique git).
+  Démonstration : `campagnes/serie-a/scripts/courbe_maitresse.py` (courbe maîtresse de |E*|).
 
 ## 4 quater. Manuscrits (phase C3)
 
