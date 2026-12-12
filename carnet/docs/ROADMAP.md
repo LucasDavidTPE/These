@@ -425,3 +425,6 @@ These/                    ← dossier choisi une fois par PC
 - [x] 0.78.0 : confronter par thème (une colonne par article, une étiquette ou une hypothèse) et
       comparaisons gardées (`comparaisons/CMP-…`, « Garder » sur un thème ou le pupitre, « Ce que
       j'en retiens », `[[CMP-…]]`, pièce d'une hypothèse)
+- [x] 0.79.0 : le PDF du manuscrit (exporté de Word, à côté du fichier ; recherche, zoom, « plus
+      ancien que le Word ») et ses figures (légendes, résolution à la taille imprimée, une à une
+      ou toutes en .zip avec `legendes.txt`)

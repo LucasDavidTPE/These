@@ -605,3 +605,20 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     est là. Dans une note, `[[CMP` → la comparaison proposée ; survol → son aperçu. « →
     Hypothèse » sur la comparaison → elle apparaît dans les pièces de l'hypothèse. La fiche d'un
     article comparé : « Comparée dans : … ».
+69. **PDF du manuscrit** (PC, Edge) : dans Word, Fichier → Exporter → Créer un PDF à côté du
+    `.docx`. Manuscrits → la thèse → « Le document » → PDF : le PDF s'affiche, « / N » pages ;
+    ‹ › et le numéro de page changent de page ; − / + zooment ; taper un mot dans « Chercher dans
+    le PDF » → « 1 / n », le mot surligné, Entrée → le suivant. « Ouvrir à part » → le PDF dans un
+    nouvel onglet. Écrire dans Word et enregistrer, revenir au Carnet → « PDF plus ancien que le
+    Word : réexporte-le » ; réexporter, revenir → le message part. Renommer le PDF autrement → le
+    plus récent du dossier est pris. Téléphone : « Choisir le PDF… » → il s'affiche ; recharger
+    la page → il revient sans le rechoisir ; « Oublier le PDF » → il part.
+70. **Figures du manuscrit** (PC) : onglet Figures → une vignette par image du Word, dans l'ordre,
+    « Figure N » et la légende ; une image trop petite pour sa taille dans le Word → « … dpi à la
+    taille imprimée (journaux : 300) » ; un schéma collé en EMF ou SVG → « vectoriel ». Une image
+    utilisée deux fois n'apparaît qu'une fois, avec ses deux légendes. Cliquer une vignette → en
+    grand, ← → passent à la suivante. « Télécharger » → le fichier d'origine. « Tout en .zip » →
+    ouvrir le zip dans l'Explorateur Windows : `Figure 01 - ….png`… (accents corrects) et
+    `legendes.txt` (lisible dans le Bloc-notes, une légende par paragraphe). Un logo de page de
+    titre sans légende n'y est pas, sauf case cochée. Un .doc ou un Word protégé par mot de passe
+    → un message clair. Téléphone : « Choisir le fichier Word… » → les figures.

@@ -6,6 +6,7 @@ import { folderAccess, folderBlocker, folderSupported, listFiles, pickFolder, re
 import { useApp, useWs } from "../context";
 import { Feedback } from "./Feedback";
 import { Icon } from "./Icon";
+import { ManuscriptMedia } from "./ManuscriptMedia";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
 const frDate = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}${iso.length > 15 ? ` à ${iso.slice(11, 16)}` : ""}` : "");
@@ -323,6 +324,7 @@ export function ManuscriptFileView({ projet, m }: { projet: string; m: Manuscrit
           </ol>
         </>
       ) : null}
+      <ManuscriptMedia projet={projet} m={m} />
       <Feedback projet={projet} m={m} />
     </div>
   );

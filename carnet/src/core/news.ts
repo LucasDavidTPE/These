@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.79.0",
+    title: "Le PDF et les figures du manuscrit",
+    detail:
+      "Sur la page d'un manuscrit, « Le document » : le PDF exporté de Word (à côté du fichier, même nom ou le plus récent), avec recherche, zoom et « Ouvrir à part », et un avertissement s'il est plus ancien que le Word. Onglet Figures : chaque image du Word avec sa légende et sa résolution à la taille imprimée (moins de 300 dpi signalé), à télécharger une à une ou toutes en .zip avec un fichier des légendes, comme le demandent les journaux. Sur le téléphone, choisis le PDF ou le Word une fois : il reste sur l'appareil.",
+    href: "#/manuscrits",
+  },
+  {
     version: "0.78.0",
     title: "Confronter les articles, et garder la comparaison",
     detail:

@@ -5492,6 +5492,257 @@ kbd {
   margin: 10px 0;
 }
 
+/* Manuscript: its PDF and its figures (0.80.0) */
+.ms-media {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ms-media-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.ms-media-tete h2 {
+  margin: 0;
+}
+.ms-media-tete .segments {
+  flex: 0 1 auto;
+  min-width: 180px;
+}
+.ms-media-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.ms-media-alerte {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--attente) 16%, var(--surface));
+  color: var(--texte);
+}
+.ms-media-vide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ms-media-vide p {
+  margin: 0;
+}
+.ms-pdf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ms-pdf-barre {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+/* A phone: pages and zoom on one line, the search on the next. */
+@media (max-width: 699px) {
+  .ms-pdf-barre {
+    gap: 6px;
+  }
+
+  .ms-pdf-chercher {
+    order: 9;
+    flex-basis: 100%;
+  }
+
+  .ms-pdf-zoom,
+  .ms-pdf-apart span {
+    display: none;
+  }
+
+  .ms-pdf-apart {
+    margin-left: auto;
+  }
+}
+
+.ms-pdf-groupe {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ms-pdf-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ms-pdf-page input:not([type="checkbox"]) {
+  width: 3.4em;
+  min-height: 34px;
+  text-align: center;
+  padding: 4px;
+  border-radius: 8px;
+}
+.ms-pdf-page span {
+  white-space: nowrap;
+}
+.ms-pdf-zoom {
+  min-width: 4.2em;
+  font-variant-numeric: tabular-nums;
+}
+.ms-pdf-chercher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.ms-pdf-chercher > svg {
+  flex: none;
+  color: var(--discret);
+}
+.ms-pdf-chercher input:not([type="checkbox"]) {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.ms-pdf-compte {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ms-pdf-pages {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  height: min(78vh, 1100px);
+  overflow: auto;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  overscroll-behavior: contain;
+}
+.ms-pdf-pages:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ms-pdf-attente {
+  margin: auto;
+}
+.ms-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ms-figures-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.ms-figures-tete p {
+  margin: 0;
+}
+.ms-figures-toutes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.ms-figures-grille {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.ms-figure {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  min-width: 0;
+}
+/* Figures stay on white in both themes, as on paper. */
+.ms-figure-vignette {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 150px;
+  padding: 8px;
+  border: 0;
+  border-bottom: 1px solid var(--bord);
+  background: #fff;
+  cursor: zoom-in;
+}
+.ms-figure-vignette img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.ms-figure-sans-apercu {
+  color: #555;
+  text-align: center;
+}
+.ms-figure-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 10px;
+  min-width: 0;
+}
+.ms-figure-texte p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ms-figure-pied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto !important;
+  padding-top: 6px;
+}
+@media (max-width: 600px) {
+  .ms-figures-grille {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .ms-figure-vignette {
+    height: 110px;
+  }
+  .ms-pdf-pages {
+    height: 70vh;
+    padding: 4px;
+  }
+}
+.ms-figure-vue {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff;
+}
+.ms-figure-grande {
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
+.ms-figure-vue .ms-figure-sans-apercu {
+  padding: 40px 10px;
+}
+
 /* ---- Concentration (minuteur) ---- */
 .focus-mini {
   margin-left: auto;
