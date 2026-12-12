@@ -4,10 +4,16 @@ import {
   captionNumber,
   captionText,
   captionsText,
+  chartLabel,
+  chartSvg,
   dpiAt,
+  embeddedFileName,
   extractFigures,
+  figureFile,
   figureFileName,
   figuresZip,
+  officeAppOf,
+  readChart,
   imageFormat,
   notReadable,
   pdfOlderThanDocx,
@@ -367,16 +373,27 @@ describe("the PDF of the manuscript", () => {
 });
 
 describe("the demonstration's manuscript (public/demo, made by scripts/demo-manuscrit.py)", () => {
-  it("three figures with their captions: one sharp, one under 300 dpi, one SVG; the table is not one", async () => {
+  it("five figures with their captions: sharp, under 300 dpi, SVG, an Excel chart with its data, a PNG; the table is not one", async () => {
     const { readFileSync } = await import("node:fs");
     const bytes = new Uint8Array(readFileSync(new URL("../../public/demo/These_demonstration.docx", import.meta.url)));
-    const { figures } = extractFigures(bytes);
+    const { figures, skipped } = extractFigures(bytes);
     expect(figures.map((f) => [figureFileName(f, 0), f.dpi])).toEqual([
       ["Figure 01 - Courbe maîtresse du module complexe à 15 °C et 30 °C.png", 300],
       ["Figure 02 - Éprouvette après un essai de retrait empêché.jpeg", 180],
       ["Figure 03 - Schéma de l'essai de retrait empêché.svg", null],
+      ["Figure 04 - Module E mesuré à 10 Hz en fonction de la température (données).xlsx", null],
+      ["Figure 05 - Contrainte thermique σ(T) des essais E3 et E4.png", 300],
     ]);
     expect(figures[2]!.preview?.mime).toBe("image/png");
+    expect(skipped.charts).toBe(0);
+    const chart = figures[3]!.chart!;
+    expect(chartLabel(chart)).toBe("Graphique Excel — données incluses");
+    expect(chart).toMatchObject({ kind: "line", title: "|E*| à 10 Hz", axes: ["Température (°C)", "|E*| (MPa)"] });
+    expect(chart.series[0]).toEqual({ name: "|E*| (MPa)", x: ["-10", "0", "10", "20", "30", "40"], y: [29718, 23477, 15529, 8266, 3282, 990] });
+    // The workbook is a real .xlsx (a zip with its sheet).
+    const book = unzipSync(chart.workbook!.bytes);
+    expect(strFromU8(book["xl/worksheets/sheet1.xml"]!)).toContain("<v>29718</v>");
+    expect(figures[3]!.widthCm).toBeCloseTo(12, 5);
   });
 });
 
@@ -387,5 +404,119 @@ describe("names shown", () => {
     expect(figureTitle(base, 0)).toBe("Figure 2.4");
     expect(figureTitle({ ...base, part: "b" }, 0)).toBe("Figure 2.4b");
     expect(figureTitle({ ...base, number: "" }, 1)).toBe("Image 2");
+  });
+});
+
+describe("charts and embedded files (0.83.0)", () => {
+  const C = 'xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const chartFrame = (rid: string) =>
+    `<w:p><w:r><w:drawing><wp:inline><wp:extent cx="${10 * 360000}" cy="${6 * 360000}"/><wp:docPr id="9" name="Graphique 1" descr=""/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="x" r:id="${rid}"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  const pts = (vals: (string | number)[]) => vals.map((v, i) => `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`).join("");
+  const scatter = `<c:chartSpace ${C}><c:chart><c:title><c:tx><c:rich><a:p><a:r><a:t>Retrait</a:t></a:r><a:r><a:t> empêché</a:t></a:r></a:p></c:rich></c:tx></c:title><c:plotArea><c:scatterChart>
+    <c:ser><c:tx><c:strRef><c:f>F!$B$1</c:f><c:strCache><c:pt idx="0"><c:v>E3</c:v></c:pt></c:strCache></c:strRef></c:tx><c:xVal><c:numRef><c:numCache>${pts([0, -5, -10])}</c:numCache></c:numRef></c:xVal><c:yVal><c:numRef><c:numCache>${pts([0, 1.5, 3])}</c:numCache></c:numRef></c:yVal></c:ser>
+    <c:ser><c:tx><c:v>E4</c:v></c:tx><c:xVal><c:numRef><c:numCache>${pts([0, -5, -10])}</c:numCache></c:numRef></c:xVal><c:yVal><c:numRef><c:numCache><c:pt idx="0"><c:v>0</c:v></c:pt><c:pt idx="2"><c:v>2.7</c:v></c:pt></c:numCache></c:numRef></c:yVal></c:ser>
+    </c:scatterChart><c:valAx><c:axPos val="b"/><c:title><c:tx><c:rich><a:p><a:r><a:t>T (°C)</a:t></a:r></a:p></c:rich></c:tx></c:title></c:valAx><c:valAx><c:axPos val="l"/><c:title><c:tx><c:rich><a:p><a:r><a:t>σ (MPa)</a:t></a:r></a:p></c:rich></c:tx></c:title></c:valAx></c:plotArea></c:chart><c:externalData r:id="rId1"/></c:chartSpace>`;
+  const bars = `<c:chartSpace ${C}><c:chart><c:plotArea><c:barChart><c:barDir val="bar"/><c:ser><c:cat><c:strRef><c:strCache>${pts(["E3", "E4"])}</c:strCache></c:strRef></c:cat><c:val><c:numRef><c:numCache>${pts([-24.1, -23.6])}</c:numCache></c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart><c:externalData r:id="rId1"/></c:chartSpace>`;
+  const rels = (target: string, external = false) =>
+    `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="package" Target="${target}"${external ? ' TargetMode="External"' : ""}/></Relationships>`;
+  const xlsx = zipSync({ "xl/workbook.xml": strToU8("<workbook/>") });
+
+  it("an Excel chart pasted with its data is a figure: its values, titles, workbook; a chart whose part is missing is still counted apart", () => {
+    const bytes = zipSync({
+      "word/document.xml": strToU8(
+        `<?xml version="1.0"?><w:document ${NS}><w:body>${[chartFrame("rId1"), seqCaption("1", "Retrait empêché de E3 et E4"), chartFrame("rId2"), p("Figure 2 : Températures de rupture"), chartFrame("rId9"), p("Figure 3 : Perdu")].join("")}</w:body></w:document>`,
+      ),
+      "word/styles.xml": strToU8(STYLES),
+      "word/_rels/document.xml.rels": strToU8(
+        `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="chart" Target="charts/chart1.xml"/><Relationship Id="rId2" Type="chart" Target="charts/chart2.xml"/><Relationship Id="rId9" Type="chart" Target="charts/chart9.xml"/></Relationships>`,
+      ),
+      "word/charts/chart1.xml": strToU8(scatter),
+      "word/charts/_rels/chart1.xml.rels": strToU8(rels("../embeddings/Microsoft_Excel_Worksheet1.xlsx")),
+      "word/embeddings/Microsoft_Excel_Worksheet1.xlsx": xlsx,
+      "word/charts/chart2.xml": strToU8(bars),
+      "word/charts/_rels/chart2.xml.rels": strToU8(rels("file:///C:\\Essais\\Ruptures.xlsx", true)),
+    });
+    const { figures, skipped } = extractFigures(bytes);
+    expect(skipped.charts).toBe(1);
+    expect(figures.map((f) => [f.number, f.format, f.mime, f.vector, f.previewable])).toEqual([
+      ["1", "chart", "image/svg+xml", true, true],
+      ["2", "chart", "image/svg+xml", true, true],
+    ]);
+    const [a, b] = figures.map((f) => f.chart!);
+    expect(a).toMatchObject({ kind: "scatter", title: "Retrait empêché", axes: ["T (°C)", "σ (MPa)"], linked: "" });
+    expect(a!.series).toEqual([
+      { name: "E3", x: ["0", "-5", "-10"], y: [0, 1.5, 3] },
+      { name: "E4", x: ["0", "-5", "-10"], y: [0, null, 2.7] },
+    ]);
+    expect(a!.workbook).toMatchObject({ path: "word/embeddings/Microsoft_Excel_Worksheet1.xlsx", ext: "xlsx", app: "excel", ole: false });
+    expect(chartLabel(a!)).toBe("Graphique Excel — données incluses");
+    expect(b).toMatchObject({ kind: "bar", workbook: null, linked: "file:///C:\\Essais\\Ruptures.xlsx" });
+    expect(b!.series[0]!.x).toEqual(["E3", "E4"]);
+    expect(chartLabel(b!)).toBe("Graphique Excel — lié à un classeur");
+    expect(figures[0]!.widthCm).toBeCloseTo(10, 5);
+    // Downloads: the workbook of a chart that has one, else the Carnet's drawing.
+    expect(figureFileName(figures[0]!, 0)).toBe("Figure 01 - Retrait empêché de E3 et E4 (données).xlsx");
+    expect(figureFile(figures[0]!).bytes).toBe(a!.workbook!.bytes);
+    expect(figureFileName(figures[1]!, 1)).toBe("Figure 02 - Températures de rupture (aperçu).svg");
+    expect(strFromU8(figureFile(figures[1]!).bytes)).toContain("<svg");
+    // The zip: the workbook, not the drawing of a chart without data.
+    const zip = unzipSync(figuresZip(figures, "T", "x.docx", new Date(2026, 0, 1)));
+    expect(Object.keys(zip).sort()).toEqual(["Figure 01 - Retrait empêché de E3 et E4 (données).xlsx", "legendes.txt"]);
+  });
+
+  it("draws a chart from the values Word keeps: lines, bars, a pie; says so when there are none", () => {
+    const base = { part: "c.xml", title: "T", axes: ["x", "y"] as [string, string], workbook: null, linked: "" };
+    const line = chartSvg({ ...base, kind: "scatter", series: [{ name: "E3", x: ["0", "-5"], y: [0, 2] }] });
+    expect(line).toContain("<polyline");
+    expect(line).toContain(">E3<");
+    expect(line).toContain('fill="#fff"');
+    expect(chartSvg({ ...base, kind: "column", series: [{ name: "", x: ["a", "b"], y: [1, -2] }] }).match(/<rect /g)!.length).toBe(3);
+    expect(chartSvg({ ...base, kind: "pie", series: [{ name: "", x: ["a", "b"], y: [1, 3] }] }).match(/<path /g)!.length).toBe(2);
+    expect(chartSvg({ ...base, kind: "pie", series: [{ name: "", x: ["a"], y: [5] }] })).toContain("<circle");
+    expect(chartSvg({ ...base, kind: "line", series: [] })).toContain("valeurs non gardées");
+    expect(chartSvg({ ...base, title: "<&>", kind: "line", series: [{ name: "a", x: [], y: [1, 1] }] })).toContain("&lt;&amp;&gt;");
+    expect(readChart({}, "absent.xml")).toMatchObject({ kind: "other", series: [] });
+  });
+
+  it("an image showing an OLE object (an Excel or PowerPoint object pasted « incorporé »): its file is offered; equations stay out", () => {
+    const ole = (rid: string, prog: string, objRid: string) =>
+      `<w:p><w:r><w:object><v:shape style="width:144pt;height:72pt"><v:imagedata r:id="${rid}"/></v:shape><o:OLEObject Type="Embed" ProgID="${prog}" r:id="${objRid}"/></w:object></w:r></w:p>`;
+    const bytes = docx(
+      [ole("rId1", "Excel.Sheet.12", "rId2"), p("Figure 1 : Tableau Excel"), ole("rId3", "PowerPoint.Slide.12", "rId4"), p("Figure 2 : Diapositive"), ole("rId5", "Excel.Sheet.8", "rId6"), p("Figure 3 : Ancien objet")].join(""),
+      {
+        "word/media/image1.emf": emf(),
+        "word/embeddings/Microsoft_Excel_Worksheet.xlsx": xlsx,
+        "word/media/image2.png": png(400, 200),
+        "word/embeddings/Microsoft_PowerPoint_Slide.pptx": strToU8("pptx"),
+        "word/media/image3.png": png(400, 200),
+        "word/embeddings/oleObject1.bin": strToU8("ole"),
+      },
+      { rId1: "media/image1.emf", rId2: "embeddings/Microsoft_Excel_Worksheet.xlsx", rId3: "media/image2.png", rId4: "embeddings/Microsoft_PowerPoint_Slide.pptx", rId5: "media/image3.png", rId6: "embeddings/oleObject1.bin" },
+    );
+    const { figures } = extractFigures(bytes);
+    expect(figures.map((f) => f.embedded && [f.embedded.path, f.embedded.app, f.embedded.ole])).toEqual([
+      ["word/embeddings/Microsoft_Excel_Worksheet.xlsx", "excel", false],
+      ["word/embeddings/Microsoft_PowerPoint_Slide.pptx", "powerpoint", false],
+      ["word/embeddings/oleObject1.bin", "excel", true],
+    ]);
+    expect(embeddedFileName(figures[0]!, 0, figures[0]!.embedded!)).toBe("Figure 01 (objet Excel).xlsx");
+    expect(embeddedFileName(figures[2]!, 2, figures[2]!.embedded!)).toBe("Figure 03 (objet Excel).bin");
+    expect(figures[1]!.chart).toBeNull();
+  });
+
+  it("the application of an Office file, from its name or its OLE program", () => {
+    expect(officeAppOf("Essais.XLSX")).toBe("excel");
+    expect(officeAppOf("a.pptx")).toBe("powerpoint");
+    expect(officeAppOf("oleObject1.bin", "Word.Document.12")).toBe("word");
+    expect(officeAppOf("oleObject1.bin", "Origin50.Graph")).toBe("autre");
+  });
+
+  it("legendes.txt lists each figure's sources under its caption", () => {
+    const bytes = docx([imgP(drawing("rId1", 5)), p("Figure 1 : Courbe"), imgP(drawing("rId2", 5)), p("Figure 2 : Photo")].join(""), { "word/media/a.png": png(1, 1), "word/media/b.png": png(2, 2) }, { rId1: "media/a.png", rId2: "media/b.png" });
+    const figs = extractFigures(bytes).figures;
+    const txt = captionsText(figs, "T", "x.docx", (f) => (f.number === "1" ? ["Script Python du Carnet : scripts/a.py", "Excel : https://1drv.ms/x/s!a"] : []));
+    expect(txt).toContain("Figure 1 : Courbe\r\n    Source : Script Python du Carnet : scripts/a.py\r\n    Source : Excel : https://1drv.ms/x/s!a\r\n\r\nFigure 2 : Photo\r\n");
+    const zip = unzipSync(figuresZip(figs, "T", "x.docx", new Date(2026, 0, 1), () => ["Fichier du PC : essais:a.opj"]));
+    expect(strFromU8(zip["legendes.txt"]!)).toContain("Source : Fichier du PC : essais:a.opj");
   });
 });

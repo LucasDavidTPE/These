@@ -685,3 +685,44 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     à sa place → « Ce PDF n'est pas celui qui a été annoté » avec « C'est le même article, avec son
     texte » → l'avertissement disparaît et ne revient pas. Téléphone (largeur 393 px) : l'annonce,
     la langue et le bouton tiennent sans défiler de côté ; la reconnaissance marche (plus lente).
+81. **Source d'une figure : Excel sur OneDrive** (PC Windows avec Office, Edge) : dans OneDrive,
+    sur un classeur Excel → Partager → Copier le lien. Page du manuscrit → Figures → « Source… »
+    sur une figure → Lien OneDrive → coller → « s'ouvre dans Excel » → Ajouter. « Ouvrir dans
+    Excel » → Edge demande d'ouvrir Excel (cocher « Toujours autoriser ») → **Excel de bureau**
+    s'ouvre sur le classeur d'origine (pas une copie), modifiable, enregistré dans OneDrive. Si
+    Excel dit qu'il ne trouve pas le fichier avec un lien court `1drv.ms`, noter le message et
+    essayer « Ouvrir dans le navigateur » puis « Ouvrir dans l'application de bureau ».
+82. **Source d'une figure : PowerPoint** : idem avec une présentation (lien OneDrive, et un lien
+    SharePoint de l'école `…-my.sharepoint.com/:p:/…`) → « Ouvrir dans PowerPoint » ouvre
+    PowerPoint de bureau sur la bonne présentation. Sur un PC sans Office : le clic ne fait rien
+    de grave (Edge dit qu'aucune application ne sait ouvrir le lien).
+83. **Sur le téléphone** : la même figure → la vue en grand → « Ouvrir dans le navigateur » →
+    l'application Excel (ou PowerPoint) du téléphone s'ouvre sur le fichier, ou OneDrive dans
+    le navigateur ; « Ouvrir dans Excel » ouvre aussi l'application si elle est installée.
+84. **Script Python et figure du Carnet** (PC, connecté) : « Source… » → Script Python →
+    un script d'une campagne → Ajouter → « Ouvrir le script » ouvre la page Python sur lui ;
+    « Relancer » l'exécute tout de suite. « Enregistrer la figure » → retour à la page du
+    manuscrit → la figure porte « Plus ancienne que son script » tant que le Word n'a pas été
+    réenregistré avec la nouvelle image (le Carnet ne touche jamais au Word). Une figure du
+    Carnet rattachée → « Voir la figure » → sa fiche, son « Relancer ».
+85. **Une figure garde sa source d'une version à l'autre** : ajouter une figure avant celle
+    qui a une source dans le Word (les numéros changent), enregistrer → la source suit sa figure.
+    Changer sa légende → toujours rattachée. Remplacer l'image en gardant la légende → toujours
+    rattachée, badge « Image changée depuis » → « Source… » → « C'est bien la même figure » → le
+    badge part. Supprimer la figure → « 1 figure d'une version précédente n'y est plus » avec ses
+    sources, « Oublier ».
+86. **Graphique Excel collé dans Word** : coller un graphique Excel dans le Word (collage normal,
+    « Utiliser le thème de destination et incorporer le classeur »), enregistrer → onglet
+    Figures : une vignette redessinée, « Graphique Excel », « Données » télécharge le classeur
+    (.xlsx) qui s'ouvre dans Excel avec les valeurs. Un graphique collé « avec liaison » : « lié à
+    un classeur » et le chemin du classeur. Un objet Excel incorporé (Collage spécial → Objet
+    Microsoft Excel) → « Objet Excel » et « Télécharger l'objet ».
+87. **Fichier du PC** (Edge) : « Source… » → Fichier du PC → « Choisir le fichier… » → un .opju
+    dans un dossier déjà choisi dans Réglages → Dossiers sur ce PC → `racine:chemin` ; Ajouter →
+    badge « Origin », « Copier le chemin » colle dans l'Explorateur, « Télécharger une copie »
+    donne le fichier. Un fichier hors des dossiers choisis : le message le dit.
+88. **Suggestion et bilan** : une figure du Word faite par un script du Carnet (même titre que la
+    figure du Carnet) → « Faite avec Python ? Ressemble à « … » » → « Rattacher » d'un clic ;
+    « Non » ne la repropose plus (aussi sur l'autre PC après synchro). Le bilan « n figures · x
+    avec leur source · y sans » et le filtre ; « Tout en .zip » → `legendes.txt` liste les
+    sources sous chaque légende. Thème sombre et téléphone (393 px) : rien ne déborde.

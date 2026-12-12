@@ -13,7 +13,44 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import { attr, lireStyles, parcourir, type Styles } from "./word/ooxml";
 
-export type ImageFormat = "png" | "jpeg" | "gif" | "bmp" | "webp" | "tiff" | "svg" | "emf" | "wmf" | "autre";
+export type ImageFormat = "png" | "jpeg" | "gif" | "bmp" | "webp" | "tiff" | "svg" | "emf" | "wmf" | "chart" | "autre";
+
+/** What an Office file is opened with. */
+export type OfficeApp = "excel" | "powerpoint" | "word" | "autre";
+
+/** A file kept inside the Word file: the workbook of a chart, an OLE object (`word/embeddings/*`). */
+export interface Embedded {
+  /** Path in the Word file (`word/embeddings/Microsoft_Excel_Worksheet.xlsx`). */
+  path: string;
+  /** Extension of the file as stored (« xlsx », « pptx », « bin »…). */
+  ext: string;
+  app: OfficeApp;
+  bytes: Uint8Array;
+  /** An old OLE container (`.bin`): Office opens it, not much else. */
+  ole: boolean;
+}
+
+/** A chart made in Word or pasted from Excel (`word/charts/chartN.xml`), with the values Word keeps. */
+export interface ChartInfo {
+  /** Path of the chart part (`word/charts/chart1.xml`). */
+  part: string;
+  kind: "line" | "scatter" | "bar" | "column" | "area" | "pie" | "other";
+  title: string;
+  /** Titles of the axes (horizontal, vertical), « » when none. */
+  axes: [string, string];
+  series: ChartSeries[];
+  /** The workbook kept in the Word file (« données incluses »), null when the chart is linked or has none. */
+  workbook: Embedded | null;
+  /** Where the linked workbook is (a chart pasted with « Lier les données »), « » when none. */
+  linked: string;
+}
+
+export interface ChartSeries {
+  name: string;
+  /** Categories or x values as Word keeps them (text). */
+  x: string[];
+  y: (number | null)[];
+}
 
 /** One place of an image in the text. */
 export interface FigureUse {
@@ -59,6 +96,10 @@ export interface Figure {
   dpi: number | null;
   /** The alternative text written in Word (« Texte de remplacement »). */
   alt: string;
+  /** A chart (no image: `bytes` is a drawing of it made by the Carnet from its values). */
+  chart: ChartInfo | null;
+  /** The OLE object this image shows (an Excel or PowerPoint object pasted « incorporé »). */
+  embedded: Embedded | null;
 }
 
 export interface FiguresResult {
@@ -88,7 +129,11 @@ function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
   if (why) throw new Error(why);
   try {
     return unzipSync(bytes, {
-      filter: (f) => f.name === "word/document.xml" || f.name === "word/_rels/document.xml.rels" || f.name === "word/styles.xml" || (f.name.startsWith("word/") && /\/media\//.test(f.name) && !f.name.endsWith("/")),
+      filter: (f) =>
+        f.name === "word/document.xml" ||
+        f.name === "word/_rels/document.xml.rels" ||
+        f.name === "word/styles.xml" ||
+        (f.name.startsWith("word/") && /\/(media|charts|embeddings)\//.test(f.name) && !f.name.endsWith("/")),
     });
   } catch {
     throw new Error("Ce fichier Word est abîmé ou incomplet (encore en cours de synchronisation ?). Ouvre-le dans Word et enregistre-le à nouveau.");
@@ -133,10 +178,11 @@ const MIME: Record<ImageFormat, string> = {
   svg: "image/svg+xml",
   emf: "image/emf",
   wmf: "image/wmf",
+  chart: "image/svg+xml",
   autre: "application/octet-stream",
 };
-const VECTOR = new Set<ImageFormat>(["svg", "emf", "wmf"]);
-const SHOWN = new Set<ImageFormat>(["png", "jpeg", "gif", "bmp", "webp", "svg"]);
+const VECTOR = new Set<ImageFormat>(["svg", "emf", "wmf", "chart"]);
+const SHOWN = new Set<ImageFormat>(["png", "jpeg", "gif", "bmp", "webp", "svg", "chart"]);
 
 const ascii = (b: Uint8Array, at: number, n: number) => String.fromCharCode(...b.subarray(at, at + n));
 
@@ -245,6 +291,10 @@ interface Placed {
   keepX: number;
   keepY: number;
   alt: string;
+  /** Relationship of a chart (`c:chart r:id`): no image then. */
+  chart?: string;
+  /** The OLE object around the image (its relationship and program). */
+  ole?: { rid: string; prog: string };
 }
 
 const FIGURE_LABEL = "(?:Figures?|Figs?\\.?|Figura|Abbildung|Abb\\.|Illustration|Image|Photo|Planche|Plate)";
@@ -295,14 +345,14 @@ function scan(xml: string): Scan {
   let instr = "";
   let inInstr = false;
   // The drawing being read: its size and its pictures.
-  let drawing: { cx: number; cy: number; alt: string; pics: { rid: string; svgRid: string; keepX: number; keepY: number; cx: number; cy: number }[]; chart: boolean } | null = null;
+  let drawing: { cx: number; cy: number; alt: string; pics: { rid: string; svgRid: string; keepX: number; keepY: number; cx: number; cy: number }[]; chart: boolean; chartRid: string } | null = null;
   let pic: { rid: string; svgRid: string; keepX: number; keepY: number; cx: number; cy: number } | null = null;
   let inBlip = false;
   let orphan = false;
   let inPicShape = 0;
   // VML: the shape's size, and the OLE object around it (an equation is not a figure).
   let vmlShape: [number | null, number | null] = [null, null];
-  let object: { prog: string; images: Placed[] } | null = null;
+  let object: { prog: string; rid: string; images: Placed[] } | null = null;
 
   const current = () => stack[stack.length - 1];
   const seqOf = (s: string) => /\bSEQ\s+"?([^\s"\\]+)/i.exec(s)?.[1] ?? "";
@@ -356,7 +406,10 @@ function scan(xml: string): Scan {
           const d = drawing;
           drawing = null;
           if (!d || deleted || current() === undefined) break;
-          if (!d.pics.length && d.chart) skipped.charts++;
+          if (!d.pics.length && d.chart) {
+            if (d.chartRid) place({ para: current()!, rid: "", svgRid: "", widthCm: d.cx ? d.cx / EMU_PER_CM : null, heightCm: d.cy ? d.cy / EMU_PER_CM : null, keepX: 1, keepY: 1, alt: d.alt, chart: d.chartRid });
+            else skipped.charts++;
+          }
           const one = d.pics.length === 1;
           for (const x of d.pics) {
             const cx = one ? d.cx || x.cx : x.cx || d.cx;
@@ -370,7 +423,7 @@ function scan(xml: string): Scan {
           object = null;
           if (!o) break;
           if (/^(Equation|MathType|DSMT)/i.test(o.prog)) skipped.equations += o.images.length ? 1 : 0;
-          else for (const x of o.images) place(x);
+          else for (const x of o.images) place(o.rid ? { ...x, ole: { rid: o.rid, prog: o.prog } } : x);
           break;
         }
       }
@@ -412,7 +465,7 @@ function scan(xml: string): Scan {
         if (p && !styleChange) p.style = attr(e.attrs, "w:val");
         break;
       case "w:drawing":
-        drawing = { cx: 0, cy: 0, alt: "", pics: [], chart: false };
+        drawing = { cx: 0, cy: 0, alt: "", pics: [], chart: false, chartRid: "" };
         break;
       case "wp:extent":
         if (drawing && !drawing.cx) {
@@ -424,7 +477,10 @@ function scan(xml: string): Scan {
         if (drawing) drawing.alt = clean(attr(e.attrs, "descr") || "");
         break;
       case "c:chart":
-        if (drawing) drawing.chart = true;
+        if (drawing) {
+          drawing.chart = true;
+          drawing.chartRid ||= attr(e.attrs, "r:id");
+        }
         break;
       case "pic:pic":
         if (drawing) pic = { rid: "", svgRid: "", keepX: 1, keepY: 1, cx: 0, cy: 0 };
@@ -468,10 +524,13 @@ function scan(xml: string): Scan {
         }
         break;
       case "w:object":
-        object = { prog: "", images: [] };
+        object = { prog: "", rid: "", images: [] };
         break;
       case "o:OLEObject":
-        if (object) object.prog = attr(e.attrs, "ProgID");
+        if (object) {
+          object.prog = attr(e.attrs, "ProgID");
+          object.rid = attr(e.attrs, "r:id");
+        }
         break;
       case "v:shape":
         vmlShape = vmlSize(attr(e.attrs, "style"));
@@ -586,9 +645,23 @@ function figuresOf(files: Record<string, Uint8Array>): FiguresResult {
   }
   const captionsBelow = below >= above;
 
-  type Found = { use: FigureUse; capAt: number | null; sub: string; p: Placed; media: string; previewMedia: string };
+  type Found = { use: FigureUse; capAt: number | null; sub: string; p: Placed; media: string; previewMedia: string; chart: ChartInfo | null; ole: Embedded | null };
   const found: Found[] = [];
+  const charts = new Map<string, ChartInfo>();
   for (const p of placed) {
+    if (p.chart) {
+      const part = rels.get(p.chart);
+      if (!part || part === "external" || !files[part]) {
+        skipped.charts++;
+        continue;
+      }
+      let info = charts.get(part);
+      if (!info) charts.set(part, (info = readChart(files, part)));
+      const c = captionFor(paras, p.para, isCap, captionsBelow);
+      const caption = c ? clean(paras[c.at]!.text) : "";
+      found.push({ use: { caption, number: captionNumber(caption), widthCm: p.widthCm, heightCm: p.heightCm }, capAt: c?.at ?? null, sub: c?.sub ?? "", p, media: part, previewMedia: "", chart: info, ole: null });
+      continue;
+    }
     const main = rels.get(p.svgRid || p.rid) ?? rels.get(p.rid);
     if (main === "external") {
       skipped.linked++;
@@ -608,6 +681,8 @@ function figuresOf(files: Record<string, Uint8Array>): FiguresResult {
       p,
       media: main,
       previewMedia: fallback && fallback !== "external" && files[fallback] ? fallback : "",
+      chart: null,
+      ole: p.ole ? embeddedAt(files, rels.get(p.ole.rid), p.ole.prog) : null,
     });
   }
 
@@ -631,13 +706,13 @@ function figuresOf(files: Record<string, Uint8Array>): FiguresResult {
   for (const f of found) {
     let fig = byMedia.get(f.media);
     if (!fig) {
-      const data = files[f.media]!;
-      const format = imageFormat(data, f.media);
+      const data = f.chart ? strToU8(chartSvg(f.chart)) : files[f.media]!;
+      const format: ImageFormat = f.chart ? "chart" : imageFormat(data, f.media);
       const previewBytes = f.previewMedia ? files[f.previewMedia]! : null;
       const previewFormat = previewBytes ? imageFormat(previewBytes, f.previewMedia) : null;
       fig = {
         media: f.media,
-        ext: (/\.([A-Za-z0-9]+)$/.exec(f.media)?.[1] ?? (format === "jpeg" ? "jpg" : format)).toLowerCase(),
+        ext: f.chart ? "svg" : (/\.([A-Za-z0-9]+)$/.exec(f.media)?.[1] ?? (format === "jpeg" ? "jpg" : format)).toLowerCase(),
         format,
         mime: MIME[format],
         vector: VECTOR.has(format),
@@ -654,6 +729,8 @@ function figuresOf(files: Record<string, Uint8Array>): FiguresResult {
         heightCm: null,
         dpi: null,
         alt: f.p.alt,
+        chart: f.chart,
+        embedded: f.ole,
       };
       byMedia.set(f.media, fig);
       order.push(fig);
@@ -667,6 +744,7 @@ function figuresOf(files: Record<string, Uint8Array>): FiguresResult {
       parts.set(fig, { capAt: f.capAt, sub: f.sub });
     }
     if (!fig.alt) fig.alt = f.p.alt;
+    if (!fig.embedded && f.ole) fig.embedded = f.ole;
     // The largest printed size decides the resolution (the worst case).
     const w = f.use.widthCm;
     const h = f.use.heightCm;
@@ -691,6 +769,266 @@ function figuresOf(files: Record<string, Uint8Array>): FiguresResult {
     g.forEach((f, i) => (f.part = distinct ? letters[i]! : String.fromCharCode(97 + i)));
   }
   return { figures: order, skipped };
+}
+
+// ---- Charts and embedded files ---------------------------------------------------------------------
+
+const APP_OF_EXT: Record<string, OfficeApp> = { xlsx: "excel", xlsm: "excel", xlsb: "excel", xls: "excel", csv: "excel", pptx: "powerpoint", pptm: "powerpoint", ppt: "powerpoint", docx: "word", docm: "word", doc: "word" };
+
+/** The application of an Office file, from its name (« Essais.xlsx » → excel), else from the OLE program (« Excel.Sheet.12 »). */
+export function officeAppOf(name: string, prog = ""): OfficeApp {
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "";
+  if (APP_OF_EXT[ext]) return APP_OF_EXT[ext];
+  if (/^Excel\b/i.test(prog)) return "excel";
+  if (/^PowerPoint\b/i.test(prog)) return "powerpoint";
+  if (/^Word\b/i.test(prog)) return "word";
+  return "autre";
+}
+
+/** A file of `word/embeddings/`, null when it is not in the Word file. */
+function embeddedAt(files: Record<string, Uint8Array>, path: string | undefined, prog = ""): Embedded | null {
+  if (!path || path === "external" || !files[path]) return null;
+  const ext = (/\.([A-Za-z0-9]+)$/.exec(path)?.[1] ?? "bin").toLowerCase();
+  return { path, ext, app: officeAppOf(path, prog), bytes: files[path], ole: ext === "bin" };
+}
+
+/** Relationships of a part (`word/charts/chart1.xml` → `word/charts/_rels/chart1.xml.rels`), resolved from its folder. */
+function partRelationships(files: Record<string, Uint8Array>, part: string): Map<string, string> {
+  const dir = part.slice(0, part.lastIndexOf("/"));
+  const relPath = `${dir}/_rels/${part.slice(dir.length + 1)}.rels`;
+  const out = new Map<string, string>();
+  const xml = files[relPath];
+  if (!xml) return out;
+  parcourir(strFromU8(xml), (e) => {
+    if (e.type !== "ouvre" || e.nom !== "Relationship") return;
+    const id = attr(e.attrs, "Id");
+    const target = attr(e.attrs, "Target");
+    if (!id || !target) return;
+    out.set(id, attr(e.attrs, "TargetMode") === "External" ? `external:${target}` : resolvePath(dir, target));
+  });
+  return out;
+}
+
+const CHART_KINDS: Record<string, ChartInfo["kind"]> = {
+  lineChart: "line",
+  line3DChart: "line",
+  stockChart: "line",
+  radarChart: "line",
+  scatterChart: "scatter",
+  bubbleChart: "scatter",
+  barChart: "column",
+  bar3DChart: "column",
+  areaChart: "area",
+  area3DChart: "area",
+  pieChart: "pie",
+  pie3DChart: "pie",
+  doughnutChart: "pie",
+  ofPieChart: "pie",
+};
+
+/** A chart part: its kind, title, axis titles, the values Word keeps of each series, its workbook. */
+export function readChart(files: Record<string, Uint8Array>, part: string): ChartInfo {
+  const info: ChartInfo = { part, kind: "other", title: "", axes: ["", ""], series: [], workbook: null, linked: "" };
+  const xml = files[part];
+  if (!xml) return info;
+  const rels = partRelationships(files, part);
+  const stack: string[] = [];
+  let ser: ChartSeries | null = null;
+  let where: "tx" | "x" | "y" | "" = "";
+  let ptIdx = -1;
+  let inV = false;
+  let inT = false;
+  let title: "chart" | "x" | "y" | "" = "";
+  let titleText = "";
+  let axisPos = "";
+  const local = (n: string) => n.slice(n.indexOf(":") + 1);
+  parcourir(strFromU8(xml), (e) => {
+    if (e.type === "texte") {
+      if ((inT || inV) && title) titleText += e.texte;
+      if (!inV || !ser) return;
+      const v = e.texte.trim();
+      if (where === "tx") ser.name += v;
+      else if (where === "x" && ptIdx >= 0) ser.x[ptIdx] = (ser.x[ptIdx] ?? "") + v;
+      else if (where === "y" && ptIdx >= 0) {
+        const n = Number(v);
+        ser.y[ptIdx] = Number.isFinite(n) ? n : null;
+      }
+      return;
+    }
+    const name = local(e.nom);
+    if (e.type === "ferme") {
+      stack.pop();
+      if (name === "ser" && ser) {
+        info.series.push(ser);
+        ser = null;
+      } else if (name === "tx" || name === "cat" || name === "xVal" || name === "val" || name === "yVal") where = "";
+      else if (name === "pt") ptIdx = -1;
+      else if (name === "v") inV = false;
+      else if (name === "t") inT = false;
+      else if (name === "title" && title) {
+        const t = clean(titleText);
+        if (title === "chart") info.title ||= t;
+        else if (title === "x") info.axes[0] ||= t;
+        else info.axes[1] ||= t;
+        title = "";
+      }
+      return;
+    }
+    const parent = stack[stack.length - 1] ?? "";
+    stack.push(name); // a closing event follows every opening one, empty elements too
+    if (CHART_KINDS[name] && info.kind === "other") info.kind = CHART_KINDS[name];
+    switch (name) {
+      case "barDir":
+        if (attr(e.attrs, "val") === "bar" && info.kind === "column") info.kind = "bar";
+        break;
+      case "ser":
+        ser = { name: "", x: [], y: [] };
+        break;
+      case "tx":
+        if (ser && parent === "ser") where = "tx";
+        break;
+      case "cat":
+      case "xVal":
+        if (ser) where = "x";
+        break;
+      case "val":
+      case "yVal":
+        if (ser) where = "y";
+        break;
+      case "pt":
+        ptIdx = Number(attr(e.attrs, "idx"));
+        if (!Number.isInteger(ptIdx) || ptIdx < 0 || ptIdx > 100_000) ptIdx = -1;
+        break;
+      case "v":
+        if (!e.vide) inV = true;
+        break;
+      case "t":
+        if (!e.vide) inT = true;
+        break;
+      case "valAx":
+      case "catAx":
+      case "dateAx":
+        axisPos = "";
+        break;
+      case "axPos":
+        axisPos = attr(e.attrs, "val");
+        break;
+      case "title":
+        if (parent === "chart") title = "chart";
+        else if (parent === "valAx" || parent === "catAx" || parent === "dateAx") title = axisPos === "l" || axisPos === "r" ? "y" : "x";
+        titleText = "";
+        break;
+      case "externalData": {
+        const target = rels.get(attr(e.attrs, "r:id")) ?? "";
+        if (target.startsWith("external:")) info.linked = target.slice(9);
+        else info.workbook = embeddedAt(files, target);
+        break;
+      }
+    }
+  });
+  for (const s of info.series) {
+    s.x = Array.from(s.x, (v) => v ?? "");
+    s.y = Array.from(s.y, (v) => (v === undefined ? null : v));
+  }
+  return info;
+}
+
+const escXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const OFFICE_COLOURS = ["#4472c4", "#ed7d31", "#a5a5a5", "#ffc000", "#5b9bd5", "#70ad47"];
+
+/** A drawing of a chart from the values Word keeps (white, like paper): to recognise it, not to print. */
+export function chartSvg(c: ChartInfo): string {
+  const W = 480;
+  const H = 300;
+  const L = 56;
+  const R = 16;
+  const T = c.title ? 34 : 16;
+  const B = c.axes[0] ? 54 : 36;
+  const series = c.series.filter((s) => s.y.some((v) => v !== null));
+  const out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="sans-serif" font-size="11">`, `<rect width="${W}" height="${H}" fill="#fff"/>`];
+  if (c.title) out.push(`<text x="${W / 2}" y="22" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">${escXml(c.title.slice(0, 70))}</text>`);
+  const n = Math.max(0, ...series.map((s) => s.y.length));
+  if (!series.length || !n) {
+    out.push(`<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#666">Graphique (valeurs non gardées dans le Word)</text></svg>`);
+    return out.join("\n");
+  }
+  if (c.kind === "pie") {
+    const s = series[0]!;
+    const vals = s.y.map((v) => Math.max(0, v ?? 0));
+    const sum = vals.reduce((a, b) => a + b, 0) || 1;
+    const cx = W / 2;
+    const cy = (T + H - 16) / 2;
+    const r = Math.min(W, H - T - 16) / 2 - 8;
+    let a = -Math.PI / 2;
+    vals.forEach((v, i) => {
+      const b = a + (v / sum) * Math.PI * 2;
+      const large = b - a > Math.PI ? 1 : 0;
+      const p = (t: number) => `${(cx + r * Math.cos(t)).toFixed(1)},${(cy + r * Math.sin(t)).toFixed(1)}`;
+      out.push(v >= sum ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${OFFICE_COLOURS[i % 6]}"/>` : `<path d="M${cx},${cy}L${p(a)}A${r},${r} 0 ${large} 1 ${p(b)}Z" fill="${OFFICE_COLOURS[i % 6]}" stroke="#fff"/>`);
+      a = b;
+    });
+    out.push("</svg>");
+    return out.join("\n");
+  }
+  const xNum = c.kind === "scatter" && series.every((s) => s.x.length > 0 && s.x.every((v) => v === "" || Number.isFinite(Number(v))));
+  const xs = (s: ChartSeries, i: number) => (xNum ? Number(s.x[i]) : i);
+  const ys = series.flatMap((s) => s.y.filter((v): v is number => v !== null));
+  let y0 = Math.min(...ys);
+  let y1 = Math.max(...ys);
+  if (c.kind === "column" || c.kind === "bar" || c.kind === "area") y0 = Math.min(0, y0);
+  if (y1 === y0) y1 = y0 + 1;
+  const xv = xNum ? series.flatMap((s) => s.y.map((_, i) => xs(s, i))) : [0, n - 1];
+  const x0 = Math.min(...xv);
+  const x1 = Math.max(...xv) === x0 ? x0 + 1 : Math.max(...xv);
+  const pw = W - L - R;
+  const ph = H - T - B;
+  const band = pw / n;
+  const X = (v: number) => (xNum ? L + ((v - x0) / (x1 - x0)) * pw : L + band * (v + 0.5));
+  const Y = (v: number) => T + ph - ((v - y0) / (y1 - y0)) * ph;
+  const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("fr-FR") : String(Math.round(v * 100) / 100).replace(".", ","));
+  out.push(`<path d="M${L} ${T}V${T + ph}H${L + pw}" fill="none" stroke="#666"/>`);
+  for (let k = 0; k <= 4; k++) {
+    const v = y0 + ((y1 - y0) * k) / 4;
+    out.push(`<text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" fill="#555">${escXml(fmt(v))}</text>`);
+    if (k) out.push(`<path d="M${L} ${Y(v).toFixed(1)}H${L + pw}" stroke="#e5e5e5"/>`);
+  }
+  const labels = series[0]!.x;
+  const every = Math.max(1, Math.ceil(n / 8));
+  for (let i = 0; i < n; i += every) {
+    const lab = xNum ? fmt(xs(series[0]!, i)) : (labels[i] ?? String(i + 1));
+    out.push(`<text x="${X(xNum ? xs(series[0]!, i) : i).toFixed(1)}" y="${T + ph + 16}" text-anchor="middle" fill="#555">${escXml(lab.slice(0, 12))}</text>`);
+  }
+  if (c.axes[0]) out.push(`<text x="${L + pw / 2}" y="${H - 14}" text-anchor="middle" fill="#333">${escXml(c.axes[0])}</text>`);
+  if (c.axes[1]) out.push(`<text x="14" y="${T + ph / 2}" transform="rotate(-90 14 ${T + ph / 2})" text-anchor="middle" fill="#333">${escXml(c.axes[1])}</text>`);
+  series.forEach((s, k) => {
+    const colour = OFFICE_COLOURS[k % 6]!;
+    if (c.kind === "column" || c.kind === "bar") {
+      const w = (band * 0.7) / series.length;
+      s.y.forEach((v, i) => {
+        if (v === null) return;
+        const x = L + band * i + band * 0.15 + w * k;
+        out.push(`<rect x="${x.toFixed(1)}" y="${Math.min(Y(v), Y(0)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.abs(Y(0) - Y(v)).toFixed(1)}" fill="${colour}"/>`);
+      });
+      return;
+    }
+    const pts = s.y.flatMap((v, i) => (v === null ? [] : [`${X(xs(s, i)).toFixed(1)},${Y(v).toFixed(1)}`]));
+    out.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="${colour}" stroke-width="2"/>`);
+    if (pts.length <= 40) for (const pt of pts) out.push(`<circle cx="${pt.split(",")[0]}" cy="${pt.split(",")[1]}" r="3" fill="${colour}"/>`);
+  });
+  if (series.length > 1 || series[0]!.name)
+    series.forEach((s, k) => {
+      const y = T + 6 + k * 16;
+      out.push(`<rect x="${L + pw - 120}" y="${y}" width="10" height="10" fill="${OFFICE_COLOURS[k % 6]}"/><text x="${L + pw - 104}" y="${y + 9}" fill="#333">${escXml((s.name || `Série ${k + 1}`).slice(0, 18))}</text>`);
+    });
+  out.push("</svg>");
+  return out.join("\n");
+}
+
+/** « Graphique Excel — données incluses » and what can be downloaded from it. */
+export function chartLabel(c: ChartInfo): string {
+  if (c.workbook) return "Graphique Excel — données incluses";
+  if (c.linked) return "Graphique Excel — lié à un classeur";
+  return "Graphique Word";
 }
 
 // ---- Files to hand to a journal -------------------------------------------------------------------
@@ -733,18 +1071,46 @@ export function figureTitle(fig: Figure, index: number): string {
 export function figureFileName(fig: Figure, index: number): string {
   const label = figureLabel(fig, index);
   const short = safeFileName(captionText(fig.caption), 60).replace(/[,;:.]+$/, "").trim();
-  return `${safeFileName(short ? `${label} - ${short}` : label, 90)}.${fig.ext}`;
+  const base = safeFileName(short ? `${label} - ${short}` : label, 90);
+  // A chart has no image in the Word file: its data (the workbook), else the Carnet's drawing.
+  if (fig.chart) return fig.chart.workbook ? `${base} (données).${fig.chart.workbook.ext}` : `${base} (aperçu).svg`;
+  return `${base}.${fig.ext}`;
+}
+
+/** What « Télécharger » gives for a figure: the image, or the workbook of a chart. */
+export function figureFile(fig: Figure): { bytes: Uint8Array; mime: string } {
+  if (fig.chart?.workbook) return { bytes: fig.chart.workbook.bytes, mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
+  return { bytes: fig.bytes, mime: fig.mime };
+}
+
+/** « Figure 03 - Schéma (objet Excel).xlsx »: the file an image shows, kept inside the Word file. */
+export function embeddedFileName(fig: Figure, index: number, e: Embedded): string {
+  const label = figureLabel(fig, index);
+  const what = e.app === "excel" ? "objet Excel" : e.app === "powerpoint" ? "objet PowerPoint" : e.app === "word" ? "objet Word" : "objet incorporé";
+  return `${safeFileName(`${label} (${what})`, 90)}.${e.ext}`;
 }
 
 /** The captions, one after the other, as journals ask for them (Windows line ends). */
-export function captionsText(figures: readonly Figure[], title: string, source: string): string {
+export function captionsText(figures: readonly Figure[], title: string, source: string, sourcesOf?: (f: Figure) => string[]): string {
   const lines = [`Légendes des figures — ${title}`, `D'après ${source}`, ""];
   const done = new Set<string>();
+  // The sources of every figure under a caption (sub-figures a, b share one).
+  const under = new Map<string, string[]>();
+  if (sourcesOf)
+    for (const f of figures) {
+      const c = f.captions[0];
+      if (!c) continue;
+      const list = under.get(c) ?? [];
+      for (const s of sourcesOf(f)) if (!list.includes(s)) list.push(s);
+      under.set(c, list);
+    }
   for (const f of figures)
     for (const c of f.captions) {
       if (done.has(c)) continue;
       done.add(c);
-      lines.push(c, "");
+      lines.push(c);
+      for (const s of under.get(c) ?? []) lines.push(`    Source : ${s}`);
+      lines.push("");
     }
   if (done.size === 0) lines.push("(aucune légende trouvée)", "");
   return "\uFEFF" + lines.join("\r\n");
@@ -763,14 +1129,16 @@ export function zipNames(figures: readonly Figure[]): string[] {
 }
 
 /** The zip of the figures and `legendes.txt` (images stored as they are: already compressed). */
-export function figuresZip(figures: readonly Figure[], title: string, source: string, date: Date = new Date()): Uint8Array {
+export function figuresZip(figures: readonly Figure[], title: string, source: string, date: Date = new Date(), sourcesOf?: (f: Figure) => string[]): Uint8Array {
   const names = zipNames(figures);
   const entries: Zippable = {};
   figures.forEach((f, i) => {
-    const packed = f.format === "png" || f.format === "jpeg" || f.format === "gif" || f.format === "webp";
-    entries[names[i]!] = [f.bytes, { level: packed ? 0 : 6, mtime: date }];
+    // A chart: its workbook (the Carnet's drawing of it is not an image to print).
+    if (f.chart && !f.chart.workbook) return;
+    const packed = f.format === "png" || f.format === "jpeg" || f.format === "gif" || f.format === "webp" || !!f.chart;
+    entries[names[i]!] = [figureFile(f).bytes, { level: packed ? 0 : 6, mtime: date }];
   });
-  entries["legendes.txt"] = [strToU8(captionsText(figures, title, source)), { level: 6, mtime: date }];
+  entries["legendes.txt"] = [strToU8(captionsText(figures, title, source, sourcesOf)), { level: 6, mtime: date }];
   return zipSync(entries);
 }
 

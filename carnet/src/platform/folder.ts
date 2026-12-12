@@ -260,6 +260,29 @@ export async function pickWordFiles(roots: string[]): Promise<{ name: string; so
   return out;
 }
 
+/**
+ * Any file chosen by the user (the source of a figure: Origin, Inkscape, a CSV…), with the root
+ * folder and path it is in when it is inside one of `roots`. Null: cancelled, or no picker here.
+ */
+export async function pickFileInRoots(roots: string[]): Promise<{ name: string; source: { root: string; path: string } | null } | null> {
+  const pick = picker().showOpenFilePicker;
+  if (!pick) return null;
+  let handles: FileSystemFileHandle[];
+  try {
+    handles = await pick({ id: "carnet-source", multiple: false });
+  } catch {
+    return null;
+  }
+  const fh = handles[0];
+  if (!fh) return null;
+  for (const root of roots) {
+    const dir = await savedFolder(root);
+    const rel = dir ? await dir.resolve(fh).catch(() => null) : null;
+    if (rel) return { name: fh.name, source: { root, path: rel.join("/") } };
+  }
+  return { name: fh.name, source: null };
+}
+
 export function openFile(file: Blob, name?: string): void {
   const url = URL.createObjectURL(file);
   if (name && /\.docx$/i.test(name)) {

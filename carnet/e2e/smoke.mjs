@@ -1292,7 +1292,7 @@ try {
     await page.click(".ms-media [role=tab] >> text=PDF");
     if (!(await page.waitForSelector(".ms-pdf-pages .pdf-page canvas:not(.en-cours)", { timeout: 15000 }).catch(() => null))) fail(`manuscrit ${name} : le PDF ne s'affiche pas`);
     const pages = (await page.locator(".ms-pdf-page .discret").innerText().catch(() => "")).trim();
-    if (pages !== "/ 3") fail(`manuscrit ${name} : nombre de pages (${pages})`);
+    if (pages !== "/ 4") fail(`manuscrit ${name} : nombre de pages (${pages})`);
     await page.fill(".ms-pdf-chercher input", "éprouvette");
     await page.waitForFunction(() => /^1 \/ \d+$/.test(document.querySelector(".ms-pdf-compte")?.textContent ?? ""), null, { timeout: 8000 }).catch(() => fail(`manuscrit ${name} : recherche dans le PDF`));
     if (!(await page.waitForSelector(".ms-pdf-pages .trouve.courant", { timeout: 8000 }).catch(() => null))) fail(`manuscrit ${name} : passage trouvé non surligné`);
@@ -1300,23 +1300,143 @@ try {
     await page.click(".ms-media [role=tab] >> text=Figures");
     await page.waitForSelector(".ms-figure", { timeout: 10000 }).catch(() => fail(`manuscrit ${name} : pas de figures`));
     const figs = await page.locator(".ms-figure-texte strong").allInnerTexts();
-    if (figs.join("|") !== "Figure 1|Figure 2|Figure 3") fail(`manuscrit ${name} : figures (${figs.join("|")})`);
-    const badges = await page.locator(".ms-figure .badge").allInnerTexts();
-    if (badges.join("|") !== "300 dpi|180 dpi à la taille imprimée (journaux : 300)|vectoriel") fail(`manuscrit ${name} : résolutions (${badges.join("|")})`);
+    if (figs.join("|") !== "Figure 1|Figure 2|Figure 3|Figure 4|Figure 5") fail(`manuscrit ${name} : figures (${figs.join("|")})`);
+    const badges = await page.locator(".ms-figure-pied .badge").allInnerTexts();
+    if (badges.join("|") !== "300 dpi|180 dpi à la taille imprimée (journaux : 300)|vectoriel|300 dpi") fail(`manuscrit ${name} : résolutions (${badges.join("|")})`);
     const shown = await page.evaluate(() => [...document.querySelectorAll(".ms-figure-vignette img")].filter((i) => i.complete && i.naturalWidth > 0).length);
-    if (shown !== 3) fail(`manuscrit ${name} : vignettes affichées (${shown})`);
+    if (shown !== 5) fail(`manuscrit ${name} : vignettes affichées (${shown})`);
     await axe("figures");
     await page.click(".ms-figure-vignette >> nth=0");
     await page.waitForSelector(".feuille .ms-figure-vue img");
     await page.keyboard.press("ArrowRight");
     const title = await page.locator(".feuille-tete h2").innerText();
-    if (title !== "Figure 2 (2 / 3)") fail(`manuscrit ${name} : flèche vers la figure suivante (${title})`);
+    if (title !== "Figure 2 (2 / 5)") fail(`manuscrit ${name} : flèche vers la figure suivante (${title})`);
     await axe("figure agrandie");
     await page.keyboard.press("Escape");
     const [zip] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }), page.click("text=Tout en .zip")]).catch(() => [null]);
     if (zip?.suggestedFilename() !== "Figures - These_demonstration.zip") fail(`manuscrit ${name} : zip (${zip?.suggestedFilename()})`);
     for (const e of errors) fail(`manuscrit, PDF et figures ${name} : ${e}`);
     await ctx.close();
+  }
+
+  // The sources of the manuscript's figures (0.83.0): the summary and the badges of the demonstration,
+  // the suggestion accepted in one click, a Python script and an Excel link attached by hand,
+  // « Ouvrir dans Excel » pointing to ms-excel:ofe|u|https://… (never followed here: a custom
+  // scheme), the data of the Excel chart kept in the Word file, the sources in legendes.txt. The
+  // OneDrive links are never fetched.
+  for (const [name, opts] of [
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+    ["téléphone (sombre)", { ...devices["Pixel 5"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: "block", acceptDownloads: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on("request", (r) => /1drv\.ms|sharepoint\.com|onedrive\.live\.com/.test(r.url()) && errors.push(`requête vers OneDrive : ${r.url()}`));
+    const bad = (m) => fail(`sources des figures ${name} : ${m}`);
+    try {
+      const axe = async (what) => {
+        await page.evaluate(AXE);
+        const violations = await page.evaluate(async () =>
+          (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+        );
+        for (const v of violations) bad(`${what} : accessibilité ${v}`);
+      };
+      const bilan = () => page.locator(".ms-figures-bilan").innerText();
+      const badgesOf = (n) => page.locator(`.ms-figure >> nth=${n} >> .ms-figure-sources .badge`).allInnerTexts();
+      await page.goto(BASE + "#/manuscrits/these");
+      await page.waitForSelector(".ms-media");
+      await page.click(".ms-media [role=tab] >> text=Figures");
+      await page.waitForSelector(".ms-figure", { timeout: 10000 }).catch(() => bad("pas de figures"));
+      if ((await bilan()) !== "5 figures · 3 avec leur source · 2 sans") bad(`bilan ${await bilan()}`);
+      if ((await badgesOf(2)).join("|") !== "PowerPoint") bad(`badges figure 3 : ${(await badgesOf(2)).join("|")}`);
+      if ((await badgesOf(3)).join("|") !== "Excel|Graphique Excel") bad(`badges figure 4 : ${(await badgesOf(3)).join("|")}`);
+      if ((await badgesOf(4)).join("|") !== "Python|Plus ancienne que son script") bad(`badges figure 5 : ${(await badgesOf(4)).join("|")}`);
+      // The filter.
+      await page.click(".ms-figures-sources [role=radio] >> text=Sans source");
+      const sans = await page.locator(".ms-figure-texte strong").allInnerTexts();
+      if (sans.join("|") !== "Figure 1|Figure 2") bad(`filtre sans source ${sans.join("|")}`);
+      await page.click(".ms-figures-sources [role=radio] >> text=Toutes");
+      await axe("figures et leurs sources");
+      // The suggestion: figure 1 looks like the campaign's « Courbe maîtresse » figure, one click.
+      const sugg = page.locator(".ms-figure >> nth=0 >> .ms-figure-suggestion");
+      if (!(await sugg.innerText().catch(() => "")).includes("Courbe maîtresse de |E*| à 15 °C")) bad("pas de suggestion pour la figure 1");
+      if (await page.locator(".ms-figure >> nth=1 >> .ms-figure-suggestion").count()) bad("suggestion inattendue pour la figure 2");
+      await sugg.locator("button >> text=Rattacher").click();
+      await page.waitForFunction(() => document.querySelector(".ms-figures-bilan")?.textContent === "5 figures · 4 avec leur source · 1 sans", null, { timeout: 5000 }).catch(() => null);
+      if ((await bilan()) !== "5 figures · 4 avec leur source · 1 sans") bad(`bilan après la suggestion ${await bilan()}`);
+      if ((await badgesOf(0)).join("|") !== "Python") bad(`badges figure 1 après la suggestion : ${(await badgesOf(0)).join("|")}`);
+      // Figure 2: a Python script and an Excel link, by hand.
+      await page.click(".ms-figure >> nth=1 >> button:has-text('Source…')");
+      await page.waitForSelector(".feuille .fs-types");
+      await axe("dialogue Source…");
+      await page.selectOption(".fs-formulaire select", "campagnes/serie-a/scripts/sigma_t.py");
+      await page.click(".feuille-pied >> text=Ajouter la source");
+      await page.waitForSelector(".feuille .fs-source >> text=sigma_t.py", { timeout: 3000 }).catch(() => bad("script ajouté"));
+      await page.click(".fs-types [role=radio] >> text=Lien OneDrive");
+      await page.fill(".fs-formulaire input[type=url]", "http://1drv.ms/x/s!AkE2eTest");
+      if (!(await page.locator(".fs-formulaire .erreur").innerText().catch(() => "")).includes("https://")) bad("lien http non refusé");
+      if (!(await page.locator(".feuille-pied .bouton.principal").isDisabled())) bad("Ajouter permis avec un lien refusé");
+      await page.fill(".fs-formulaire input[type=url]", "https://1drv.ms/x/s!AkE2eTest");
+      if (!(await page.locator(".fs-formulaire").innerText()).includes("s'ouvre dans Excel")) bad("lien Excel non reconnu");
+      await page.fill(".fs-formulaire label:has-text('Note') input", "onglet E3");
+      await page.click(".feuille-pied >> text=Ajouter la source");
+      await page.waitForSelector(".feuille .fs-source a[data-office=excel]", { timeout: 3000 }).catch(() => bad("lien Excel ajouté"));
+      await axe("dialogue Source… avec deux sources");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector(".feuille", { state: "detached" });
+      if ((await bilan()) !== "5 figures · toutes avec leur source") bad(`bilan après l'ajout ${await bilan()}`);
+      // sigma_t.py made a figure after the Word file was saved: figure 2 is now older than its script too.
+      if ((await badgesOf(1)).join("|") !== "Python|Excel|Plus ancienne que son script") bad(`badges figure 2 : ${(await badgesOf(1)).join("|")}`);
+      // Kept (in the Carnet's files): still there after a reload.
+      await page.reload();
+      await page.waitForSelector(".ms-figure", { timeout: 10000 });
+      if ((await bilan()) !== "5 figures · toutes avec leur source") bad(`bilan après rechargement ${await bilan()}`);
+      // The larger view of figure 2: the actions of its sources.
+      await page.click(".ms-figure-vignette >> nth=1");
+      await page.waitForSelector(".feuille .fs-source");
+      const excel = page.locator(".feuille a[data-office=excel]");
+      if ((await excel.getAttribute("href")) !== "ms-excel:ofe|u|https://1drv.ms/x/s!AkE2eTest") bad(`Ouvrir dans Excel : ${await excel.getAttribute("href")}`);
+      if ((await excel.innerText()) !== "Ouvrir dans Excel") bad(`libellé ${await excel.innerText()}`);
+      const web = page.locator(".feuille a:has-text('Ouvrir dans le navigateur')");
+      if ((await web.getAttribute("href")) !== "https://1drv.ms/x/s!AkE2eTest" || (await web.getAttribute("target")) !== "_blank" || !(await web.getAttribute("rel"))?.includes("noopener")) bad("Ouvrir dans le navigateur");
+      const run = await page.locator(".feuille a:has-text('Relancer')").getAttribute("href");
+      if (run !== "#/python?script=campagnes%2Fserie-a%2Fscripts%2Fsigma_t.py&executer=1") bad(`Relancer ${run}`);
+      if (!(await page.locator(".feuille").innerText()).includes("onglet E3")) bad("note de la source");
+      await axe("figure agrandie et ses sources");
+      // Figure 1: the Carnet figure opens, with its own « Ouvrir le script ».
+      await page.keyboard.press("ArrowLeft");
+      await page.click(".feuille button:has-text('Voir la figure')");
+      await page.waitForSelector(".feuille img.figure-grande", { timeout: 3000 }).catch(() => bad("la figure du Carnet ne s'ouvre pas"));
+      if ((await page.locator(".feuille-tete h2").innerText()) !== "Courbe maîtresse de |E*| à 15 °C") bad(`figure du Carnet : ${await page.locator(".feuille-tete h2").innerText()}`);
+      await page.keyboard.press("Escape");
+      // Figure 4, the Excel chart: its data, from the Word file.
+      await page.click(".ms-figure-vignette >> nth=3");
+      await page.waitForSelector(".feuille .ms-figure-dedans");
+      if (!(await page.locator(".feuille .ms-figure-dedans").innerText()).includes("Graphique Excel — données incluses")) bad("graphique Excel non reconnu");
+      const [xlsx] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }), page.click(".feuille-pied >> text=Télécharger les données")]).catch(() => [null]);
+      // (Headless Chromium names a download with accents « download »: the content is what is checked.)
+      if (!xlsx) bad("données du graphique : pas de téléchargement");
+      else {
+        const book = unzipSync(new Uint8Array(readFileSync(await xlsx.path())));
+        if (!strFromU8(book["xl/worksheets/sheet1.xml"] ?? new Uint8Array()).includes("<v>29718</v>")) bad("contenu du classeur du graphique");
+      }
+      await page.keyboard.press("Escape");
+      // The .zip: legendes.txt lists the sources.
+      const [zip] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }), page.click("text=Tout en .zip")]).catch(() => [null]);
+      if (!zip) bad("pas de zip");
+      else {
+        const files = unzipSync(new Uint8Array(readFileSync(await zip.path())));
+        const txt = strFromU8(files["legendes.txt"] ?? new Uint8Array());
+        for (const want of ["Source : Script Python du Carnet : campagnes/serie-a/scripts/sigma_t.py", "Source : Excel : https://1drv.ms/x/s!AkE2eTest (onglet E3)", "Source : Figure du Carnet : campagnes/serie-a/figures/courbe-maitresse.svg", "Source : Graphique Excel — données incluses"])
+          if (!txt.includes(want)) bad(`legendes.txt sans « ${want} »`);
+        if (!Object.keys(files).some((n) => n.endsWith("(données).xlsx"))) bad("zip sans les données du graphique");
+      }
+    } finally {
+      for (const e of errors) bad(e);
+      await ctx.close();
+    }
   }
 
   // The bibliography of a manuscript: the references its Zotero citations cite (and one marked by

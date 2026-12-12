@@ -443,3 +443,12 @@ These/                    ← dossier choisi une fois par PC
       « Enregistrer le PDF avec son texte » (copie aux mêmes pages, texte invisible, même
       empreinte) ; « C'est le même article, avec son texte » sur l'avertissement d'empreinte ;
       images des scans (JBIG2, CCITT, JPEG 2000) enfin dessinées par le lecteur
+- [x] 0.83.0 : la source de chaque figure du manuscrit (« Source… » : script Python du Carnet,
+      figure de `carnet.figure`, lien OneDrive d'un Excel ou d'un PowerPoint ouvert dans
+      l'application de bureau par `ms-excel:` / `ms-powerpoint:`, fichier d'un dossier du PC, avec
+      une note) dans `manuscrits/<projet>/figures-sources.json` ; une figure retrouvée d'une version
+      du Word à l'autre (image, puis légende sans numéro, puis nom ; « image changée depuis ») ;
+      graphiques Excel du Word reconnus comme figures, avec leurs données (.xlsx) ; objets
+      incorporés à télécharger ; suggestion de la figure du Carnet à la légende proche ; « Plus
+      ancienne que son script » ; bilan « n avec leur source · m sans », filtre, badges, sources
+      dans `legendes.txt`

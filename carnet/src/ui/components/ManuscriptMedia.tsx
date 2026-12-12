@@ -278,7 +278,7 @@ export function ManuscriptMedia({ projet, m }: { projet: string; m: Manuscrit })
       {!tab ? (
         <p className="discret petit">
           <strong>PDF</strong> : le manuscrit tel qu'il s'imprime (le PDF exporté de Word, à côté du fichier). <strong>Figures</strong> : chaque image du Word avec sa légende et sa résolution, à
-          télécharger une à une ou toutes en .zip avec les légendes, comme le demandent les journaux.
+          télécharger une à une ou toutes en .zip avec les légendes, comme le demandent les journaux, et le fichier d'où vient chacune (script Python, Excel, PowerPoint…).
         </p>
       ) : tab === "pdf" ? (
         <div role="tabpanel" aria-label="PDF">
@@ -295,7 +295,13 @@ export function ManuscriptMedia({ projet, m }: { projet: string; m: Manuscrit })
         <div role="tabpanel" aria-label="Figures">
           <SourceLine kind="docx" c={word} docxName={docxName} />
           {word.got.s === "ready" ? (
-            <ManuscriptFigures key={`${word.got.copy.name}:${word.got.copy.lastModified}:${word.got.copy.size}`} copy={word.got.copy} title={m.titre} />
+            <ManuscriptFigures
+              key={`${word.got.copy.name}:${word.got.copy.lastModified}:${word.got.copy.size}`}
+              copy={word.got.copy}
+              title={m.titre}
+              projet={projet}
+              wordDate={word.got.copy.lastModified || docxDate}
+            />
           ) : (
             <Missing kind="docx" c={word} docxName={docxName} />
           )}

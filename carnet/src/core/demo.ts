@@ -220,7 +220,7 @@ export function demoFiles(today: string): { path: string; content: string }[] {
       empreinte: "00000000",
       taille: 482113,
       dateFichier: 0,
-      modifie: `${d(-1)}T18:02:00Z`,
+      modifie: `${d(-3)}T18:02:00Z`,
       sections,
       mots: sum("mots"),
       aRediger: sum("aRediger"),
@@ -326,6 +326,37 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     { path: "agenda/outlook.ics", content: outlook },
     { path: planPath("these"), content: ecrireManuscrit(these) },
     { path: statePath("these"), content: stateJson(etat) },
+    // Where the figures of the thesis come from (0.83.0): known by their caption until their image
+    // is seen (manuscrits/<projet>/figures-sources.json, see core/figureSources.ts).
+    {
+      path: "manuscrits/these/figures-sources.json",
+      content: stableJson({
+        version: 1,
+        figures: [
+          {
+            legende: "schema de l'essai de retrait empeche",
+            partie: "",
+            media: "word/media/image3.png",
+            numero: "3",
+            sources: [{ type: "office", lien: "https://1drv.ms/p/c/0d3m0c4rn37/schema-retrait-empeche", appli: "powerpoint", note: "diapo 4, exportée en SVG", ajoute: d(-9) }],
+          },
+          {
+            legende: "module |e*| mesure a 10 hz en fonction de la temperature",
+            partie: "",
+            media: "word/charts/chart1.xml",
+            numero: "4",
+            sources: [{ type: "office", lien: "https://1drv.ms/x/c/0d3m0c4rn37/module-complexe-serie-a", appli: "excel", note: "onglet « 10 Hz »", ajoute: d(-9) }],
+          },
+          {
+            legende: "contrainte thermique σ(t) des essais e3 et e4",
+            partie: "",
+            media: "word/media/image5.png",
+            numero: "5",
+            sources: [{ type: "script", chemin: "campagnes/serie-a/scripts/sigma_t.py", ajoute: d(-9) }],
+          },
+        ],
+      }),
+    },
     // The works its Zotero citations cite (as the last reading left them), and one marked by hand.
     {
       path: biblioPath("these"),

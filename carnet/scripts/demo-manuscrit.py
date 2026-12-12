@@ -1,9 +1,11 @@
 """
 The manuscript of the demonstration (`?demo`, page Manuscrits → Thèse (démonstration)): a short,
 entirely fictional excerpt of a thesis as Word writes it, and its PDF export, for the « PDF » and
-« Figures » tabs. Three figures with Word captions (SEQ fields): a curve sharp enough for a journal
+« Figures » tabs. Five figures with Word captions (SEQ fields): a curve sharp enough for a journal
 (300 dpi at its printed size), a photograph that is not (about 180 dpi), a diagram in SVG with
-its PNG preview as Word keeps it; and a table, which is not a figure. Deterministic, small.
+its PNG preview as Word keeps it, an Excel chart pasted with its data (`word/charts/chart1.xml`
+and its workbook in `word/embeddings/`, 0.83.0), a curve made by the campaign's Python script; and
+a table, which is not a figure. Deterministic, small.
 
     python3 scripts/demo-manuscrit.py
 """
@@ -136,9 +138,43 @@ def svg_preview():
     return out.getvalue(), im
 
 
+# The values of the Excel chart (figure 4): |E*| at 10 Hz from the campaign's table (pythonDemo.ts).
+CHART_T = [-10, 0, 10, 20, 30, 40]
+CHART_E = [29718, 23477, 15529, 8266, 3282, 990]
+# Figure 5: σ(T) of trials 3 and 4, as sigma_t.py draws it (campagnes/serie-a/figures/sigma-t.svg).
+SIGMA_T = [-15 + i * 0.5 for i in range(41)]
+
+
+def sigma(t, k):
+    return k * max(0.0, -t) ** 1.6 / 30
+
+
+def sigma_curve():
+    """Figure 5: σ(T), 1063 × 709 px, printed 9 × 6 cm → 300 dpi."""
+    w, h = 1063, 709
+    im = Image.new("RGB", (w, h), "white")
+    d = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = 150, 40, w - 40, h - 110
+    d.line([x0, y0, x0, y1, x1, y1], fill="black", width=3)
+    for colour, k in (((31, 119, 180), 1.0), ((255, 127, 14), 0.9)):
+        pts = [(x0 + (x1 - x0) * i / 40, y1 - (y1 - y0) * sigma(t, k) / 3.6) for i, t in enumerate(SIGMA_T)]
+        d.line(pts, fill=colour, width=6)
+    f = font(36)
+    d.text(((x0 + x1) / 2, h - 50), "T (°C)", fill="black", font=f, anchor="mm")
+    label = Image.new("RGB", (300, 56), "white")
+    ImageDraw.Draw(label).text((150, 28), "σ (MPa)", fill="black", font=f, anchor="mm")
+    im.paste(label.rotate(90, expand=True), (30, int((y0 + y1) / 2 - 150)))
+    d.text((x0 + 40, y0 + 20), "E3", fill=(31, 119, 180), font=f)
+    d.text((x0 + 40, y0 + 64), "E4", fill=(255, 127, 14), font=f)
+    out = io.BytesIO()
+    im.convert("P", palette=Image.ADAPTIVE, colors=16).save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
 PNG1 = master_curve()
 JPG2 = specimen_photo()
 PNG3, _ = svg_preview()
+PNG5 = sigma_curve()
 
 # ---- The Word file ------------------------------------------------------------------------------------
 
@@ -195,6 +231,19 @@ def picture(n, rid, w_cm, h_cm, name, alt, svg_rid=None):
     )
 
 
+def chart_frame(n, rid, w_cm, h_cm, name, alt):
+    """An Excel chart in the text (`c:chart`), as Word writes one pasted with its data."""
+    cx, cy = round(w_cm * EMU), round(h_cm * EMU)
+    return (
+        '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing>'
+        f'<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{cx}" cy="{cy}"/>'
+        f'<wp:docPr id="{n}" name="{name}" descr="{esc(alt)}"/>'
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">'
+        f'<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="{rid}"/>'
+        "</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
+    )
+
+
 def cell(t):
     return f"<w:tc><w:tcPr><w:tcW w:w=\"2400\" w:type=\"dxa\"/></w:tcPr>{p(t)}</w:tc>"
 
@@ -209,13 +258,16 @@ TEXT = {
     "basse": "À basse température, l'enrobé se contracte ; empêché de le faire, il se fissure. L'essai de retrait "
     "empêché reproduit ce mécanisme sur une éprouvette cylindrique (figure 2), placée dans une enceinte "
     "dont la température baisse régulièrement (figure 3).",
-    "tableau": "Le tableau 1 résume les conditions des essais.",
+    "tableau": "Le tableau 1 résume les conditions des essais. Le module mesuré à 10 Hz chute avec la "
+    "température (figure 4) ; la contrainte thermique des essais 3 et 4 croît quand elle baisse (figure 5).",
     "theorie": "Le cadre théorique reprend le modèle 2S2P1D, ses sept constantes et leur sens physique.",
 }
 CAPTIONS = [
     "Courbe maîtresse du module complexe à 15 °C et 30 °C",
     "Éprouvette après un essai de retrait empêché",
     "Schéma de l'essai de retrait empêché",
+    "Module |E*| mesuré à 10 Hz en fonction de la température",
+    "Contrainte thermique σ(T) des essais E3 et E4",
 ]
 
 body = "".join(
@@ -233,6 +285,10 @@ body = "".join(
         picture(3, "rId13", 11, 11 * 240 / 420, "Image 3", "Schéma de l'essai", svg_rid="rId14"),
         caption("Figure", 3, CAPTIONS[2]),
         p(TEXT["tableau"]),
+        chart_frame(4, "rId15", 12, 7.5, "Graphique 4", "Module à 10 Hz"),
+        caption("Figure", 4, CAPTIONS[3]),
+        picture(5, "rId16", 9, 6, "Image 5", "Contrainte thermique des essais 3 et 4"),
+        caption("Figure", 5, CAPTIONS[4]),
         caption("Tableau", 1, "Conditions des essais"),
         "<w:tbl><w:tblPr><w:tblStyle w:val=\"Grilledutableau\"/><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr>"
         + "".join(f"<w:tr>{cell(a)}{cell(b)}</w:tr>" for a, b in [("Température", "+5 à −30 °C"), ("Vitesse", "−10 °C/h"), ("Éprouvettes", "3 par enrobé")])
@@ -262,6 +318,8 @@ CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Default Extension="png" ContentType="image/png"/>
 <Default Extension="jpeg" ContentType="image/jpeg"/>
 <Default Extension="svg" ContentType="image/svg+xml"/>
+<Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
+<Override PartName="/word/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>
 <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
 <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
@@ -283,6 +341,8 @@ DOC_RELS = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationship Id="rId12" Type="{IMG}" Target="media/image2.jpeg"/>
 <Relationship Id="rId13" Type="{IMG}" Target="media/image3.png"/>
 <Relationship Id="rId14" Type="{IMG}" Target="media/image4.svg"/>
+<Relationship Id="rId15" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="charts/chart1.xml"/>
+<Relationship Id="rId16" Type="{IMG}" Target="media/image5.png"/>
 </Relationships>
 """
 
@@ -292,6 +352,87 @@ CORE = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <dcterms:modified xsi:type="dcterms:W3CDTF">2026-12-10T18:02:00Z</dcterms:modified>
 </cp:coreProperties>
 """
+
+
+CHART_REF = "Feuil1"
+
+
+def chart_xml():
+    """A line chart of |E*| at 10 Hz, its values cached as Word keeps them, its data in the workbook."""
+    cat = "".join(f'<c:pt idx="{i}"><c:v>{t}</c:v></c:pt>' for i, t in enumerate(CHART_T))
+    val = "".join(f'<c:pt idx="{i}"><c:v>{e}</c:v></c:pt>' for i, e in enumerate(CHART_E))
+    n = len(CHART_T)
+
+    def title(text):
+        return (
+            "<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r>"
+            f"<a:t>{esc(text)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>"
+        )
+
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+        '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" '
+        'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<c:lang val="fr-FR"/><c:chart>'
+        + title("|E*| à 10 Hz")
+        + '<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>'
+        '<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>'
+        '<c:ser><c:idx val="0"/><c:order val="0"/>'
+        f'<c:tx><c:strRef><c:f>{CHART_REF}!$B$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>|E*| (MPa)</c:v></c:pt></c:strCache></c:strRef></c:tx>'
+        '<c:marker><c:symbol val="circle"/><c:size val="5"/></c:marker>'
+        f'<c:cat><c:numRef><c:f>{CHART_REF}!$A$2:$A${n + 1}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="{n}"/>{cat}</c:numCache></c:numRef></c:cat>'
+        f'<c:val><c:numRef><c:f>{CHART_REF}!$B$2:$B${n + 1}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="{n}"/>{val}</c:numCache></c:numRef></c:val>'
+        '<c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="101"/><c:axId val="102"/></c:lineChart>'
+        '<c:catAx><c:axId val="101"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>'
+        + title("Température (°C)")
+        + '<c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="102"/><c:crosses val="autoZero"/></c:catAx>'
+        '<c:valAx><c:axId val="102"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/>'
+        + title("|E*| (MPa)")
+        + '<c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="101"/><c:crosses val="autoZero"/></c:valAx>'
+        '</c:plotArea><c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/></c:chart>'
+        '<c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>'
+    )
+
+
+CHART_RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/package" Target="../embeddings/Microsoft_Excel_Worksheet.xlsx"/>
+</Relationships>
+"""
+
+
+def workbook():
+    """The chart's workbook (a minimal .xlsx Excel opens), written by hand: same bytes every time."""
+    rows = [("Température (°C)", "|E*| (MPa)")] + list(zip(CHART_T, CHART_E))
+
+    def c(ref, v):
+        if isinstance(v, str):
+            return f'<c r="{ref}" t="inlineStr"><is><t>{esc(v)}</t></is></c>'
+        return f'<c r="{ref}"><v>{v}</v></c>'
+
+    sheet = "".join(f'<row r="{i + 1}">{c(f"A{i + 1}", a)}{c(f"B{i + 1}", b)}</row>' for i, (a, b) in enumerate(rows))
+    files = [
+        ("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+         '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+         '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+        ("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+        ("xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+         'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Feuil1" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+        ("xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+        ("xl/worksheets/sheet1.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+         f"<sheetData>{sheet}</sheetData></worksheet>"),
+    ]
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        for name, data in files:
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 10, 18, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, data.encode(), compresslevel=9)
+    return out.getvalue()
 
 
 def write_docx():
@@ -306,6 +447,10 @@ def write_docx():
         ("word/media/image2.jpeg", JPG2, zipfile.ZIP_STORED),
         ("word/media/image3.png", PNG3, zipfile.ZIP_STORED),
         ("word/media/image4.svg", SVG.encode(), zipfile.ZIP_DEFLATED),
+        ("word/media/image5.png", PNG5, zipfile.ZIP_STORED),
+        ("word/charts/chart1.xml", chart_xml().encode(), zipfile.ZIP_DEFLATED),
+        ("word/charts/_rels/chart1.xml.rels", CHART_RELS.encode(), zipfile.ZIP_DEFLATED),
+        ("word/embeddings/Microsoft_Excel_Worksheet.xlsx", workbook(), zipfile.ZIP_STORED),
     ]
     with zipfile.ZipFile(OUT + ".docx", "w") as z:
         for name, data, how in parts:
@@ -384,6 +529,40 @@ def vector_diagram(c, x, y, k):
     c.setStrokeColorRGB(0, 0, 0)
 
 
+def vector_chart(c, x, y, w, h):
+    """Figure 4 as Word exports the chart: axes, the line and its points."""
+    x0, y0 = x + 1.4 * CM, y + 1.1 * CM
+    pw, ph = w - 1.8 * CM, h - 1.8 * CM
+    c.setLineWidth(0.8)
+    c.line(x0, y0, x0, y0 + ph)
+    c.line(x0, y0, x0 + pw, y0)
+    c.setFont("Helvetica", 7)
+    for k in range(5):
+        v = 30000 * k / 4
+        yy = y0 + ph * k / 4
+        c.drawRightString(x0 - 3, yy - 2, f"{int(v)}")
+    pts = []
+    for i, (t, e) in enumerate(zip(CHART_T, CHART_E)):
+        xx = x0 + pw * (i + 0.5) / len(CHART_T)
+        pts.append((xx, y0 + ph * e / 30000))
+        c.drawCentredString(xx, y0 - 9, str(t))
+    c.setStrokeColorRGB(68 / 255, 114 / 255, 196 / 255)
+    c.setLineWidth(1.6)
+    path = c.beginPath()
+    for i, (px, py) in enumerate(pts):
+        (path.moveTo if i == 0 else path.lineTo)(px, py)
+    c.drawPath(path)
+    c.setFillColorRGB(68 / 255, 114 / 255, 196 / 255)
+    for px, py in pts:
+        c.circle(px, py, 1.8, stroke=0, fill=1)
+    c.setFillColorRGB(0, 0, 0)
+    c.setStrokeColorRGB(0, 0, 0)
+    c.setFont("Helvetica-Bold", 8)
+    c.drawCentredString(x + w / 2, y + h - 8, "|E*| à 10 Hz")
+    c.setFont("Helvetica", 7)
+    c.drawCentredString(x0 + pw / 2, y + 2, "Température (°C)")
+
+
 def write_pdf():
     c = canvas.Canvas(OUT + ".pdf", pagesize=A4)
     c.setTitle("Thèse (démonstration)")
@@ -447,6 +626,12 @@ def write_pdf():
     state["y"] -= 11 * 240 / 420 * CM + 8
     legend(f"Figure 3 : {CAPTIONS[2]}")
     para(TEXT["tableau"])
+    need(7.5 * CM + 30)
+    vector_chart(c, (W - 12 * CM) / 2, state["y"] - 7.5 * CM, 12 * CM, 7.5 * CM)
+    state["y"] -= 7.5 * CM + 8
+    legend(f"Figure 4 : {CAPTIONS[3]}")
+    image(ImageReader(io.BytesIO(PNG5)), 9, 6)
+    legend(f"Figure 5 : {CAPTIONS[4]}")
     legend("Tableau 1 : Conditions des essais")
     rows = [("Température", "+5 à -30 °C"), ("Vitesse", "-10 °C/h"), ("Éprouvettes", "3 par enrobé")]
     need(3 * 18 + 10)

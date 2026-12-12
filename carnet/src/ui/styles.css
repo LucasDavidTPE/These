@@ -10558,3 +10558,136 @@ ul.biblio-liste {
   color: var(--accent);
   text-decoration: underline;
 }
+
+/* ---- Sources of the manuscript's figures (0.83.0) ---- */
+.ms-figures-sources {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.ms-figures-sources p {
+  margin: 0;
+  font-weight: 600;
+}
+.ms-figures-orphelines ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+.ms-figure-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fs-badge {
+  vertical-align: 0;
+}
+.ms-figure-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--accent-doux);
+}
+.ms-figure-suggestion .actions {
+  gap: 6px;
+}
+.ms-figure-boutons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+.ms-figure-dedans {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.fs-titre,
+.fs-ajouter {
+  margin: 14px 0 6px;
+  font-size: 1rem;
+}
+.fs-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fs-source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  min-width: 0;
+}
+.fs-source p {
+  margin: 0;
+}
+.fs-source-tete {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.fs-source-nom {
+  overflow-wrap: anywhere;
+}
+.fs-chemin {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.fs-actions {
+  gap: 6px;
+}
+.fs-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--discret);
+}
+.fs-note input {
+  color: var(--texte);
+}
+.fs-types {
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  border-radius: 18px;
+}
+.fs-alerte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--attente) 16%, var(--surface));
+}
+.fs-alerte p {
+  margin: 0;
+}
+.fs-aucune {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+@media (max-width: 600px) {
+  .ms-figure-pied .bouton.petit,
+  .ms-figure-suggestion .bouton.petit {
+    padding-inline: 8px;
+  }
+  .ms-figure-boutons {
+    margin-left: 0;
+  }
+  .ms-figure-boutons .bouton.petit {
+    min-height: 30px;
+  }
+}

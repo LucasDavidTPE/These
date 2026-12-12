@@ -186,7 +186,14 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       page = route.args[0] ? <CampaignPage key={route.args[0]} slug={route.args[0]} /> : <CampaignsPage />;
       break;
     case "python":
-      page = <PythonPage key={route.query.get("relancer") ?? ""} script={route.query.get("script") ?? undefined} relancer={route.query.get("relancer") ?? undefined} />;
+      page = (
+        <PythonPage
+          key={`${route.query.get("relancer") ?? ""}:${route.query.get("executer") ?? ""}`}
+          script={route.query.get("script") ?? undefined}
+          relancer={route.query.get("relancer") ?? undefined}
+          executer={route.query.get("executer") === "1"}
+        />
+      );
       break;
     case "manuscrits":
       page = route.args[0] ? <ManuscriptPage key={route.args[0]} projet={route.args[0]} /> : <ManuscriptsPage />;

@@ -90,6 +90,7 @@ carnet/
 | `manuscrits/<projet>/etat.json` | résumé de la dernière analyse des fichiers Word (par partie) |
 | `manuscrits/<projet>/bibliographie.json` | les œuvres citées dans le fichier Word (Zotero, Mendeley, EndNote), dans l'ordre de citation (0.80.0) |
 | `manuscrits/<projet>/bibliographie-main.json` | références marquées à la main : `{ ajoutees, retirees }` (0.80.0) |
+| `manuscrits/<projet>/figures-sources.json` | la source de chaque figure du fichier Word : `{ version, figures: [{ empreinte, legende, partie, media, numero, sources: [{ type, chemin \| lien, appli, nom, note, ajoute }], ecartees }] }` (0.83.0) |
 | `manuscrits/<projet>/versions/<partie>/<date>_<note>.json` | fiche d'une version ; la copie `.docx` est dans le dossier « espace » du PC |
 | `agenda/outlook.ics` | copie de l'agenda Outlook publié (écrite par la tâche `agenda`, lue seulement) |
 | `.github/workflows/agenda.yml` | la tâche qui relève l'agenda (ajoutée à la main, voir Réglages) |
@@ -557,7 +558,8 @@ premier clic) :
   taille de l'image en pixels (PNG, JPEG, GIF, BMP, WebP ; recadrage Word compris) et résolution
   à cette taille : « 180 dpi à la taille imprimée (journaux : 300) » en dessous de 300. EMF, WMF,
   SVG (avec l'aperçu PNG que Word garde à côté) : « vectoriel ». Pas comptés (et dits) : les
-  équations en image (objets Equation / MathType), les graphiques Word, les images liées.
+  équations en image (objets Equation / MathType), les graphiques Word dont la partie manque, les
+  images liées.
   Vignettes, « Télécharger » une à une, la figure en grand (← → pour passer), « Tout en .zip »
   (`Figure 01 - <début de la légende>.png`, noms permis par Windows, extension d'origine, images
   stockées telles quelles) avec `legendes.txt` (toutes les légendes, UTF-8, comme les journaux
@@ -566,6 +568,54 @@ premier clic) :
   protégé ou au format .doc : un message clair. Sans accès au dossier : « Choisir le fichier
   Word… », gardé sur l'appareil. Rien de tout cela ne va dans le dépôt. Démonstration :
   `public/demo/These_demonstration.docx` et `.pdf` (fictifs, `scripts/demo-manuscrit.py`).
+
+**La source de chaque figure (0.83.0).** Sur chaque figure (vignette et vue en grand),
+« Source… » rattache le fichier d'où elle vient, avec une note courte ; une figure peut en avoir
+plusieurs (`src/core/figureSources.ts`, fichier `manuscrits/<projet>/figures-sources.json`, champs
+inconnus gardés, réécrit seulement quand quelque chose change ; retirer une source = historique
+git) :
+
+- **Script Python du Carnet** (`campagnes/<slug>/scripts/*.py`, `scripts/*.py`) : « Ouvrir le
+  script » (`#/python?script=…`), « Relancer » (`&executer=1` : la page Python l'exécute aussitôt ;
+  « Enregistrer la figure » comme d'habitude).
+- **Figure du Carnet** (SVG et fiche de `carnet.figure`) : « Voir la figure » (sa fiche, son
+  « Relancer », son script vient avec).
+- **Lien OneDrive / SharePoint** d'un Excel ou d'un PowerPoint (« Partager → Copier le lien ») :
+  https seulement ; `1drv.ms`, `onedrive.live.com`, `*.sharepoint.com` reconnus, un autre site
+  accepté avec un avertissement ; Excel, PowerPoint ou Word déduit du lien (`1drv.ms/x/`,
+  `/:p:/`, `app=Excel`, nom du fichier), sinon demandé. « Ouvrir dans Excel » / « dans
+  PowerPoint » : un lien `ms-excel:ofe|u|<lien>` / `ms-powerpoint:ofe|u|<lien>` (schémas d'URI
+  d'Office) qui ouvre l'application de bureau sur le fichier d'origine ; « Ouvrir dans le
+  navigateur » : le lien https dans un nouvel onglet (l'application sur le téléphone). Ce sont
+  des navigations, jamais des requêtes : le Carnet ne lit rien chez OneDrive.
+- **Fichier du PC** (Origin, Inkscape, un CSV…) : `racine:chemin` dans un dossier de Réglages →
+  Dossiers sur ce PC (choisi par « Choisir le fichier… », ou écrit), « Copier le chemin »,
+  « Télécharger une copie » si le dossier est ouvert sur ce PC. Un site ne peut pas ouvrir un
+  fichier du disque dans son application : c'est dit.
+
+Une figure est retrouvée d'une version du Word à l'autre, même renumérotée : par l'empreinte de
+son image (FNV-1a), puis par sa légende sans numéro (normalisée, avec sa lettre de sous-figure),
+puis par le nom de l'image dans le Word si les légendes ne se contredisent pas. Retrouvée sans son
+image : « Image changée depuis » jusqu'à « C'est bien la même figure ». La légende, le nom et le
+numéro gardés suivent la figure ; celles qui ne sont plus dans le Word gardent leurs sources
+(« Oublier »).
+
+Ce que le Carnet trouve seul : les **graphiques Excel collés dans Word** (`word/charts/chartN.xml`,
+pas des images) sont des figures, dessinées par le Carnet d'après les valeurs que Word garde
+(aperçu, pas une image à imprimer) ; « Graphique Excel — données incluses » et « Données » donne le
+classeur gardé dans le Word (`word/embeddings/*.xlsx`, via les relations du graphique) ; un
+graphique lié dit le chemin de son classeur. Une image qui montre un objet incorporé (OLE :
+`.xlsx`, `.pptx`, `.bin`) : « Télécharger l'objet ». Une figure qu'aucun script du Carnet n'a
+encore : la figure du Carnet dont le titre partage le plus de mots avec la légende (au moins deux,
+et la moitié des mots du plus court) est proposée, « Rattacher » d'un clic, « Non » retenu
+(`ecartees`). **« Plus ancienne que son script »** : le script (sa figure la plus récente, d'après
+les fiches) ou la figure du Carnet date de plus de deux minutes après le dernier enregistrement du
+Word — le dépôt ne garde pas d'autre date sûre d'un appareil à l'autre. Le bilan « 12 figures · 9
+avec leur source · 3 sans », un filtre (toutes, avec, sans), un badge par sorte de source sur la
+vignette ; `legendes.txt` (et le .zip) liste les sources sous chaque légende ; le .zip donne le
+classeur d'un graphique. Le Carnet ne modifie jamais le Word : une figure relancée se remplace à
+la main dans Word. Démonstration : figure 1 (suggestion), 3 (PowerPoint), 4 (graphique Excel et
+son lien OneDrive), 5 (script `sigma_t.py`, plus ancienne que lui).
 
 Le code de lecture et de fusion est celui de l'ancienne appli (`src/core/word/`, identifiants en
 français conservés), testé avec le même manuscrit d'exemple ; il n'est chargé qu'à l'ouverture d'un

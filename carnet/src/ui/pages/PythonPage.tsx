@@ -358,7 +358,8 @@ function NeedsBox({ needs, onRetry }: { needs: Needs; onRetry: () => void }) {
 }
 
 /** Python in the Carnet: write, run, see the output and the figures, keep them with their script. */
-export function PythonPage({ script, relancer }: { script?: string; relancer?: string }) {
+/** `relancer`: a figure to run its script again for (and replace); `executer`: run the script at once (« Relancer » from a manuscript figure's source). */
+export function PythonPage({ script, relancer, executer }: { script?: string; relancer?: string; executer?: boolean }) {
   const { ws, settings } = useApp();
   const wide = useMedia("(min-width: 1280px)");
   const all = pythonScripts(ws);
@@ -545,12 +546,13 @@ export function PythonPage({ script, relancer }: { script?: string; relancer?: s
     runRef.current = run;
   });
   // « Relancer » from a figure: run at once (once).
-  const autoRun = useRef(Boolean(relancer));
+  const autoRun = useRef(Boolean(relancer) || Boolean(executer && script && script === path));
   useEffect(() => {
     if (!autoRun.current || !path) return;
     autoRun.current = false;
+    if (executer && !relancer) replaceHash(`#/python?script=${encodeURIComponent(path)}`);
     void runRef.current();
-  }, [path]);
+  }, [path, executer, relancer]);
 
   const stop = () => {
     python.stop();
