@@ -32,6 +32,7 @@ import { anchorSummary } from "../../core/annotations/anchors";
 import { checkPlaces, type PlacesChecked } from "../components/reader/checkPlaces";
 import { OcrNotice } from "../components/reader/OcrNotice";
 import { forgetOcr } from "../../platform/ocrStore";
+import { Missing } from "../components/Deletion";
 import { useApp, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
@@ -650,14 +651,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
     setTimeout(() => setCopiedZone(null), 2500);
   };
 
-  if (!r) {
-    return (
-      <div className="page">
-        <p>Référence introuvable : {id}.</p>
-        <a href="#/lectures">Retour aux lectures</a>
-      </div>
-    );
-  }
+  if (!r) return <Missing kind="reference" id={id} back="#/lectures" backLabel="Retour aux lectures" />;
 
   // The outline, with the section being read and the number of notes in each section.
   const outline = outlineOf && outlineOf.doc === pdf?.doc ? outlineOf.entries.filter((o) => o.page !== null) : [];

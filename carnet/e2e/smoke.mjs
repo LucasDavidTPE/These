@@ -1659,6 +1659,7 @@ try {
 
       // Deleted: into .supprimes, gone from the list.
       await page.click('button[aria-label="Supprimer le script"]');
+      await page.click('.feuille .bouton.danger-plein >> text=Supprimer le script');
       await page.waitForTimeout(300);
       if (!(await fileIn(page, "scripts/.supprimes/essai_du_test.py"))) fail(`python ${name} : script supprimé non rangé dans .supprimes`);
       if (await fileIn(page, "scripts/essai_du_test.py")) fail(`python ${name} : script supprimé encore là`);
@@ -1854,6 +1855,144 @@ try {
     await ctx.close();
   }
 
+  // Deleting (0.84.0): a manuscript, a campaign and a reference, in a fresh demo (its own
+  // context); the confirmation says what goes and what still points to it; « Annuler » and
+  // « Supprimés récemment » put everything back (the demo has no repository: `.supprimes`).
+  for (const [name, opts] of [
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+    ["téléphone (sombre)", { ...devices["iPhone 13"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const where = `supprimer ${name}`;
+    const axe = async (what) => {
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () =>
+        (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+      );
+      for (const v of violations) fail(`${where} ${what} : accessibilité ${v}`);
+    };
+    const sheet = () => page.locator(".feuille").last();
+    const confirmIt = () => page.click(".feuille .danger-plein");
+    const hash = (h) => page.waitForFunction((x) => location.hash === x, h, { timeout: 5000 }).then(
+      () => true,
+      () => false,
+    );
+    try {
+      // A manuscript: the whole folder, then « Annuler » at once.
+      await page.goto(BASE + "#/manuscrits/these");
+      await page.click("text=Supprimer le manuscrit…");
+      const ms = await sheet().innerText();
+      if (!ms.includes("Ce qui part : le plan") || !ms.includes("7 fichiers") || !ms.includes("Supprimés récemment")) fail(`${where} : confirmation du manuscrit (${JSON.stringify(ms.slice(0, 160))})`);
+      if (!(await page.isVisible('.feuille button:has-text("Supprimer le manuscrit « Thèse (démonstration) »")'))) fail(`${where} : le bouton ne nomme pas le manuscrit`);
+      await axe("confirmation");
+      await confirmIt();
+      if (!(await hash("#/manuscrits"))) fail(`${where} : pas de retour à la liste des manuscrits`);
+      if (await page.isVisible("main >> text=Thèse (démonstration)")) fail(`${where} : le manuscrit est encore dans la liste`);
+      await page.waitForSelector(".toast >> text=supprimé", { timeout: 3000 }).catch(() => fail(`${where} : pas de message après la suppression`));
+      await axe("message Annuler");
+      await page.click(".toast >> text=Annuler");
+      if (!(await hash("#/manuscrits/these"))) fail(`${where} : « Annuler » ne rouvre pas le manuscrit`);
+      if (!(await page.waitForSelector("h1 >> text=Thèse (démonstration)", { timeout: 5000 }).catch(() => null))) fail(`${where} : « Annuler » ne remet pas le manuscrit`);
+      // The same from the list of manuscripts (its bin at the end of the line): « Annuler » stays on the list.
+      await page.goto(BASE + "#/manuscrits");
+      await page.click('button[aria-label="Supprimer le manuscrit Thèse (démonstration)…"]');
+      if (!(await page.isVisible('.feuille button:has-text("Supprimer le manuscrit « Thèse (démonstration) »")'))) fail(`${where} : confirmation depuis la liste des manuscrits`);
+      await confirmIt();
+      if (!(await page.waitForSelector("main >> text=Thèse (démonstration)", { state: "detached", timeout: 3000 }).then(() => true, () => false))) fail(`${where} : supprimé depuis la liste, le manuscrit y est encore`);
+      await page.click(".toast >> text=Annuler");
+      if (!(await page.waitForSelector("main .ms-ligne >> text=Thèse (démonstration)", { timeout: 5000 }).catch(() => null))) fail(`${where} : « Annuler » ne remet pas le manuscrit dans la liste`);
+      if (!(await hash("#/manuscrits"))) fail(`${where} : « Annuler » depuis la liste quitte la liste`);
+
+      // A campaign: hypotheses and a manuscript figure still point to it.
+      await page.goto(BASE + "#/campagnes/serie-a");
+      await page.click("text=Supprimer la campagne…");
+      const cs = await sheet().innerText();
+      if (!/mentionnée dans 2 hypothèses, 1 figure de manuscrit et 1 note/.test(cs) || !cs.includes("Hypothèse H1.1")) fail(`${where} : dépendances de la campagne (${JSON.stringify(cs.slice(0, 240))})`);
+      await confirmIt();
+      if (!(await hash("#/campagnes"))) fail(`${where} : pas de retour aux campagnes`);
+      if (await page.isVisible("main >> text=Série A")) fail(`${where} : la campagne est encore dans la liste`);
+
+      // A reference: cited in a paragraph, hypotheses, a comparison, a manuscript.
+      await page.goto(BASE + "#/lectures/BIB-001");
+      await page.click("text=Supprimer la référence…");
+      const rs = await sheet().innerText();
+      if (!/Elle est citée dans 1 paragraphe d'état de l'art, 2 hypothèses, 1 comparaison, 1 bibliographie de manuscrit/.test(rs)) fail(`${where} : dépendances de la référence (${JSON.stringify(rs.slice(0, 300))})`);
+      if (!(await page.isVisible('.feuille a:has-text("Comparaison « Protocole")'))) fail(`${where} : lien vers la comparaison`);
+      await axe("confirmation avec dépendances");
+      await confirmIt();
+      if (!(await hash("#/lectures"))) fail(`${where} : pas de retour aux lectures`);
+      // What pointed to it does not break: « supprimée », and « Remettre » from there.
+      await page.goto(BASE + "#/questions/HYP-001");
+      await page.waitForSelector(".piece >> text=supprimée", { timeout: 5000 }).catch(() => fail(`${where} : la pièce ne dit pas « supprimée »`));
+      await axe("pièce supprimée");
+      await page.goto(BASE + "#/lectures/BIB-001");
+      if (!(await page.waitForSelector("text=Cette référence a été supprimée", { timeout: 5000 }).catch(() => null))) fail(`${where} : ancienne adresse de la référence`);
+
+      // « Supprimés récemment »: one line per deletion; « Remettre » puts every file back.
+      await page.goto(BASE + "#/a-regler");
+      await page.waitForSelector(".corbeille-ligne", { timeout: 5000 });
+      const lines = await page.locator(".corbeille .corbeille-ligne").allInnerTexts();
+      if (lines.length !== 2 || !lines.some((l) => l.includes("Campagne « Série A »") && l.includes("12 fichiers")) || !lines.some((l) => l.includes("Référence « Bernard & Moreau (2017) »")))
+        fail(`${where} : « Supprimés récemment » (${JSON.stringify(lines)})`);
+      if (!(await page.isVisible("text=rangé dans le dossier .supprimes"))) fail(`${where} : sans dépôt, le dossier .supprimes n'est pas dit`);
+      await axe("supprimés récemment");
+      for (const t of ["Série A", "Bernard & Moreau"]) await page.locator(".corbeille-ligne", { hasText: t }).locator("text=Remettre").click();
+      await page.waitForFunction(() => !document.querySelector(".corbeille .corbeille-ligne"), null, { timeout: 5000 }).catch(() => fail(`${where} : les lignes restent après « Remettre »`));
+      await page.goto(BASE + "#/campagnes");
+      if (!(await page.waitForSelector("main >> text=Série A", { timeout: 5000 }).catch(() => null))) fail(`${where} : campagne non remise`);
+      await page.goto(BASE + "#/campagnes/serie-a");
+      if ((await page.locator(".figures img").count()) !== 3) fail(`${where} : les figures de la campagne ne sont pas toutes remises`);
+      await page.goto(BASE + "#/questions/HYP-001");
+      await page.waitForTimeout(300);
+      if (await page.isVisible(".piece >> text=supprimée")) fail(`${where} : la pièce reste « supprimée » après « Remettre »`);
+    } catch (e) {
+      fail(`${where} : ${e}`);
+    }
+    for (const e of errors) fail(`${where} : ${e}`);
+    await ctx.close();
+  }
+
+  // Deleting with a repository linked: the files sent are deleted (git keeps them); another
+  // device sees the deletion in « Supprimés récemment » and puts the whole folder back.
+  {
+    const gh = new FakeGitHub();
+    const plan = JSON.stringify({ titre: "Article test", type: "article", parties: [] }, null, 2) + "\n";
+    gh.push({ ".carnet.json": "{}\n", "manuscrits/article/manuscrit.json": plan, "manuscrits/article/progression.json": "[]\n" }, "Carnet : manuscrit (PC)", "2026-12-01T09:00:00Z");
+    const device = async (d) => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block" });
+      await ctx.addInitScript((x) => localStorage.setItem("carnet.reglages", JSON.stringify({ owner: "lucas", repo: "donnees", branch: "main", token: "jeton-de-test", device: x })), d);
+      await ctx.route("https://api.github.com/**", (r) => gh.handle(r));
+      const page = await ctx.newPage();
+      page.on("pageerror", (e) => fail(`supprimer, dépôt relié (${d}) : ${e}`));
+      return { ctx, page };
+    };
+    const pc = await device("PC");
+    await pc.page.goto(`http://localhost:${PORT}/#/manuscrits/article`);
+    if (!(await pc.page.waitForSelector("h1 >> text=Article test", { timeout: 8000 }).catch(() => null))) fail("supprimer, dépôt relié : le manuscrit du dépôt n'arrive pas");
+    await pc.page.click("text=Supprimer le manuscrit…");
+    await pc.page.click(".feuille .danger-plein");
+    for (let i = 0; i < 50 && gh.content("manuscrits/article/manuscrit.json") !== undefined; i++) await pc.page.waitForTimeout(200);
+    if (gh.content("manuscrits/article/manuscrit.json") !== undefined) fail("supprimer, dépôt relié : suppression non envoyée");
+    if ([...(gh.head?.files.keys() ?? [])].some((p) => p.startsWith(".supprimes/2"))) fail("supprimer, dépôt relié : copie dans .supprimes alors que l'historique la garde");
+    if (!gh.content(".supprimes/journal.json")?.includes("Article test")) fail("supprimer, dépôt relié : journal des suppressions");
+    await pc.ctx.close();
+    const tel = await device("TEL");
+    await tel.page.goto(`http://localhost:${PORT}/#/a-regler`);
+    const line = tel.page.locator(".corbeille-ligne", { hasText: "Manuscrit « Article test »" });
+    if (!(await line.waitFor({ timeout: 8000 }).then(() => true, () => false))) fail("supprimer, dépôt relié : l'autre appareil ne voit pas la suppression");
+    else {
+      if (!(await line.innerText()).includes("2 fichiers")) fail("supprimer, dépôt relié : nombre de fichiers");
+      await line.locator("text=Remettre").click();
+      for (let i = 0; i < 50 && gh.content("manuscrits/article/progression.json") === undefined; i++) await tel.page.waitForTimeout(200);
+      if (gh.content("manuscrits/article/manuscrit.json") !== plan || gh.content("manuscrits/article/progression.json") !== "[]\n") fail("supprimer, dépôt relié : le dossier n'est pas remis depuis l'historique");
+    }
+    await tel.ctx.close();
+  }
+
   // Connected to a repository (a fake GitHub): sync, earlier versions of a note, deleted files.
   {
     const gh = new FakeGitHub();
@@ -1959,5 +2098,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion, trois ans de données, un dépôt relié (historique) et deux appareils en conflit, sans erreur`,
+  `✓ ${PAGES.length} pages × 2 appareils (thèmes clair et sombre, accessibilité WCAG AA), les actions du quotidien, le hors connexion, trois ans de données, supprimer et remettre (avec et sans dépôt), un dépôt relié (historique) et deux appareils en conflit, sans erreur`,
 );

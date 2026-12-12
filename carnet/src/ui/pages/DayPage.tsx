@@ -24,6 +24,8 @@ import { ItemDialog } from "../components/ItemDialog";
 import { Markdown, MathPreview } from "../components/Markdown";
 import { Backlinks } from "../components/Places";
 import { EvidenceBar } from "../components/Evidence";
+import { DeleteButton } from "../components/Deletion";
+import { go } from "../router";
 import { TaskList } from "../components/TaskList";
 
 const CHIP_ICON: Record<GlanceChip["kind"], string> = { taches: "tache", reunions: "semaine", concentration: "minuteur", echeance: "echeances" };
@@ -370,6 +372,7 @@ export function DayPage({ day: wanted }: { day?: string }) {
 
       <EvidenceBar cible={day} />
       <Backlinks keys={[day]} title="Ce jour est cité dans" />
+      {note.exists ? <DeleteButton bottom small target={{ kind: "jour", key: day }} label="Supprimer la note du jour…" after={() => go("#/journal")} reopen={`#/jour/${day}`} /> : null}
 
       {open ? <ItemDialog item={open === "new" ? undefined : open} day={day} onClose={() => setOpen(null)} /> : null}
       {history ? <FileHistory path={journalPath(day)} title={dayTitle(day)} onClose={() => setHistory(false)} /> : null}

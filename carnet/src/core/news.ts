@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.84.0",
+    title: "Supprimer, et remettre",
+    detail:
+      "Manuscrits, campagnes, références, notes du jour, demandes, pistes… : « Supprimer… » en bas de leur page (et la corbeille au bout de chaque ligne dans la liste des manuscrits). Le Carnet te dit ce qui part et ce qui y renvoie encore ; « Annuler » juste après, ou « Remettre » depuis À régler → Supprimés récemment, même sans dépôt relié. Tes PDF et fichiers Word ne sont jamais touchés.",
+    href: "#/manuscrits",
+  },
+  {
     version: "0.83.2",
     title: "Rendez-vous heure par heure, type des articles, notes des articles cités",
     detail:

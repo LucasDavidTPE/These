@@ -5,6 +5,7 @@ import { paragraphContent, paragraphPath, type Paragraph } from "../../core/libr
 import { paragraphs } from "../../core/views";
 import { useWs } from "../context";
 import { Dialog } from "./Dialog";
+import { DeleteButton } from "./Deletion";
 
 /**
  * Write (or rewrite) a state-of-the-art paragraph, typed or dictated, under a theme. In a window, or
@@ -47,19 +48,7 @@ export function ParagraphEditor({
 
   const footer = (
     <>
-      {paragraph ? (
-        <button
-          className="bouton danger"
-          onClick={() => {
-            if (window.confirm("Supprimer ce paragraphe ? (il reste dans l'historique du dépôt)")) {
-              void ws.remove(paragraph.path);
-              onClose();
-            }
-          }}
-        >
-          Supprimer
-        </button>
-      ) : null}
+      {paragraph ? <DeleteButton target={{ kind: "paragraphe", key: paragraph.path }} label="Supprimer…" after={onClose} /> : null}
       <span className="espace" />
       {inline ? (
         <button className="bouton discret" onClick={cancel}>

@@ -45,6 +45,8 @@ import { ManuscriptBibliography } from "../components/ManuscriptBiblio";
 import { citationsOfFields, fieldsOfDocx } from "../../core/citations";
 import { autoBibliographyAfterReading, biblioPath } from "../../core/manuscriptBiblio";
 import { Icon } from "../components/Icon";
+import { DeleteButton, Missing, useConfirm } from "../components/Deletion";
+import { go } from "../router";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
 const frDate = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}${iso.length > 15 ? ` à ${iso.slice(11, 16)}` : ""}` : "");
@@ -97,6 +99,7 @@ function PartRow({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirming, ask] = useConfirm();
   const last = versions[0];
   const versionState = !stats ? null : !last ? "aucune version" : last.empreinte === stats.empreinte ? "version à jour" : "modifié depuis la dernière version";
 
@@ -226,6 +229,7 @@ function PartRow({
                   Ouvrir
                 </button>
               ) : null}
+              <DeleteButton target={{ kind: "version", key: `${versionsDir(projet, p.id)}/${v.fichier.replace(/\.docx$/, "")}.json` }} label="Supprimer…" small />
             </li>
           ))}
         </ul>
@@ -249,10 +253,13 @@ function PartRow({
       {message ? <p className="petit">{message}</p> : null}
       <button
         className="lien-texte petit discret retirer"
-        onClick={() => window.confirm(`Retirer « ${p.nom} » du plan ? Le fichier Word et ses versions ne sont pas touchés.`) && void save(retirerPartie(m, p.id))}
+        onClick={() =>
+          void ask({ title: `Retirer « ${p.nom} » du plan ?`, text: "Le fichier Word et ses versions ne sont pas touchés.", confirm: "Retirer du plan" }).then((ok) => (ok ? save(retirerPartie(m, p.id)) : undefined))
+        }
       >
         Retirer du plan
       </button>
+      {confirming}
     </li>
   );
 }
@@ -261,13 +268,7 @@ export function ManuscriptPage({ projet }: { projet: string }) {
   const ws = useWs();
   const doc = manuscripts(ws).docs.find((d) => d.projet === projet);
   if (!doc) {
-    return (
-      <div className="page">
-        <p>
-          Document introuvable. <a href="#/manuscrits">Retour aux manuscrits</a>
-        </p>
-      </div>
-    );
+    return <Missing kind="manuscrit" id={projet} back="#/manuscrits" backLabel="Retour aux manuscrits" />;
   }
   const { m } = doc;
   if (m.fichier || !m.parties.length) return <ManuscriptFileView projet={projet} m={m} />;
@@ -447,6 +448,7 @@ function PartsManuscript({ projet, m }: { projet: string; m: Manuscrit }) {
           />
         ))}
       </ol>
+      <DeleteButton bottom target={{ kind: "manuscrit", key: projet }} label="Supprimer le manuscrit…" after={() => go("#/manuscrits")} reopen={`#/manuscrits/${projet}`} />
     </div>
   );
 }

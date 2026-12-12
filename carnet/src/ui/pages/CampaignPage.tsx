@@ -33,6 +33,8 @@ import { TsrstSection } from "../components/Tsrst";
 import { Markdown, MathPreview } from "../components/Markdown";
 import { Backlinks } from "../components/Places";
 import { EvidenceBar } from "../components/Evidence";
+import { DeleteButton, Missing } from "../components/Deletion";
+import { go } from "../router";
 
 /** The Python tool in the repository: installed (or updated) from here, in one click. */
 export function PythonTool() {
@@ -104,15 +106,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   const [scriptName, setScriptName] = useState("");
   const [trial, setTrial] = useState<Trial | "new" | null>(null);
 
-  if (!c) {
-    return (
-      <div className="page">
-        <p>
-          Campagne introuvable. <a href="#/campagnes">Retour aux campagnes</a>
-        </p>
-      </div>
-    );
-  }
+  if (!c) return <Missing kind="campagne" id={slug} back="#/campagnes" backLabel="Retour aux campagnes" />;
 
   const ty = typeOf(c.type);
   const ts = trials(ws, slug);
@@ -193,6 +187,9 @@ export function CampaignPage({ slug }: { slug: string }) {
                 {mediumDay(n.date)} · {n.titre}
               </span>
               <Markdown text={n.text} />
+              <div className="actions">
+                <DeleteButton target={{ kind: "note-essai", key: n.path }} />
+              </div>
             </li>
           ))}
         </ul>
@@ -283,7 +280,9 @@ export function CampaignPage({ slug }: { slug: string }) {
         )}
       </section>
 
-      {shown !== null ? <FigureView figures={figures} start={shown} onClose={() => setShown(null)} /> : null}
+      <DeleteButton bottom target={{ kind: "campagne", key: slug }} label="Supprimer la campagne…" after={() => go("#/campagnes")} reopen={`#/campagnes/${slug}`} />
+
+      {shown !== null ? <FigureView figures={figures} start={shown} onClose={() => setShown(null)} deletable /> : null}
       {trial ? <TrialDialog slug={slug} trial={trial === "new" ? undefined : trial} names={ts.map((x) => x.nom)} onClose={() => setTrial(null)} /> : null}
     </div>
   );

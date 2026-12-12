@@ -4,6 +4,7 @@ import { isEmpty, reviewMarkdown, reviewPath, weekReview } from "../../core/revi
 import { useToday, useWs } from "../context";
 import { Icon } from "../components/Icon";
 import { Markdown } from "../components/Markdown";
+import { DeleteButton } from "../components/Deletion";
 
 /** The week in review: what was done, ready to send to the supervisor or keep in the carnet. */
 export function ReviewPage({ start }: { start?: string }) {
@@ -67,6 +68,7 @@ export function ReviewPage({ start }: { start?: string }) {
       <section className="carte bilan">
         <Markdown text={md.split("\n").slice(2).join("\n")} />
       </section>
+      {kept !== null ? <DeleteButton bottom small target={{ kind: "bilan", key: path }} label="Supprimer la copie gardée…" reopen={`#/bilan/${monday}`} /> : null}
     </div>
   );
 }

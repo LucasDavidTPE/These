@@ -8987,8 +8987,9 @@ p.avertissement {
   cursor: grab;
 }
 
+/* Its target is gone: dashed, not faded (the text keeps its contrast). */
 .piece.manquante {
-  opacity: 0.75;
+  border-left-style: dashed;
 }
 
 .piece-tete {
@@ -10793,4 +10794,89 @@ ul.biblio-liste {
   font-size: 0.85rem;
   padding: 3px 8px;
   border-radius: 999px;
+}
+
+/* ---- Deleting (0.84.0) ------------------------------------------------------------------------ */
+
+.toast {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+}
+
+.toast > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.suppression-pied {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+.suppression-pied .bouton {
+  padding: 8px 18px;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: center;
+}
+
+.bouton.danger-plein {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--fond);
+  font-weight: 600;
+}
+
+.bouton.danger-plein:hover {
+  filter: brightness(1.06);
+}
+
+.supprimer-bas {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--bord);
+}
+
+.suppression p {
+  margin: 0 0 10px;
+}
+
+.suppression-liens {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 0.9rem;
+}
+
+.suppression-liens li {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.supprime-avis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.corbeille-ligne .liste-titre {
+  overflow-wrap: anywhere;
+}
+
+/* A manuscript of the list, with its bin at the end of the line. */
+.ms-ligne {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ms-ligne > .liste-ligne {
+  flex: 1;
+  min-width: 0;
 }

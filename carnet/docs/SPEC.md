@@ -71,7 +71,7 @@ carnet/
 | `journal/2026-11-28.md` | `# samedi 28 novembre 2026`, `## À faire` (tâches `- [ ]`), `## Notes` |
 | `planning/PH-0001.json` | élément : titre, catégorie, début, fin (vide = échéance), heures, avancement, notes, actif |
 | `planning/categories.json` | catégories (sinon les catégories par défaut) |
-| `planning/.supprimes/` | éléments supprimés (jamais effacés) |
+| `planning/.supprimes/` | éléments du planning supprimés (jamais effacés ; voir aussi 3.3) |
 | `boite/2026-11-28-143005.md` | une capture |
 | `.conflits/<date>/<chemin>` | autre version d'un fichier modifié sur deux appareils |
 | `bibliotheque/references/BIB-001.json` | une référence (format de l'ancienne appli ; le Carnet ne modifie que statut, date de lecture, priorité, mois, type, classement, commentaire, fiche) |
@@ -100,6 +100,39 @@ carnet/
 | `questions/QUE-001.json`, `questions/HYP-001.json` | une question de recherche ; une hypothèse, avec ses pièces pour et contre et l'historique de son état |
 | `carnet.py` | l'outil Python, à la racine du dépôt |
 | `.carnet.json` | marque du dépôt (l'outil Python s'en sert pour trouver la racine) |
+| `.supprimes/journal.json` | `{ suppressions: [{ id, date, poste, genre, cle, titre, fichiers: [{ chemin, blob? , copie? }] }] }` : une ligne par suppression, la plus récente en tête, 60 au plus (fusion par union) |
+| `.supprimes/<date>/<chemin>` | fichier supprimé hors historique (pas de dépôt relié, ou modification pas encore envoyée) |
+
+### 3.3 Supprimer (0.84.0, demande de Lucas du 12/12/2026)
+
+Tout objet se supprime depuis sa page ou sa fenêtre : « Supprimer… » discret en bas (style
+danger, jamais à côté de l'action principale), puis une fenêtre de confirmation (`Dialog`, plus de
+`window.confirm`) ; un manuscrit se supprime aussi depuis la liste des Manuscrits (corbeille au
+bout de la ligne). Le calcul est dans `src/core/deletion.ts` (`deletionPlan`) :
+- **Ce qui part** : les fichiers de l'objet (un dossier = tous ses fichiers). Manuscrit : tout
+  `manuscrits/<projet>/` (plan, état, bibliographie, sources des figures, versions, retours).
+  Campagne : tout `campagnes/<slug>/` (notes, essais, scripts, figures). Référence : sa fiche,
+  ses notes de lecture (`annotations/`) et ses photos. Aussi : note du jour, demande, piste,
+  bilan gardé, retour, version, note d'essai, essai, figure, comparaison, question, hypothèse,
+  notation, capture, photo, paragraphe, éprouvette, copie d'un conflit.
+- **Ce qui reste** : ce qui y renvoie ailleurs (paragraphes d'état de l'art, pièces d'hypothèses,
+  comparaisons, bibliographies de manuscrits, sources de figures, pistes, demandes, liens `[[…]]`)
+  est seulement listé (« ces liens resteront, mais mèneront à une référence supprimée »). Les
+  pages qui suivent un tel lien affichent « supprimée » et « Remettre » au lieu de planter. Les
+  gros fichiers jamais dans le dépôt (PDF gardé sur l'appareil, texte reconnu, Word) ne sont pas
+  touchés ; pour une référence, une case « Oublier aussi le PDF gardé sur cet appareil ».
+- **Comment** : un fichier déjà dans l'historique du dépôt (relié, envoyé, pas modifié depuis) est
+  supprimé du dépôt (`ws.remove`), son SHA de blob noté au journal ; sinon (démonstration, pas de
+  dépôt, modification pas encore envoyée) il est copié dans `.supprimes/<date>/<chemin>` avant
+  d'être supprimé. Ainsi rien n'est perdu, avec ou sans dépôt, et le dépôt ne garde pas en double
+  ce que git garde déjà. Une ligne de `.supprimes/journal.json` regroupe les fichiers d'une même
+  suppression.
+- **Remettre** : juste après, un message « … supprimé » avec « Annuler » (12 s) remet tout d'un
+  coup, même hors connexion. Plus tard : À régler → Supprimés récemment, une ligne par suppression
+  (« Manuscrit « Thèse » — 14 fichiers ») et « Remettre » (copie remise, ou blob relu dans
+  l'historique, d'un autre appareil aussi). Un fichier recréé entre-temps n'est pas écrasé : la
+  version remise prend le suffixe `-remis`. Les anciennes corbeilles (`planning/.supprimes/`,
+  `…/scripts/.supprimes/`) gardent leur fonctionnement et sont listées au même endroit.
 
 ## 4. Pages (phase C1)
 
@@ -121,7 +154,8 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
 - **Recherche** (touche `/`) : journal, planning, captures ; sans accents ni majuscules.
 - **Réglages** : relier le dépôt (guide pas à pas), nom de l'appareil, thème, installer l'appli,
   reprendre les données de l'ancienne appli, délier l'appareil.
-- **À régler** : conflits (comparer, supprimer la copie), fichiers illisibles.
+- **À régler** : conflits (comparer, supprimer la copie), fichiers illisibles, supprimés récemment
+  (voir 3.3).
 - **Concentration** (08/12/2026, demande de Lucas) : minuteur façon Pomodoro, sessions de
   concentration, pauses et grande pause réglables (préréglages 25/5, 50/10, 90/20), enchaînement
   automatique au choix ; son et notification en fin de phase ; temps restant dans le menu, la barre
@@ -227,7 +261,7 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   sur les figures, et une barre sur les références, campagnes et jours ; `[[HYP-001]]` et
   `[[QUE-001]]` sont des cibles de liens ; questions et hypothèses dans la recherche et Ctrl+K ;
   tuile du Tableau de bord ; section « Questions de recherche » du Bilan (états changés, pièces
-  ajoutées). Une question ou une hypothèse retirée va dans `.supprimes`.
+  ajoutées). Une question ou une hypothèse supprimée se remet comme le reste (3.3).
 - **Démonstration** : `?demo` dans l'adresse, base locale séparée, rien n'est envoyé.
 
 ## 4 bis. Bibliothèque (phase C2)

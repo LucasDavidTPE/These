@@ -184,13 +184,37 @@ export class Workspace {
       this.files.delete(path);
       await this.local.remove(path);
     } else {
-      const rec: FileRecord = { ...old, content: "", deleted: true, dirty: true, rev: old.rev + 1, mtime: this.now() };
+      // The content stays until the deletion is sent: `unremove` can undo it, offline too.
+      const rec: FileRecord = { ...old, deleted: true, dirty: true, rev: old.rev + 1, mtime: this.now() };
       this.files.set(path, rec);
       this.changed(true);
       await this.local.put(rec);
       return;
     }
     this.changed(true);
+  }
+
+  /**
+   * Undoes a deletion not sent yet: the file comes back as it was. False when there is nothing to
+   * undo here (never deleted, or the deletion already sent: then it is in the remote's history).
+   */
+  async unremove(path: string): Promise<boolean> {
+    const old = this.files.get(path);
+    if (!old?.deleted) return false;
+    // Not dirty if it is the remote's version again (nothing to send); sent otherwise.
+    const same = old.lazy || (old.base !== null && (await gitBlobSha(old.content, old.encoding)) === old.base);
+    const cur = this.files.get(path);
+    if (!cur?.deleted || cur.rev !== old.rev) return false;
+    const rec: FileRecord = { ...cur, deleted: false, dirty: !same, rev: cur.rev + 1, mtime: this.now() };
+    this.files.set(path, rec);
+    this.changed(true);
+    await this.local.put(rec);
+    return true;
+  }
+
+  /** A blob of the remote by its SHA (a deleted file, from its last known version); null without a remote. */
+  async readRemoteBlob(sha: string, encoding: Encoding): Promise<string | null> {
+    return this.remote ? this.remote.readBlob(sha, encoding) : null;
   }
 
   /** Moves a file (kept in the history of the remote under its old name). */
@@ -416,7 +440,7 @@ export class Workspace {
           if (cur.rev === rev) {
             this.files.delete(change.path);
             await this.local.remove(change.path);
-          } else updates.push({ ...cur, base: null });
+          } else updates.push({ ...cur, base: null, dirty: !cur.lazy }); // written again (or put back) meanwhile: send it
           continue;
         }
         const sha = await gitBlobSha(change.content, change.encoding);

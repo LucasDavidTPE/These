@@ -2,6 +2,7 @@ import { useState } from "react";
 import { VALIDITIES, machineTime, nextTrialName, patchTrial, trialName, trialPath, type Trial } from "../../core/campaigns";
 import { useWs } from "../context";
 import { Dialog } from "./Dialog";
+import { DeleteButton } from "./Deletion";
 
 /** A trial of a campaign: new one, or its validity, state, notes and specimen (old app's essai.json). */
 export function TrialDialog({ slug, trial, names, onClose }: { slug: string; trial?: Trial; names: string[]; onClose: () => void }) {
@@ -99,6 +100,7 @@ export function TrialDialog({ slug, trial, names, onClose }: { slug: string; tri
           </label>
         )}
       </div>
+      {trial ? <DeleteButton bottom small target={{ kind: "essai", key: trialPath(slug, trial.nom).replace(/\/essai\.json$/, "") }} label="Supprimer l'essai…" after={onClose} /> : null}
     </Dialog>
   );
 }

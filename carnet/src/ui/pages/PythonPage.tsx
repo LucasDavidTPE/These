@@ -36,6 +36,8 @@ import { useMedia } from "../useMedia";
 import { CodeEditor } from "../components/CodeEditor";
 import { FigureView, svgSrc } from "../components/FigureView";
 import { Icon } from "../components/Icon";
+import { inTrash } from "../../core/deletion";
+import { useConfirm } from "../components/Deletion";
 
 const LAST = "carnet.python.script";
 const MAX_LINES = 4000;
@@ -360,7 +362,8 @@ function NeedsBox({ needs, onRetry }: { needs: Needs; onRetry: () => void }) {
 /** Python in the Carnet: write, run, see the output and the figures, keep them with their script. */
 /** `relancer`: a figure to run its script again for (and replace); `executer`: run the script at once (« Relancer » from a manuscript figure's source). */
 export function PythonPage({ script, relancer, executer }: { script?: string; relancer?: string; executer?: boolean }) {
-  const { ws, settings } = useApp();
+  const { ws, settings, notify } = useApp();
+  const [confirming, ask] = useConfirm();
   const wide = useMedia("(min-width: 1280px)");
   const all = pythonScripts(ws);
   const fallback = [prefs.get(LAST), DEMO_SCRIPT_PATH].find((p) => p && ws.exists(p)) ?? all[0]?.path ?? "";
@@ -489,7 +492,7 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
     });
     const repoFiles = ws
       .list("")
-      .filter((r) => r.path.endsWith(".py") && !r.path.includes("/.supprimes/") && r.path !== "carnet.py" && !r.lazy)
+      .filter((r) => r.path.endsWith(".py") && !inTrash(r.path) && r.path !== "carnet.py" && !r.lazy)
       .map((r) => ({ path: r.path, content: r.path === path ? code : r.content }));
     const out = await python.run({ script: path, code, device: settings.device || "Carnet", repoFiles, repoRead: (p) => ws.read(p) });
     window.setTimeout(() => {
@@ -579,11 +582,26 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
   };
 
   const remove = async () => {
-    if (!window.confirm(`Supprimer ${path} ? (rangé dans .supprimes, rien n'est effacé)`)) return;
+    const figs = figuresOfScript(ws, path).length;
+    const ok = await ask({
+      title: `Supprimer ${path.slice(path.lastIndexOf("/") + 1)} ?`,
+      text: `Il est rangé dans .supprimes, à côté : tu pourras le remettre depuis À régler → Supprimés récemment.${figs ? ` ${figs > 1 ? `Ses ${figs} figures restent` : "Sa figure reste"}, mais ne pourront plus être relancées.` : ""}`,
+      confirm: "Supprimer le script",
+    });
+    if (!ok) return;
     await save();
-    await ws.move(path, trashPath(path, (p) => ws.exists(p)));
-    const next = pythonScripts(ws).find((s) => s.path !== path)?.path ?? "";
+    const to = trashPath(path, (p) => ws.exists(p));
+    const from = path;
+    await ws.move(from, to);
+    const next = pythonScripts(ws).find((s) => s.path !== from)?.path ?? "";
     pick(next);
+    notify({
+      text: `Script ${from.slice(from.lastIndexOf("/") + 1)} supprimé.`,
+      undo: async () => {
+        await ws.move(to, from);
+        pick(from);
+      },
+    });
   };
 
   const s = scriptOf(path);
@@ -672,7 +690,7 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
             <button className="icone" onClick={() => void rename()} aria-label="Renommer le script" title="Renommer le script">
               <Icon name="crayon" size={18} />
             </button>
-            <button className="icone" onClick={() => void remove()} aria-label="Supprimer le script" title="Supprimer le script (rangé dans .supprimes)">
+            <button className="icone" onClick={() => void remove()} aria-label="Supprimer le script" title="Supprimer le script…">
               <Icon name="poubelle" size={18} />
             </button>
             {link ? (
@@ -786,6 +804,7 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
       ) : null}
       {shown !== null && kept.length ? <FigureView figures={kept} start={shown} onClose={() => setShown(null)} fromScript={path} /> : null}
       <p className="discret petit python-version">Pyodide {PYODIDE_VERSION}</p>
+      {confirming}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { addNote, addTask, journalPath } from "../../core/journal";
 import { captures, noteFor, type Capture } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Icon } from "../components/Icon";
+import { DeleteDialog } from "../components/Deletion";
 import { Markdown } from "../components/Markdown";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
 
@@ -15,6 +16,7 @@ export function InboxPage() {
   const list = captures(ws);
   const [draft, setDraft] = useState("");
   const [asRef, setAsRef] = useState<Capture | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   const intoToday = async (c: Capture, how: "tache" | "note") => {
     const note = noteFor(ws, today, today).content;
@@ -78,13 +80,14 @@ export function InboxPage() {
                   → Référence
                 </button>
               ) : null}
-              <button className="icone discret" onClick={() => window.confirm("Supprimer cette capture ? (elle reste dans l'historique du dépôt)") && void ws.remove(c.path)} aria-label="Supprimer">
+              <button className="icone discret" onClick={() => setDeleting(c.path)} aria-label="Supprimer la capture">
                 <Icon name="poubelle" size={18} />
               </button>
             </div>
           </li>
         ))}
       </ul>
+      {deleting ? <DeleteDialog target={{ kind: "capture", key: deleting }} onClose={() => setDeleting(null)} /> : null}
       {asRef ? <NewReferenceDialog preset={referenceFromCapture(asRef.content) ?? undefined} onClose={() => setAsRef(null)} onCreated={() => ws.remove(asRef.path)} /> : null}
     </div>
   );

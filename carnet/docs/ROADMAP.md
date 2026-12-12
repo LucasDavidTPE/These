@@ -457,3 +457,9 @@ These/                    ← dossier choisi une fois par PC
       heure libre (quoi, où, catégorie, durée) ; type de document (`typeRis`) et classement
       (`classement` : Q1, A*, B…) facultatifs sur la fiche, pastilles, filtres et ordre dans Lectures ;
       filtre « Citées dans » des Notes de lecture, dans l'ordre de citation, pour le pupitre
+- [x] 0.84.0 : supprimer, partout et sans rien perdre — « Supprimer… » en bas de la page de chaque
+      objet (manuscrit, campagne, référence, note du jour, demande, piste, bilan, retour, version,
+      note d'essai, essai, figure…), confirmation qui dit ce qui part et ce qui y renvoie encore ;
+      « Annuler » juste après ; À régler → Supprimés récemment groupé par suppression, « Remettre »
+      (historique git quand le fichier y est, sinon `.supprimes/<date>/`, journal
+      `.supprimes/journal.json`) ; liens vers un objet supprimé : « supprimée » et « Remettre »

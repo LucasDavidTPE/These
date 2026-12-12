@@ -11,6 +11,14 @@ export interface AppContextValue {
   demo: boolean;
   /** Opens the quick capture. */
   capture(): void;
+  /** A short message at the bottom of the screen (« Manuscrit supprimé. Annuler »), whatever page is shown. */
+  notify(notice: Notice | null): void;
+}
+
+export interface Notice {
+  text: string;
+  /** « Annuler »: undoes what was just done. */
+  undo?: () => Promise<void> | void;
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);

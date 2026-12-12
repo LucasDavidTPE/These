@@ -8,6 +8,9 @@ export function Dialog({ title, onClose, children, footer }: { title: string; on
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing) return;
+      // A sheet opened over another one (a confirmation): only the one on top closes.
+      const sheets = document.querySelectorAll(".feuille");
+      if (ref.current && sheets[sheets.length - 1] !== ref.current) return;
       // Escape in a text being written leaves the text (kept); a second Escape closes.
       const t = e.target;
       if (t instanceof HTMLTextAreaElement && t.value.trim()) return t.blur();

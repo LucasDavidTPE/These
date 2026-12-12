@@ -7,6 +7,7 @@ import { leads, library } from "../../core/views";
 import { LecturesNav } from "../components/LecturesNav";
 import { useWs } from "../context";
 import { Dialog } from "../components/Dialog";
+import { DeleteButton } from "../components/Deletion";
 import { Icon } from "../components/Icon";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
 
@@ -66,6 +67,7 @@ function LeadDialog({ lead, onClose }: { lead?: Lead; onClose: () => void }) {
           </datalist>
         </label>
       </div>
+      {lead ? <DeleteButton bottom small target={{ kind: "piste", key: lead.id }} label="Supprimer la piste…" after={onClose} /> : null}
     </Dialog>
   );
 }

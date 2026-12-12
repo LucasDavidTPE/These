@@ -41,6 +41,9 @@ import { StateBadge } from "./LibraryPage";
 import { Backlinks } from "../components/Places";
 import { EvidenceBar } from "../components/Evidence";
 import { CitedInManuscripts } from "../components/CitedIn";
+import { DeleteButton, Missing } from "../components/Deletion";
+import { forgetPdf, forgetPdfText, keptPdfs } from "../../platform/pdf";
+import { go } from "../router";
 
 // The QR code and the sheets: loaded when printing.
 const PrintSheets = lazy(() => import("../components/PrintSheets").then((m) => ({ default: m.PrintSheets })));
@@ -146,15 +149,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
     return () => window.clearTimeout(t);
   }, [toPhotos]);
 
-  if (!r) {
-    return (
-      <div className="page">
-        <p>
-          Référence introuvable. <a href="#/lectures">Retour aux lectures</a>
-        </p>
-      </div>
-    );
-  }
+  if (!r) return <Missing kind="reference" id={id} back="#/lectures" backLabel="Retour aux lectures" />;
 
   const save = (patch: ReferencePatch) => ws.write(referencePath(id), patchReference(id, ws.read(referencePath(id)), patch));
   const mine = paragraphs(ws).filter((p) => p.reference === id);
@@ -502,6 +497,8 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
         </div>
       </details>
 
+      <DeleteReference id={id} />
+
       {planning_ ? (
         <ItemDialog
           preset={{ titre: `Lire ${citation(r) || r.titre}`, categorie: "biblio", notes: r.titre, lien: { module: "bibliotheque", id }, ...readingSession(new Date(), hours) }}
@@ -516,5 +513,41 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
         </Suspense>
       ) : null}
     </div>
+  );
+}
+
+/** « Supprimer la référence… », with « forget the PDF kept on this device too » when there is one. */
+function DeleteReference({ id }: { id: string }) {
+  const [kept, setKept] = useState(false);
+  const [forget, setForget] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void keptPdfs()
+      .then((s) => live && setKept(s.has(id)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  return (
+    <DeleteButton
+      bottom
+      target={{ kind: "reference", key: id }}
+      label="Supprimer la référence…"
+      after={() => go("#/lectures")}
+      reopen={`#/lectures/${id}`}
+      beforeDelete={async () => {
+        if (!forget) return;
+        await forgetPdf(id);
+        await forgetPdfText(id);
+      }}
+      extra={
+        kept ? (
+          <label className="case petit">
+            <input type="checkbox" checked={forget} onChange={(e) => setForget(e.target.checked)} /> Oublier aussi le PDF gardé sur cet appareil (cela, « Remettre » ne le ramène pas)
+          </label>
+        ) : null
+      }
+    />
   );
 }

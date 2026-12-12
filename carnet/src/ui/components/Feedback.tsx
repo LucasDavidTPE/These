@@ -23,6 +23,7 @@ import type { Manuscrit } from "../../core/word/plan";
 import { empreinte } from "../../core/word/versions";
 import { ESPACE, folderSupported, openFile, readFile, writeFile } from "../../platform/folder";
 import { useApp, useWs } from "../context";
+import { DeleteButton } from "./Deletion";
 
 /** Corrections received for a document, read from the repository (phone included). */
 export function feedbackOf(ws: { list(p: string): { path: string; content: string }[] }, projet: string): Retour[] {
@@ -96,6 +97,9 @@ function FeedbackItem({ projet, r, m }: { projet: string; r: Retour; m: Manuscri
           </li>
         ))}
       </ul>
+      <div className="actions">
+        <DeleteButton target={{ kind: "retour", key: dossierRetour(projet, r.id) }} label="Supprimer ce retour…" />
+      </div>
     </details>
   );
 }

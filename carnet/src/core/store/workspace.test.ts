@@ -308,3 +308,56 @@ describe("Workspace (sync)", () => {
     expect(remote.content("bibliotheque/photos/BIB-001/p1.jpg")).toBeUndefined();
   });
 });
+
+describe("undoing a deletion not sent yet", () => {
+  it("brings the file back as it was, with nothing to send", async () => {
+    const remote = new FakeRemote();
+    const { ws } = await device(remote);
+    await ws.write("journal/2026-11-28.md", "# Jour\n");
+    await ws.sync();
+    await ws.remove("journal/2026-11-28.md");
+    expect(ws.exists("journal/2026-11-28.md")).toBe(false);
+    expect(await ws.unremove("journal/2026-11-28.md")).toBe(true);
+    expect(ws.read("journal/2026-11-28.md")).toBe("# Jour\n");
+    expect(ws.pending()).toBe(0);
+    expect(await ws.unremove("journal/2026-11-28.md")).toBe(false);
+  });
+
+  it("a change made before the deletion is sent after the undo", async () => {
+    const remote = new FakeRemote();
+    const { ws } = await device(remote);
+    await ws.write("journal/2026-11-28.md", "# Jour\n");
+    await ws.sync();
+    await ws.write("journal/2026-11-28.md", "# Jour modifié\n");
+    await ws.remove("journal/2026-11-28.md");
+    await ws.unremove("journal/2026-11-28.md");
+    await ws.sync();
+    expect(remote.content("journal/2026-11-28.md")).toBe("# Jour modifié\n");
+  });
+
+  it("put back while the deletion is being sent: sent again", async () => {
+    const remote = new FakeRemote();
+    const { ws } = await device(remote);
+    await ws.write("journal/2026-11-28.md", "# Jour\n");
+    await ws.sync();
+    await ws.remove("journal/2026-11-28.md");
+    remote.beforeCommit = async () => {
+      await ws.unremove("journal/2026-11-28.md");
+    };
+    await ws.sync();
+    expect(remote.content("journal/2026-11-28.md")).toBeUndefined();
+    expect(ws.pending()).toBe(1);
+    await ws.sync();
+    expect(remote.content("journal/2026-11-28.md")).toBe("# Jour\n");
+  });
+
+  it("reads a blob of the repository by its SHA, null without one", async () => {
+    const remote = new FakeRemote();
+    const { ws } = await device(remote);
+    await ws.write("a.md", "x\n");
+    await ws.sync();
+    expect(await ws.readRemoteBlob(remote.tree.get("a.md")!.sha, "utf-8")).toBe("x\n");
+    await ws.attach(null);
+    expect(await ws.readRemoteBlob("abc", "utf-8")).toBeNull();
+  });
+});

@@ -1,3 +1,5 @@
+import { deletionOfTarget } from "../../core/deletion";
+import { usePutBack, whenDeleted } from "./Deletion";
 import { useState, type CSSProperties, type DragEvent } from "react";
 import { campaignFigures } from "../../core/campaigns";
 import { mediumDay } from "../../core/dates";
@@ -102,7 +104,7 @@ export function PieceCard({ piece, onSens, onNote, onRemove, draggable }: { piec
         ) : (
           <strong>{v.title}</strong>
         )}
-        {v.missing ? <span className="badge rouge">introuvable</span> : null}
+        {v.missing ? <Gone cible={piece.cible} /> : null}
       </p>
       {v.detail && !v.quote && !svg && !(v.kind === "jour" && piece.note) ? (
         <p className="discret petit piece-detail">
@@ -460,5 +462,23 @@ export function AddPiece({ h, initialSens = "pour", onClose }: { h: Hypothesis; 
         <MathPreview text={note} />
       </div>
     </Dialog>
+  );
+}
+
+/** A piece whose target is gone: « supprimée » with « Remettre » when the log knows it, else « introuvable ». */
+function Gone({ cible }: { cible: string }) {
+  const ws = useWs();
+  const putBack = usePutBack();
+  const entry = deletionOfTarget(ws, cible);
+  if (!entry) return <span className="badge rouge">introuvable</span>;
+  return (
+    <>
+      <span className="badge rouge" title={`${entry.titre}, supprimé le ${whenDeleted(entry.date)}`}>
+        supprimée
+      </span>{" "}
+      <button className="lien-texte petit" onClick={() => void putBack(entry)}>
+        Remettre
+      </button>
+    </>
   );
 }
