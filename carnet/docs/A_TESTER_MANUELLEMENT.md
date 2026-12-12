@@ -622,3 +622,23 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     `legendes.txt` (lisible dans le Bloc-notes, une légende par paragraphe). Un logo de page de
     titre sans légende n'y est pas, sauf case cochée. Un .doc ou un Word protégé par mot de passe
     → un message clair. Téléphone : « Choisir le fichier Word… » → les figures.
+71. **Bibliographie d'un manuscrit** (PC, un manuscrit cité avec Zotero) : ouvrir la page du
+    manuscrit → section « Bibliographie » : les références citées dans l'ordre du texte, « cité
+    n fois », « PDF ici » pour celles dont le PDF est sur ce PC. Comparer le nombre à la
+    bibliographie de Word. « Pas dans ta bibliothèque » : les citations introuvables ; « Ajouter »
+    → la référence apparaît dans la liste au-dessus (statut « Lu »). Ajouter une citation dans
+    Word, enregistrer, revenir sur le Carnet → elle apparaît. Une citation dans une note de bas de
+    page aussi. Sur le téléphone : la même liste (sans relire le fichier).
+72. **Citée dans…** : sur la fiche d'une référence citée → « Citée dans : » et le manuscrit ;
+    « Citée dans… » → décocher → elle quitte la bibliographie du manuscrit (« Retirées à la
+    main ») ; recocher → elle revient. Une référence citée sans Zotero : cocher le manuscrit → elle
+    apparaît, « ajoutée à la main ». Lectures → puce « Citées dans : Thèse » → les références
+    citées, dans l'ordre de citation, badge « citée » ; la puce à nouveau → le filtre s'enlève.
+73. **Archive des PDF** (PC puis téléphone) : page du manuscrit → « Télécharger les PDF » → « n PDF
+    sur N » et les manquants ; si le dossier « espace » ou « pdf » attend ton accord, « Autoriser
+    et chercher à nouveau ». Choisir « Ordre alphabétique », télécharger → ouvrir le .zip dans
+    l'Explorateur : `001 - Auteur Année - Titre.pdf`… (accents lisibles), `bibliographie.bib`,
+    `bibliographie.ris`, `MANQUANTS.txt` (s'ouvre dans le Bloc-notes, accents corrects, DOI).
+    Importer `bibliographie.ris` dans Zotero (collection vide) : regarder si les PDF sont joints.
+    Depuis Lectures, filtrer puis « Télécharger les PDF (n) » → la liste filtrée. Un gros manuscrit
+    (100 références et plus) : l'avancement s'affiche, le navigateur ne se fige pas.

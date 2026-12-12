@@ -41,6 +41,9 @@ import { ESPACE, folderSupported, openFile, pickWordFiles, readFile, writeFile }
 import { useApp, useWs } from "../context";
 import { Feedback, feedbackOf } from "../components/Feedback";
 import { ChooseFile, ManuscriptFileView } from "../components/ManuscriptFile";
+import { ManuscriptBibliography } from "../components/ManuscriptBiblio";
+import { citationsOfFields, fieldsOfDocx } from "../../core/citations";
+import { autoBibliographyAfterReading, biblioPath } from "../../core/manuscriptBiblio";
 import { Icon } from "../components/Icon";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
@@ -288,7 +291,8 @@ function PartsManuscript({ projet, m }: { projet: string; m: Manuscrit }) {
     setBusy("Lecture des fichiers Word…");
     setMessage(null);
     const s: AnalysisState = { date: isoWithOffset(new Date()), poste: settings.device, parties: {}, erreurs: {} };
-    for (const p of m.parties) {
+    const fields: string[] = [];
+    for (const p of ordreFusion(m)) {
       setBusy(`Lecture de « ${p.nom} »…`);
       const r = await readPart(p);
       if (typeof r === "string") {
@@ -297,14 +301,18 @@ function PartsManuscript({ projet, m }: { projet: string; m: Manuscrit }) {
       }
       try {
         s.parties[p.id] = statsOf(inventorier(r.bytes, m.lecture), empreinte(r.bytes));
+        fields.push(...fieldsOfDocx(r.bytes));
       } catch (e) {
         s.erreurs[p.id] = e instanceof Error ? e.message : String(e);
       }
     }
     const t = totals(m, s);
+    // The works cited, in the order of the parts (only when every part could be read).
+    const biblio = Object.keys(s.erreurs).length ? null : autoBibliographyAfterReading(ws.read(biblioPath(projet)), citationsOfFields(fields), m.titre, s.date, settings.device);
     await ws.writeMany([
       { path: statePath(projet), content: stateJson(s) },
       { path: progressPath(projet), content: addProgress(ws.read(progressPath(projet)), { date: s.date, mots: t.mots, objectif: t.objectif }) },
+      ...(biblio ? [{ path: biblioPath(projet), content: biblio }] : []),
     ]);
     setBusy(null);
   };
@@ -417,6 +425,8 @@ function PartsManuscript({ projet, m }: { projet: string; m: Manuscrit }) {
       </section>
 
       <Feedback projet={projet} m={m} />
+
+      <ManuscriptBibliography projet={projet} />
 
       <ol className="parties">
         {m.parties.map((p, i) => (

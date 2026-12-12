@@ -8,8 +8,11 @@ import { useToday, useWs } from "../context";
 import { NewReferenceDialog } from "../components/NewReferenceDialog";
 import { LecturesNav } from "../components/LecturesNav";
 import { readingSheet } from "../../core/sheets";
+import { bibliographies, citedIn } from "../../core/manuscriptBiblio";
 
 // The QR code and the sheets: loaded when printing.
+// The archive of the PDFs: loaded when asked for.
+const PdfArchiveDialog = lazy(() => import("../components/PdfArchive").then((m) => ({ default: m.PdfArchiveDialog })));
 const PrintSheets = lazy(() => import("../components/PrintSheets").then((m) => ({ default: m.PrintSheets })));
 
 const ORDERS: [ReferenceOrder, string][] = [
@@ -35,7 +38,7 @@ export function StateBadge({ state }: { state: string }) {
 }
 
 /** The reading list: what to read now first (score of the old workbook), then the rest. */
-export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
+export function LibraryPage({ shelf: wanted, cited: citedWanted }: { shelf?: string; cited?: string }) {
   const ws = useWs();
   const counts = notesCount(ws);
   const today = useToday();
@@ -44,6 +47,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [archive, setArchive] = useState(false);
   const endPrint = useCallback(() => setPrinting(false), []);
   const mc = currentMonth(today, params);
   const objective = readObjectives(ws.read(PARAMETERS_PATH)).get(mc);
@@ -51,7 +55,13 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
   const [axis, setAxis] = useState<number | null>(null);
   const words = normalize(q).split(" ").filter(Boolean);
   const ranked = rank(refs, params, today).filter((r) => onShelf(r.ref, shelf));
-  const inAxis = axis === null ? ranked : ranked.filter((r) => r.ref.axe === axis);
+  // « Citées dans » a manuscript: its bibliography (in the order of citation, unless another order is chosen).
+  const citing = citedIn(ws);
+  const bibs = bibliographies(ws).filter((b) => b.biblio.refs.length);
+  const bib = bibs.find((b) => b.projet === citedWanted) ?? null;
+  const citeRank = new Map((bib?.biblio.refs ?? []).map((r) => [r.id, r.rang]));
+  const inBib = bib ? ranked.filter((r) => citeRank.has(r.ref.id)) : ranked;
+  const inAxis = axis === null ? inBib : inBib.filter((r) => r.ref.axe === axis);
   // Found by its citation, title, authors, key, contribution, or the tags of its reading notes.
   const noteTags = tagsByRef(ws);
   const shown = words.length
@@ -59,7 +69,9 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
     : inAxis;
   const [order, setOrder] = useState<ReferenceOrder>(() => ORDERS.find(([o]) => o === prefs.get(ORDER_KEY))?.[0] ?? "priorite");
   const byPriority: RankedReference[] = shelf === "lu" ? [...shown].sort((a, b) => b.ref.dateLecture.localeCompare(a.ref.dateLecture)) : shown;
-  const sorted = sortRanked(byPriority, order, counts, lastNoteByRef(ws));
+  const byCitation = bib && order === "priorite";
+  const sorted = byCitation ? [...shown].sort((a, b) => citeRank.get(a.ref.id)! - citeRank.get(b.ref.id)!) : sortRanked(byPriority, order, counts, lastNoteByRef(ws));
+  const query = (s: Shelf, projet: string | null) => `#/lectures?etagere=${s}${projet ? `&citees=${encodeURIComponent(projet)}` : ""}`;
 
   return (
     <div className="page">
@@ -101,8 +113,8 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
 
       <nav className="onglets" aria-label="Étagères">
         {SHELVES.map(([s, label]) => (
-          <a key={s} href={`#/lectures?etagere=${s}`} className={s === shelf ? "actif" : undefined} aria-current={s === shelf ? "page" : undefined}>
-            {label} <span className="discret">{refs.filter((r) => onShelf(r, s)).length}</span>
+          <a key={s} href={query(s, bib?.projet ?? null)} className={s === shelf ? "actif" : undefined} aria-current={s === shelf ? "page" : undefined}>
+            {label} <span className="discret">{refs.filter((r) => onShelf(r, s) && (!bib || citeRank.has(r.id))).length}</span>
           </a>
         ))}
       </nav>
@@ -112,7 +124,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         <select
           value={order}
           aria-label="Ordre de la liste"
-          title={order === "priorite" && shelf === "lu" ? "Les dernières lues d'abord" : undefined}
+          title={byCitation ? "L'ordre de la première citation dans le manuscrit" : order === "priorite" && shelf === "lu" ? "Les dernières lues d'abord" : undefined}
           onChange={(e) => {
             const o = e.target.value as ReferenceOrder;
             setOrder(o);
@@ -121,18 +133,34 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         >
           {ORDERS.map(([o, label]) => (
             <option key={o} value={o}>
-              {o === "priorite" && shelf === "lu" ? "Lues récemment" : label}
+              {o === "priorite" && bib ? "Ordre de citation" : o === "priorite" && shelf === "lu" ? "Lues récemment" : label}
             </option>
           ))}
         </select>
       </div>
+      {bibs.length ? (
+        <div className="axes citees-filtre" role="group" aria-label="Citées dans un manuscrit">
+          <span className="petit discret">Citées dans :</span>
+          {bibs.map((b) => (
+            <a
+              key={b.projet}
+              className={bib?.projet === b.projet ? "puce-filtre actif" : "puce-filtre"}
+              aria-current={bib?.projet === b.projet ? "true" : undefined}
+              href={bib?.projet === b.projet ? query(shelf, null) : query(bib ? shelf : "toutes", b.projet)}
+              title={bib?.projet === b.projet ? "Enlever ce filtre" : `Les références citées dans « ${b.titre} »`}
+            >
+              {b.titre.length > 32 ? `${b.titre.slice(0, 31)}…` : b.titre} <span className="discret">{b.biblio.refs.length}</span>
+            </a>
+          ))}
+        </div>
+      ) : null}
       {axisNames.size ? (
         <div className="axes" role="group" aria-label="Axe de la thèse">
           <button className={axis === null ? "puce-filtre actif" : "puce-filtre"} aria-pressed={axis === null} onClick={() => setAxis(null)}>
             Tous les axes
           </button>
           {[...axisNames].map(([n, name]) => {
-            const count = ranked.filter((r) => r.ref.axe === n).length;
+            const count = inBib.filter((r) => r.ref.axe === n).length;
             return count ? (
               <button key={n} className={axis === n ? "puce-filtre actif" : "puce-filtre"} aria-pressed={axis === n} onClick={() => setAxis(axis === n ? null : n)} title={name}>
                 {n}. {name.length > 28 ? `${name.slice(0, 27)}…` : name} <span className="discret">{count}</span>
@@ -146,8 +174,16 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
         <p className="discret">Aucune référence pour l'instant. Reprends celles de l'ancienne appli (Réglages → Reprendre les données) ou ajoute-en une avec « + Référence ».</p>
       ) : sorted.length === 0 ? (
         <p className="discret">Rien ici.</p>
-      ) : shelf === "a-lire" || shelf === "en-cours" ? (
-        <p className="petit discret ligne-outils">
+      ) : (
+        <p className="petit discret ligne-outils lectures-outils">
+          <button
+            className="lien-texte"
+            onClick={() => setArchive(true)}
+            title="Une archive .zip des PDF de cette liste présents sur cet appareil, numérotés, avec la bibliographie (BibTeX, RIS) et la liste des manquants"
+          >
+            Télécharger les PDF ({sorted.length})
+          </button>
+          {shelf === "a-lire" || shelf === "en-cours" ? (
           <button
             className="lien-texte"
             onClick={() => (sorted.length <= 20 || window.confirm(`Imprimer ${sorted.length} fiches ? (filtre la liste pour en imprimer moins)`)) && setPrinting(true)}
@@ -155,8 +191,9 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
           >
             Imprimer les fiches de lecture ({sorted.length})
           </button>
+          ) : null}
         </p>
-      ) : null}
+      )}
 
       <ul className="liste">
         {sorted.map((r) => (
@@ -164,6 +201,11 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
             <a className="liste-ligne" href={`#/lectures/${r.ref.id}`}>
               <span className="liste-titre">
                 {r.citation} <StateBadge state={r.state} />
+                {citing.has(r.ref.id) ? (
+                  <span className="badge citee" title={`Citée dans ${citing.get(r.ref.id)!.map((c) => `« ${c.titre} »`).join(", ")}`}>
+                    citée{bib ? ` · n° ${citeRank.get(r.ref.id)}` : ""}
+                  </span>
+                ) : null}
               </span>
               <span className="liste-detail deux-lignes">{r.ref.titre}</span>
               <span className="discret petit">
@@ -172,6 +214,7 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
                   r.hours ? `≈ ${r.hours} h` : "",
                   counts.get(r.ref.id) ? `${counts.get(r.ref.id)} note${counts.get(r.ref.id)! > 1 ? "s" : ""}` : "",
                   r.ref.statut === "Lu" && r.ref.dateLecture ? `lu le ${r.ref.dateLecture.split("-").reverse().join("/")}` : "",
+                  !bib && citing.has(r.ref.id) ? `citée dans ${citing.get(r.ref.id)!.map((c) => c.titre).join(", ")}` : "",
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -180,6 +223,17 @@ export function LibraryPage({ shelf: wanted }: { shelf?: string }) {
           </li>
         ))}
       </ul>
+      {archive ? (
+        <Suspense fallback={null}>
+        <PdfArchiveDialog
+          title={bib ? bib.titre : `Lectures (${SHELVES.find(([x]) => x === shelf)?.[1] ?? shelf}${q.trim() ? `, « ${q.trim()} »` : ""})`}
+          refs={sorted.map((r) => r.ref)}
+          ordered={!!byCitation}
+          notInLibrary={bib && !q.trim() && axis === null && shelf === "toutes" ? bib.biblio.missing : []}
+          onClose={() => setArchive(false)}
+        />
+        </Suspense>
+      ) : null}
       {creating ? <NewReferenceDialog onClose={() => setCreating(false)} /> : null}
       {printing ? (
         <Suspense fallback={null}>

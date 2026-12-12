@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.80.0",
+    title: "La bibliographie de tes manuscrits, et tous ses PDF d'un coup",
+    detail:
+      "Le Carnet lit les citations Zotero (et Mendeley) de ton fichier Word et les retrouve dans ta bibliothèque : sur la page du manuscrit, « Bibliographie » liste les références citées dans l'ordre du texte, celles qui manquent à Lectures (« Ajouter » d'un clic) et celles dont le PDF est sur l'appareil. Sur la fiche d'une référence, « Citée dans… » marque à la main un article cité sans Zotero ; dans Lectures, le filtre « Citées dans » montre toute la bibliographie d'un manuscrit. « Télécharger les PDF » fait une archive .zip rangée : 001 - Auteur Année - Titre.pdf…, la bibliographie en BibTeX et RIS, et MANQUANTS.txt pour les PDF à retrouver.",
+    href: "#/manuscrits",
+  },
+  {
     version: "0.79.0",
     title: "Le PDF et les figures du manuscrit",
     detail:

@@ -9,6 +9,7 @@ import { SAVED_VIEWS_PATH, savedViewsJson } from "./annotations/savedViews";
 import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
 import { paragraphContent, patchReference, referencePath } from "./library";
 import { annotationsJson, annotationsPath, type Annotation, type Box } from "./annotations/model";
+import { biblioPath, manualJson, manualPath } from "./manuscriptBiblio";
 import { planPath, progressPath, statePath, stateJson, versionRecord, versionsDir } from "./manuscripts";
 import { stableJson } from "./store/files";
 import { COULEURS_FORMULATIONS, essaiTsrstContent, essaiTsrstPath, formulationContent, formulationPath, reduire, reglagesContent, reglagesPath, resultats, veilleDe, type Mesures } from "./tsrst";
@@ -306,6 +307,27 @@ export function demoFiles(today: string): { path: string; content: string }[] {
     { path: "agenda/outlook.ics", content: outlook },
     { path: planPath("these"), content: ecrireManuscrit(these) },
     { path: statePath("these"), content: stateJson(etat) },
+    // The works its Zotero citations cite (as the last reading left them), and one marked by hand.
+    {
+      path: biblioPath("these"),
+      content: stableJson({
+        date: `${d(-1)}T18:05:00+01:00`,
+        poste: "PC-BUREAU",
+        fichier: "These_demonstration.docx",
+        outil: "zotero",
+        champs: 28,
+        illisibles: 0,
+        horsTexte: 0,
+        oeuvres: [
+          { titre: "From small samples to full-scale structures: a review", auteurs: "Martin, A.; Bernard, C.; Petit, J.; Roux, S.", annee: 2019, support: "Journal of Materials Studies", typeRis: "JOUR", n: 9, uri: "http://zotero.org/users/0/items/DEMO0002" },
+          { titre: "A unified model for the linear behaviour of a family of materials", auteurs: "Bernard, C.; Moreau, L.", annee: 2017, support: "Journal of Materials Studies", typeRis: "JOUR", n: 12, uri: "http://zotero.org/users/0/items/DEMO0001" },
+          { titre: "Restrained specimen tests at low temperature", auteurs: "Dubois, M.; Martin, A.; Leroy, P.", annee: 2021, support: "Experimental Mechanics Letters", typeRis: "JOUR", n: 4, uri: "http://zotero.org/users/0/items/DEMO0003" },
+          { titre: "Thermal cracking of airfield pavements: a field survey", auteurs: "Lambert, R.; Nguyen, T.", annee: 2015, support: "Journal of Airfield Engineering", typeRis: "JOUR", doi: "10.5555/demo.2015.042", n: 2, uri: "http://zotero.org/users/0/items/DEMO0005" },
+          { titre: "Standard test method for the complex modulus of bituminous mixtures", auteurs: "Comité de normalisation", annee: 2012, typeRis: "STAND", n: 1, uri: "http://zotero.org/users/0/items/DEMO0006" },
+        ],
+      }),
+    },
+    { path: manualPath("these"), content: manualJson({ ajoutees: ["BIB-004"], retirees: [] }) },
     // Sixteen weeks of analyses, for the writing progress of the dashboard.
     {
       path: progressPath("these"),

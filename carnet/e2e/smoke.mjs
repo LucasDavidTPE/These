@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
 import { FakeGitHub } from "./fake-github.mjs";
+import { strFromU8, unzipSync } from "fflate";
 
 const PORT = Number(process.env.E2E_PORT) || 4179;
 const BASE = `http://localhost:${PORT}/?demo`;
@@ -1314,6 +1315,87 @@ try {
     if (zip?.suggestedFilename() !== "Figures - These_demonstration.zip") fail(`manuscrit ${name} : zip (${zip?.suggestedFilename()})`);
     for (const e of errors) fail(`manuscrit, PDF et figures ${name} : ${e}`);
     await ctx.close();
+  }
+
+  // The bibliography of a manuscript: the references its Zotero citations cite (and one marked by
+  // hand), those not in the library, the .zip of their PDFs (numbered in citation order, BibTeX, RIS,
+  // MANQUANTS.txt); « Citée dans » on a reference, marked and unmarked by hand; the Lectures filter.
+  for (const [name, opts] of [
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+    ["téléphone (sombre)", { ...devices["Pixel 5"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: "block", acceptDownloads: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    try {
+      const axe = async (what) => {
+        await page.evaluate(AXE);
+        const violations = await page.evaluate(async () =>
+          (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+        );
+        for (const v of violations) fail(`bibliographie ${name} ${what} : accessibilité ${v}`);
+      };
+      await page.goto(BASE + "#/manuscrits/these");
+      await page.waitForSelector(".ms-biblio", { timeout: 8000 }).catch(() => fail(`bibliographie ${name} : pas de section sur la page du manuscrit`));
+      const rows = await page.locator(".ms-biblio ol.biblio-liste > li a").allInnerTexts();
+      if (rows.join("|") !== "Martin et al. (2019)|Bernard & Moreau (2017)|Dubois et al. (2021)|Garcia (2018)") fail(`bibliographie ${name} : références citées ${rows.join("|")}`);
+      if ((await page.locator(".biblio-absentes li").count()) !== 2) fail(`bibliographie ${name} : citations pas dans la bibliothèque`);
+      await page.waitForSelector(".ms-biblio .badge.vert", { timeout: 5000 }).catch(() => fail(`bibliographie ${name} : PDF sur cet appareil`));
+      await axe("page du manuscrit");
+      // The archive: what is there first, then the .zip.
+      await page.click(".ms-biblio button:has-text('Télécharger les PDF')");
+      await page.waitForSelector(".archive-bilan", { timeout: 8000 }).catch(() => fail(`bibliographie ${name} : le bilan de l'archive`));
+      const bilan = await page.locator(".archive-bilan").innerText();
+      if (!bilan.includes("2 PDF sur 4")) fail(`bibliographie ${name} : bilan ${bilan}`);
+      await axe("archive");
+      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click(".feuille-pied .bouton.principal")]);
+      const zip = unzipSync(new Uint8Array(readFileSync(await download.path())));
+      const names = Object.keys(zip);
+      const want = ["001 - Martin et al. 2019 - From small samples to full-scale structures - a review.pdf", "002 - Bernard & Moreau 2017 - A unified model for the linear behaviour of a family of materials.pdf", "bibliographie.bib", "bibliographie.ris", "MANQUANTS.txt"];
+      if (names.join("|") !== want.join("|")) fail(`bibliographie ${name} : contenu de l'archive ${names.join("|")}`);
+      if (!download.suggestedFilename().startsWith("PDF - These (demonstration) - ")) fail(`bibliographie ${name} : nom de l'archive ${download.suggestedFilename()}`);
+      const manquants = strFromU8(zip["MANQUANTS.txt"] ?? new Uint8Array());
+      if (!manquants.includes("003. Dubois") || !manquants.includes("Garcia") || !manquants.includes("Lambert") || !manquants.includes("10.5555/demo.2015.042")) fail(`bibliographie ${name} : MANQUANTS.txt`);
+      if (zip[want[0]]?.length < 1000 || strFromU8(zip[want[0]].slice(0, 5)) !== "%PDF-") fail(`bibliographie ${name} : le PDF de l'archive`);
+      if (!strFromU8(zip["bibliographie.bib"]).includes("Martin2019")) fail(`bibliographie ${name} : BibTeX`);
+      await page.waitForSelector(".archive-pdf >> text=Archive prête", { timeout: 5000 }).catch(() => fail(`bibliographie ${name} : fin de l'archive`));
+      await page.keyboard.press("Escape");
+      // « Citée dans » on a reference: taken out by hand, put back.
+      await page.goto(BASE + "#/lectures/BIB-003");
+      await page.waitForSelector(".citee-dans");
+      if ((await page.locator(".citee-dans .puce-manuscrit").allInnerTexts()).join("|") !== "Thèse (démonstration)") fail(`bibliographie ${name} : citée dans (fiche)`);
+      await page.click(".citee-dans .lien-texte");
+      await page.waitForSelector(".citee-choix input");
+      await axe("citée dans…");
+      await page.locator(".citee-choix input").first().uncheck();
+      await page.waitForSelector(".citee-choix >> text=retirée à la main", { timeout: 3000 }).catch(() => fail(`bibliographie ${name} : retirer à la main`));
+      await page.keyboard.press("Escape");
+      if (await page.locator(".citee-dans .puce-manuscrit").count()) fail(`bibliographie ${name} : toujours citée après l'avoir retirée`);
+      await page.click(".citee-dans .lien-texte");
+      await page.locator(".citee-choix input").first().check();
+      await page.keyboard.press("Escape");
+      if ((await page.locator(".citee-dans .puce-manuscrit").count()) !== 1) fail(`bibliographie ${name} : remise à la main`);
+      // Lectures: the filter, in the order of citation, a badge on each row.
+      await page.goto(BASE + "#/lectures");
+      await page.waitForSelector(".citees-filtre");
+      await page.click(".citees-filtre a.puce-filtre");
+      await page.waitForSelector(".citees-filtre a.actif");
+      const listed = await page.locator(".liste .liste-titre").allInnerTexts();
+      if (listed.length !== 4 || !listed[0].startsWith("Martin") || !listed[3].startsWith("Garcia") || (await page.locator(".liste .badge.citee").count()) !== 4) fail(`bibliographie ${name} : filtre Lectures ${JSON.stringify(listed)}`);
+      if (!page.url().includes("citees=these")) fail(`bibliographie ${name} : le filtre n'est pas dans l'adresse`);
+      await axe("filtre Lectures");
+      // The works not in the library, added in one click: found at once.
+      await page.goto(BASE + "#/manuscrits/these");
+      await page.waitForSelector(".biblio-absentes");
+      await page.click(".biblio-absentes button:has-text('Tout ajouter')");
+      await page.waitForSelector(".ms-biblio [role=status]", { timeout: 5000 }).catch(() => fail(`bibliographie ${name} : tout ajouter`));
+      if ((await page.locator(".biblio-absentes").count()) || (await page.locator(".ms-biblio ol.biblio-liste > li").count()) !== 6) fail(`bibliographie ${name} : les citations ajoutées ne sont pas retrouvées`);
+    } finally {
+      for (const e of errors) fail(`bibliographie ${name} : ${e}`);
+      await ctx.close();
+    }
   }
 
   // Highlights checked against the text of the PDF: one put three lines off its words (as a device

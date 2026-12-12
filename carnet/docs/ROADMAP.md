@@ -428,3 +428,7 @@ These/                    ← dossier choisi une fois par PC
 - [x] 0.79.0 : le PDF du manuscrit (exporté de Word, à côté du fichier ; recherche, zoom, « plus
       ancien que le Word ») et ses figures (légendes, résolution à la taille imprimée, une à une
       ou toutes en .zip avec `legendes.txt`)
+- [x] 0.80.0 : la bibliographie d'un manuscrit (citations Zotero, Mendeley, EndNote du fichier
+      Word retrouvées dans la bibliothèque, « Citée dans… » à la main, filtre « Citées dans » de
+      Lectures, citations absentes ajoutées d'un clic) et l'archive .zip de ses PDF (numérotés,
+      BibTeX, RIS, MANQUANTS.txt)

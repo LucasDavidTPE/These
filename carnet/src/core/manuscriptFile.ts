@@ -7,6 +7,7 @@
  * the word count of each chapter in `progression.json`. The Word file stays in its folder.
  */
 import { lireCommentaires, lireDocument, lireNumerotation, lireProprietes, lireStyles, niveauTitre, numeroter, ouvrirDocx } from "./word/ooxml";
+import { citationsOfPackage, type DocCitations } from "./citations";
 import { LECTURE_PAR_DEFAUT, type ReglagesLecture } from "./word/reglages";
 import { empreinte } from "./word/versions";
 
@@ -70,6 +71,11 @@ export function sectionKey(texte: string): string {
 
 /** Reads the Word file: counts per section, in the order of the document. */
 export function analyseDocument(bytes: Uint8Array, name: string, dateFichier: number, lecture: ReglagesLecture = LECTURE_PAR_DEFAUT): DocStats {
+  return readManuscript(bytes, name, dateFichier, lecture).stats;
+}
+
+/** Reads the Word file once: its counts, and the works its citations (Zotero, Mendeley, EndNote) cite. */
+export function readManuscript(bytes: Uint8Array, name: string, dateFichier: number, lecture: ReglagesLecture = LECTURE_PAR_DEFAUT): { stats: DocStats; citations: DocCitations } {
   const paquet = ouvrirDocx(bytes);
   const styles = lireStyles(paquet.fichiers["word/styles.xml"]);
   const xml = paquet.fichiers["word/document.xml"];
@@ -94,7 +100,7 @@ export function analyseDocument(bytes: Uint8Array, name: string, dateFichier: nu
     if (p.dessin) s.figures++;
     if (p.tableau && !inTable) s.tableaux++;
     inTable = p.tableau;
-    for (const c of p.champs) if (/^\s*ADDIN ZOTERO_ITEM\b|^\s*ZOTERO_ITEM\b/.test(c)) s.citations++;
+    for (const c of p.champs) if (/^\s*(?:ADDIN\s+)?(?:ZOTERO_ITEM|CSL_CITATION|EN\.CITE)\b/.test(c)) s.citations++;
   }
   for (const c of lireCommentaires(paquet, doc, styles)) if (!c.resolu) sections[c.paragraphe >= 0 ? (at[c.paragraphe] ?? 0) : 0]!.commentaires++;
   for (const m of doc.modifications) sections[at[m.paragraphe] ?? 0]!.modifications++;
@@ -102,7 +108,7 @@ export function analyseDocument(bytes: Uint8Array, name: string, dateFichier: nu
   const head = sections[0]!;
   const kept = KEYS.some((k) => head[k] > 0) ? sections : sections.slice(1);
   const total = kept.reduce<Counts>((a, s) => add(a, s), ZERO);
-  return {
+  const stats: DocStats = {
     fichier: name,
     titre: sections.find((s) => s.niveau === 1)?.texte ?? lireProprietes(paquet).titre,
     empreinte: empreinte(bytes),
@@ -112,6 +118,14 @@ export function analyseDocument(bytes: Uint8Array, name: string, dateFichier: nu
     ...total,
     sections: kept,
   };
+  let citations: DocCitations;
+  try {
+    citations = citationsOfPackage(paquet, styles, doc);
+  } catch {
+    // The counts stay useful even if the notes cannot be read.
+    citations = { works: [], fields: 0, unreadable: 0, uncited: 0, bibliography: false, tool: "" };
+  }
+  return { stats, citations };
 }
 
 /** Same file as the one already read (date and size): no need to read it again. */

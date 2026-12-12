@@ -159,7 +159,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       page = <JournalPage />;
       break;
     case "lectures":
-      page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} toPhotos={route.query.has("photos")} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} />;
+      page = route.args[0] ? <ReferencePage key={route.args[0]} id={route.args[0]} toPhotos={route.query.has("photos")} /> : <LibraryPage shelf={route.query.get("etagere") ?? undefined} cited={route.query.get("citees") ?? undefined} />;
       break;
     case "lire":
       page = route.args[0] ? (

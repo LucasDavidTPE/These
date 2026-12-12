@@ -304,39 +304,42 @@ const CSL_TYPES: Record<string, string> = {
   software: "COMP",
 };
 
+/** One CSL JSON item (a Zotero export, or the `itemData` of a citation in a Word file). */
+export function fromCslItem(o: Record<string, unknown>): ImportedReference {
+  const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string).trim() : typeof o[k] === "number" ? String(o[k]) : "");
+  const r = empty();
+  // Zotero's « id » is often the item's address: a key only if it looks like one.
+  r.cle = [s("citation-key"), s("citationKey"), s("id")].find((k) => /^[\p{L}\w:.+-]+$/u.test(k) && !/^https?:/.test(k)) ?? "";
+  r.titre = s("title");
+  const people = Array.isArray(o.author) ? o.author : Array.isArray(o.editor) ? o.editor : [];
+  r.auteurs = people
+    .map((p) => {
+      const a = (typeof p === "object" && p !== null ? p : {}) as Record<string, unknown>;
+      const t = (k: string) => (typeof a[k] === "string" ? (a[k] as string) : "");
+      return t("literal") || authorName(`${t("non-dropping-particle") ? `${t("non-dropping-particle")} ` : ""}${t("family")}`, t("given"));
+    })
+    .filter(Boolean)
+    .join("; ");
+  const issued = (typeof o.issued === "object" && o.issued !== null ? o.issued : undefined) as { "date-parts"?: unknown; raw?: unknown; literal?: unknown } | undefined;
+  const parts = Array.isArray(issued?.["date-parts"]) ? (issued["date-parts"] as unknown[]) : [];
+  const first = Array.isArray(parts[0]) ? (parts[0] as unknown[])[0] : undefined;
+  const raw = typeof issued?.raw === "string" ? issued.raw : typeof issued?.literal === "string" ? issued.literal : "";
+  r.annee = typeof first === "number" ? first : typeof first === "string" ? year(first) : year(raw);
+  r.typeRis = CSL_TYPES[s("type")] ?? "GEN";
+  r.support = s("container-title") || s("collection-title");
+  r.volume = s("volume");
+  r.numero = s("issue");
+  r.pages = s("page").replace(/\s*[-–]+\s*/, "-");
+  r.editeur = s("publisher");
+  r.doi = bareDoi(s("DOI"));
+  r.url = s("URL");
+  return r;
+}
+
 export function parseCslJson(text: string): ImportedReference[] {
   const data = JSON.parse(text) as unknown;
   const items = Array.isArray(data) ? data : typeof data === "object" && data !== null && Array.isArray((data as { items?: unknown }).items) ? (data as { items: unknown[] }).items : [];
-  return items.flatMap((x) => {
-    if (typeof x !== "object" || x === null) return [];
-    const o = x as Record<string, unknown>;
-    const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string).trim() : typeof o[k] === "number" ? String(o[k]) : "");
-    const r = empty();
-    // Zotero's « id » is often the item's address: a key only if it looks like one.
-    r.cle = [s("citation-key"), s("citationKey"), s("id")].find((k) => /^[\p{L}\w:.+-]+$/u.test(k) && !/^https?:/.test(k)) ?? "";
-    r.titre = s("title");
-    const people = Array.isArray(o.author) ? o.author : Array.isArray(o.editor) ? o.editor : [];
-    r.auteurs = people
-      .map((p) => {
-        const a = (typeof p === "object" && p !== null ? p : {}) as Record<string, unknown>;
-        const t = (k: string) => (typeof a[k] === "string" ? (a[k] as string) : "");
-        return t("literal") || authorName(`${t("non-dropping-particle") ? `${t("non-dropping-particle")} ` : ""}${t("family")}`, t("given"));
-      })
-      .filter(Boolean)
-      .join("; ");
-    const issued = o.issued as { "date-parts"?: unknown[][]; raw?: string } | undefined;
-    const first = issued?.["date-parts"]?.[0]?.[0];
-    r.annee = typeof first === "number" ? first : typeof first === "string" ? year(first) : year(issued?.raw ?? "");
-    r.typeRis = CSL_TYPES[s("type")] ?? "GEN";
-    r.support = s("container-title") || s("collection-title");
-    r.volume = s("volume");
-    r.numero = s("issue");
-    r.pages = s("page").replace(/\s*[-–]+\s*/, "-");
-    r.editeur = s("publisher");
-    r.doi = bareDoi(s("DOI"));
-    r.url = s("URL");
-    return [r];
-  });
+  return items.flatMap((x) => (typeof x === "object" && x !== null && !Array.isArray(x) ? [fromCslItem(x as Record<string, unknown>)] : []));
 }
 
 /** Reads a Zotero export whatever its format (by content, then by name). */
