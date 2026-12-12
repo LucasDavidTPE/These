@@ -831,3 +831,6 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     curseur et la sélection tombent juste, numéros de ligne alignés. Sur le téléphone : pareil,
     « Proposer » et « ? Doc » sous le code remplacent Ctrl+Espace et F1, un toucher prend une
     proposition. Un script de 1 000 lignes : la frappe reste fluide.
+113. **Lire un Excel dans Python** : un dossier du PC avec un `.xlsx` → script
+     `pd.read_excel(carnet.donnees("python:abc.xlsx"))` → « Exécuter » : le tableau s'affiche
+     (la première fois, « Téléchargement… » un peu plus long). Pareil hors connexion ensuite.

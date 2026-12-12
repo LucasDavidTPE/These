@@ -13,6 +13,12 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.86.1",
+    title: "Python lit tes fichiers Excel",
+    detail: "pd.read_excel marche maintenant dans le Carnet, pour les .xlsx comme pour les vieux .xls : la petite bibliothèque nécessaire (openpyxl) n'est chargée que pour les scripts qui lisent un Excel, puis marche hors connexion.",
+    href: "#/python",
+  },
+  {
     version: "0.86.0",
     title: "L'aide de Python dans le Carnet",
     detail:

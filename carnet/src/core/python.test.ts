@@ -48,6 +48,9 @@ const MANIFEST: PyManifest = {
     pandas: { file: "pandas.whl", size: 4_000_000, depends: ["numpy", "python-dateutil"], imports: ["pandas"] },
     matplotlib: { file: "mpl.whl", size: 7_000_000, depends: ["numpy"], imports: ["matplotlib", "mpl_toolkits", "pylab"] },
     scipy: { file: "scipy.whl", size: 14_000_000, depends: ["numpy"], imports: ["scipy"] },
+    "et-xmlfile": { file: "et.whl", size: 18_000, depends: [], imports: ["et_xmlfile"] },
+    openpyxl: { file: "openpyxl.whl", size: 250_000, depends: ["et-xmlfile"], imports: ["openpyxl"] },
+    xlrd: { file: "xlrd.whl", size: 100_000, depends: [], imports: ["xlrd"] },
   },
 };
 
@@ -100,6 +103,10 @@ describe("what a script needs", () => {
   it("loads the packages of its imports and their dependencies only", () => {
     expect(neededPackages("print('ok')", MANIFEST)).toEqual([]);
     expect(neededPackages("import pandas as pd", MANIFEST)).toEqual(["numpy", "pandas", "python-dateutil", "six"]);
+    // pandas reads Excel files with openpyxl (.xlsx) or xlrd (.xls), imported only when reading.
+    expect(neededPackages('import pandas as pd\ndf = pd.read_excel(carnet.donnees("essais:abc.xlsx"))', MANIFEST)).toEqual(["et-xmlfile", "numpy", "openpyxl", "pandas", "python-dateutil", "six"]);
+    expect(neededPackages('import pandas as pd\npd.read_excel("vieux.xls")', MANIFEST)).toContain("xlrd");
+    expect(neededPackages("import pandas as pd\n# pd.read_excel plus tard", MANIFEST)).not.toContain("openpyxl");
     expect(neededPackages("import matplotlib.pyplot as plt\nimport sklearn", MANIFEST)).toEqual(["matplotlib", "numpy"]);
     expect(downloadSize(MANIFEST, ["matplotlib", "numpy"])).toBe(22_100_000);
     expect(progressText(12_400_000, 31_000_000)).toBe("12 / 31 Mo");

@@ -476,3 +476,6 @@ These/                    ← dossier choisi une fois par PC
       (Ctrl+K « aide python ») ; éditeur coloré ; propositions (Ctrl+Espace, après « . »),
       paramètres de l'appel, documentation au survol et F1 — `carnet` sans Python, le reste par
       jedi dans le worker de Python ; erreurs de syntaxe signalées avant d'exécuter
+- [x] 0.86.1 : Python lit les fichiers Excel (`pd.read_excel`) : openpyxl et et-xmlfile (roues PyPI
+      épinglées par leur sha256, servies par le site), xlrd pour les .xls ; chargés seulement si le
+      script lit un Excel

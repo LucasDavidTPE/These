@@ -560,7 +560,8 @@ courantes), les figures.
 - **Moteur** : Pyodide (`pyodide` 314.0.8, Python 3.14) dans un worker, servi **par le site
   lui-même** (`public/pyodide/<version>/`, la CSP n'autorise aucun CDN) : le cœur vient du paquet
   npm, numpy, pandas, matplotlib, scipy et leurs dépendances de l'archive de la version sur GitHub,
-  vérifiés par leur sha256 (`scripts/pyodide-assets.mjs`, lancé par `npm run build`, archive gardée
+  vérifiés par leur sha256, plus openpyxl et et-xmlfile (roues PyPI épinglées, pour
+  `pd.read_excel`, chargées seulement si le script lit un Excel) (`scripts/pyodide-assets.mjs`, lancé par `npm run build`, archive gardée
   dans `.cache/pyodide/` et par le cache de la CI ; ni l'un ni l'autre dans git). ≈ 45 Mo en tout,
   le plus gros fichier 14 Mo (scipy). Seul ce que le script importe est téléchargé (≈ 27 Mo pour
   numpy + matplotlib), au premier « Exécuter », avec la progression ; ensuite dans le cache

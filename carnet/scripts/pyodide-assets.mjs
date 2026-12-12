@@ -11,6 +11,9 @@
  *   pyodide-<version>.tar.bz2 on GitHub (≈ 340 MB), downloaded once into `.cache/pyodide/`
  *   (kept between builds, and by the CI cache), checked against its pinned sha256; each wheel is
  *   checked against the sha256 of pyodide-lock.json.
+ * - Pure-Python wheels that Pyodide does not ship (openpyxl, to read Excel files with pandas):
+ *   from PyPI (files.pythonhosted.org), pinned with their sha256, downloaded once into the same
+ *   cache, and added to the lock file like the others.
  * - `pyodide-lock.json` is rewritten with the packages present only: an import of anything else
  *   is a plain ModuleNotFoundError, never a download from elsewhere.
  * - `carnet-pyodide.json`: sizes of the files, for « Téléchargement de Python… 12 / 31 Mo ».
@@ -33,7 +36,31 @@ const ARCHIVE_URL = `https://github.com/pyodide/pyodide/releases/download/${VERS
  * What a thesis script needs, and jedi (with parso) for the help of the editor (completion,
  * signatures, docstrings; loaded only when the editor asks); their dependencies come with them.
  */
-const WANTED = ["numpy", "pandas", "matplotlib", "scipy", "jedi"];
+const WANTED = ["numpy", "pandas", "matplotlib", "scipy", "jedi", "openpyxl", "xlrd"];
+/**
+ * Not in the Pyodide release: pure-Python wheels from PyPI, pinned. openpyxl (with et-xmlfile) is
+ * what `pandas.read_excel` uses for .xlsx; xlrd (in the release) reads the old .xls.
+ */
+const EXTRA = [
+  {
+    name: "et-xmlfile",
+    version: "2.0.0",
+    file_name: "et_xmlfile-2.0.0-py3-none-any.whl",
+    url: "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+    sha256: "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+    imports: ["et_xmlfile"],
+    depends: [],
+  },
+  {
+    name: "openpyxl",
+    version: "3.1.5",
+    file_name: "openpyxl-3.1.5-py2.py3-none-any.whl",
+    url: "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+    sha256: "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+    imports: ["openpyxl"],
+    depends: ["et-xmlfile"],
+  },
+];
 const CORE = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip"];
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -88,6 +115,25 @@ async function download() {
   renameSync(part, ARCHIVE);
 }
 
+/** A wheel of EXTRA, from the cache or PyPI, checked against its pinned sha256: its path. */
+async function extraWheel(e) {
+  mkdirSync(CACHE, { recursive: true });
+  const path = join(CACHE, e.file_name);
+  if (existsSync(path) && (await sha256File(path)) === e.sha256) return path;
+  log(`téléchargement de ${e.file_name}…`);
+  const res = await fetch(e.url);
+  if (!res.ok || !res.body) throw new Error(`${e.url} : HTTP ${res.status}`);
+  const part = `${path}.part`;
+  await pipeline(Readable.fromWeb(res.body), createWriteStream(part));
+  const sum = await sha256File(part);
+  if (sum !== e.sha256) {
+    rmSync(part, { force: true });
+    throw new Error(`${e.file_name} : empreinte ${sum}, attendue ${e.sha256}`);
+  }
+  renameSync(part, path);
+  return path;
+}
+
 function writeJson(path, value) {
   writeFileSync(path, `${JSON.stringify(value, null, 1)}\n`);
 }
@@ -96,6 +142,9 @@ async function main() {
   const npmVersion = JSON.parse(readFileSync(join(NPM, "package.json"), "utf8")).version;
   if (npmVersion !== VERSION) throw new Error(`le paquet npm pyodide est en ${npmVersion}, ce script attend ${VERSION} (à changer ensemble)`);
   const lock = JSON.parse(readFileSync(join(NPM, "pyodide-lock.json"), "utf8"));
+  const extras = new Map(EXTRA.map((e) => [e.name, e]));
+  for (const e of EXTRA)
+    lock.packages[e.name] = { name: e.name, version: e.version, file_name: e.file_name, install_dir: "site", sha256: e.sha256, package_type: "package", imports: e.imports, depends: e.depends, unvendored_tests: false, tool: {} };
   const names = closure(lock);
   const manifestPath = join(OUT, "carnet-pyodide.json");
   if (existsSync(manifestPath)) {
@@ -121,12 +170,12 @@ async function main() {
     await download();
     const tmp = mkdtempSync(join(tmpdir(), "carnet-pyodide-"));
     try {
-      const members = names.map((n) => `pyodide/${lock.packages[n].file_name}`);
+      const members = names.filter((n) => !extras.has(n)).map((n) => `pyodide/${lock.packages[n].file_name}`);
       const tar = spawnSync("tar", ["-xjf", ARCHIVE, "-C", tmp, ...members], { stdio: ["ignore", "inherit", "inherit"] });
       if (tar.status !== 0) throw new Error("tar n'a pas pu extraire les paquets de l'archive");
       for (const n of names) {
         const p = lock.packages[n];
-        const src = join(tmp, "pyodide", p.file_name);
+        const src = extras.has(n) ? await extraWheel(extras.get(n)) : join(tmp, "pyodide", p.file_name);
         const sum = await sha256File(src);
         if (sum !== p.sha256) throw new Error(`${p.file_name} : empreinte ${sum}, pyodide-lock.json dit ${p.sha256}`);
         copyFileSync(src, join(OUT, p.file_name));

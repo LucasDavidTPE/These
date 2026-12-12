@@ -1787,6 +1787,9 @@ try {
         const err = await ran("x = 1\nprint(x / 0)\n");
         if (!err.startsWith("Erreur") || !(await page.locator(".python-erreur strong").innerText()).startsWith("Ligne 2 — ZeroDivisionError")) fail("python : erreur et sa ligne");
         if ((await page.locator(".code-gouttiere .erreur").innerText()) !== "2") fail("python : la ligne de l'erreur n'est pas marquée");
+        // Excel with pandas: openpyxl (not in Pyodide, served by the site) loaded because the script reads Excel.
+        const xl = await ran('import pandas as pd\npd.DataFrame({"T": [-10, -20], "sigma": [1.5, 3.2]}).to_excel("/tmp/essai.xlsx", index=False)\ndf = pd.read_excel("/tmp/essai.xlsx")\nprint("excel", df["sigma"].sum())\n');
+        if (!xl.startsWith("Terminé") || !(await page.locator(".python-console").innerText()).includes("excel 4.7")) fail(`python : lire un fichier Excel avec pandas (${xl})`);
         // The demonstration script: its figure goes to the campaign through carnet.figure.
         await page.click('.python-liste button:has-text("courbe_maitresse.py")');
         const demo = await ran(await area.inputValue());

@@ -138,7 +138,7 @@ export interface PyManifest {
   packages: Record<string, PyPackage>;
 }
 
-/** Packages to load for a script: those of its imports, and their dependencies (sorted). */
+/** Packages to load for a script: those of its imports (and the Excel readers when it reads Excel), and their dependencies (sorted). */
 export function neededPackages(code: string, manifest: Pick<PyManifest, "packages">): string[] {
   const byImport = new Map<string, string>();
   for (const [name, p] of Object.entries(manifest.packages)) for (const i of p.imports) byImport.set(i, name);
@@ -152,6 +152,10 @@ export function neededPackages(code: string, manifest: Pick<PyManifest, "package
     const n = byImport.get(i);
     if (n) visit(n);
   }
+  // pandas imports its Excel readers only when reading: no `import` line to see them by.
+  const plain = withoutComments(code);
+  if (/\b(read_excel|ExcelFile|ExcelWriter|to_excel)\b|\.xls[xm]\b/.test(plain)) visit("openpyxl");
+  if (/\.xls\b/.test(plain)) visit("xlrd");
   return [...seen].sort();
 }
 
