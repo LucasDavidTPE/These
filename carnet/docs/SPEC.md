@@ -342,7 +342,7 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   pour écrire tout de suite, « Copier » avec la citation) ; la note créée prend la place sur la
   page, la référence « À lire » passe « En cours » comme dans le lecteur.
 - **Menu réduit avec le pupitre** (0.76.0) : à côté de la liste sur un PC, le pupitre réduit le
-  menu de gauche à ses icônes ; il revient à la fermeture. Ctrl+B (et le bouton du menu) le
+  menu de gauche à ses icônes ; il revient à la fermeture. Ctrl+B (et le bouton du menu, ou un clic sur le logo « Carnet ») le
   déploie ou le réduit partout ; le choix fait pendant le pupitre est gardé à part
   (`carnet.menu.pupitre`, à côté de `carnet.menu`).
 - **Surlignages vérifiés sur le texte du PDF** (0.76.0, `src/core/annotations/anchors.ts`) : une

@@ -10691,3 +10691,28 @@ ul.biblio-liste {
     min-height: 30px;
   }
 }
+
+/* The logo of the side menu folds and unfolds it (like « Réduire », Ctrl+B). */
+.marque-bouton {
+  appearance: none;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.marque-bouton:hover img {
+  transform: scale(1.06);
+}
+
+.marque-bouton img {
+  transition: transform 0.15s ease;
+}
+
+.marque-bouton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

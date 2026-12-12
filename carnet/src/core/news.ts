@@ -13,6 +13,11 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.83.1",
+    title: "Le logo ouvre et referme le menu",
+    detail: "Un clic sur le logo « Carnet », en haut du menu de gauche, le réduit aux icônes ou le déploie (comme Ctrl+B) : plus besoin de chercher le bouton « Réduire » en bas.",
+  },
+  {
     version: "0.83.0",
     title: "D'où vient chaque figure du manuscrit",
     detail:
