@@ -87,6 +87,8 @@ carnet/
 | `campagnes/<slug>/figures/<nom>.svg` + `.json` | une figure et sa fiche (script, ligne, date, poste, données) |
 | `manuscrits/<projet>/manuscrit.json` | le plan d'un document (format de l'ancienne appli) |
 | `manuscrits/<projet>/etat.json` | résumé de la dernière analyse des fichiers Word (par partie) |
+| `manuscrits/<projet>/bibliographie.json` | les œuvres citées dans le fichier Word (Zotero, Mendeley, EndNote), dans l'ordre de citation (0.79.0) |
+| `manuscrits/<projet>/bibliographie-main.json` | références marquées à la main : `{ ajoutees, retirees }` (0.79.0) |
 | `manuscrits/<projet>/versions/<partie>/<date>_<note>.json` | fiche d'une version ; la copie `.docx` est dans le dossier « espace » du PC |
 | `agenda/outlook.ics` | copie de l'agenda Outlook publié (écrite par la tâche `agenda`, lue seulement) |
 | `.github/workflows/agenda.yml` | la tâche qui relève l'agenda (ajoutée à la main, voir Réglages) |
@@ -353,6 +355,34 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   au plus 62 % de la largeur de la page pour rester lisible : les lignes coupées s'estompent sur
   le bord. Sur le téléphone, un appui long (450 ms) ; le toucher qui suit n'ouvre pas le lien ;
   toucher ailleurs ferme la carte. Sans PDF : la citation.
+- **Bibliographie d'un manuscrit** (0.79.0, `src/core/citations.ts`, `src/core/manuscriptBiblio.ts`) :
+  à chaque lecture du fichier Word, le Carnet relève ses citations — champs
+  `ADDIN ZOTERO_ITEM CSL_CITATION {…}` (instruction recollée d'un bout à l'autre du champ, texte,
+  notes de bas de page et de fin), Mendeley (`ADDIN CSL_CITATION`), EndNote (`ADDIN EN.CITE`, sauf
+  les données gardées à part, comptées « illisibles ») ; un champ abîmé est compté, jamais bloquant.
+  Les œuvres citées, dans l'ordre de leur première citation, vont dans
+  `manuscrits/<projet>/bibliographie.json` (écrit seulement si elles ont changé) ; les marques à la
+  main dans `manuscrits/<projet>/bibliographie-main.json` (`{ ajoutees, retirees }`). La
+  correspondance avec la bibliothèque se fait à l'affichage (une référence ajoutée est retrouvée
+  aussitôt, téléphone compris) : même DOI ; sinon même titre (lettres et chiffres) et année à un an
+  près (titre court : même premier auteur et même année) ; sinon même clé ; sinon un titre qui
+  commence l'autre (sous-titre omis), même premier auteur et même année. Page du manuscrit :
+  section « Bibliographie » (références citées dans l'ordre, nombre de citations, « PDF ici »,
+  « ajoutée à la main », « Pas dans ta bibliothèque » avec « Ajouter » / « Tout ajouter » : la
+  référence est créée avec ce que dit la citation, statut « Lu »). Fiche d'une référence :
+  « Citée dans : » et « Citée dans… » (cocher un manuscrit qui la cite sans Zotero ; décocher une
+  citation du fichier Word la retire). Lectures : puces « Citées dans » (adresse
+  `#/lectures?etagere=toutes&citees=<projet>`, ordre de citation), badge « citée » sur les lignes.
+- **Archive des PDF** (0.79.0, `src/core/pdfArchive.ts`) : « Télécharger les PDF » (bibliographie
+  d'un manuscrit, ou la liste de Lectures telle qu'elle est filtrée) dit d'abord ce qui est sur
+  l'appareil (« 23 PDF sur 27 ; 4 manquants : … ») — copie gardée par le lecteur, dossier du PC
+  (accès demandé au clic), PDF de la démonstration —, propose l'ordre de citation ou alphabétique,
+  puis fait un .zip : `001 - Auteur Année - Titre court.pdf` (noms sûrs pour Windows, 120
+  caractères au plus ; le numéro d'un PDF manquant reste libre), `bibliographie.bib`,
+  `bibliographie.ris` (ligne `L1` vers le PDF de l'archive), `MANQUANTS.txt` (les PDF à retrouver
+  avec leur DOI, et les citations absentes de la bibliothèque). Les PDF y sont rangés tels quels,
+  un à un ; nom de l'archive sans accents (`PDF - These - 2026-12-12.zip`). Rien ne part sur
+  Internet.
 
 - **Plan de rédaction** (`#/plan`) : le plan d'un chapitre (parties sur 3 niveaux, numérotées),
   les notes rangées sous chaque partie dans l'ordre du texte (clic depuis le panneau, glisser sur

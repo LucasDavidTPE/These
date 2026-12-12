@@ -422,3 +422,7 @@ These/                    ← dossier choisi une fois par PC
 - [x] 0.77.0 : le pupitre en écrivant (plan de rédaction, sources d'un paragraphe de l'état de l'art
       éditable sur place, fiche, recherche), liens vers un passage `[[BIB-001/…]]`, aperçu de la
       page du passage au survol (appui long sur le téléphone)
+- [x] 0.79.0 : la bibliographie d'un manuscrit (citations Zotero, Mendeley, EndNote du fichier
+      Word retrouvées dans la bibliothèque, « Citée dans… » à la main, filtre « Citées dans » de
+      Lectures, citations absentes ajoutées d'un clic) et l'archive .zip de ses PDF (numérotés,
+      BibTeX, RIS, MANQUANTS.txt)

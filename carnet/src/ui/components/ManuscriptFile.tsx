@@ -1,11 +1,13 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { analyseDocument, chapterWords, chapters, manuscriptRoot, unchanged, wordFiles, wordsSince, type Chapter, type Counts, type PlanSection } from "../../core/manuscriptFile";
+import { chapterWords, readManuscript, chapters, manuscriptRoot, unchanged, wordFiles, wordsSince, type Chapter, type Counts, type PlanSection } from "../../core/manuscriptFile";
+import { autoBibliographyAfterReading, biblioPath } from "../../core/manuscriptBiblio";
 import { addProgress, fileName, isoWithOffset, parseProgress, parseSource, parseState, planPath, progressPath, statePath, stateJson, totals } from "../../core/manuscripts";
 import { ecrireManuscrit, libelleType, type Manuscrit } from "../../core/word/plan";
 import { folderAccess, folderBlocker, folderSupported, listFiles, pickFolder, readFile } from "../../platform/folder";
 import { useApp, useWs } from "../context";
 import { Feedback } from "./Feedback";
 import { Icon } from "./Icon";
+import { ManuscriptBibliography } from "./ManuscriptBiblio";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
 const frDate = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}${iso.length > 15 ? ` à ${iso.slice(11, 16)}` : ""}` : "");
@@ -192,13 +194,16 @@ export function ManuscriptFileView({ projet, m }: { projet: string; m: Manuscrit
     const now = parseState(ws.read(statePath(projet)));
     if (!force && unchanged(now?.document, f)) return setReading({ kind: "idle" });
     try {
-      const d = analyseDocument(new Uint8Array(await f.arrayBuffer()), f.name, f.lastModified, m.lecture);
+      const { stats: d, citations } = readManuscript(new Uint8Array(await f.arrayBuffer()), f.name, f.lastModified, m.lecture);
       const date = isoWithOffset(new Date());
       const next = { date, poste: settings.device, parties: now?.parties ?? {}, erreurs: now?.erreurs ?? {}, document: d };
       const all = chapters(d);
+      // The works cited: written only when they changed.
+      const biblio = autoBibliographyAfterReading(ws.read(biblioPath(projet)), citations, f.name, date, settings.device);
       await ws.writeMany([
         { path: statePath(projet), content: stateJson(next) },
         { path: progressPath(projet), content: addProgress(ws.read(progressPath(projet)), { date, mots: d.mots, objectif: totals(m, next).objectif, chapitres: chapterWords(all) }) },
+        ...(biblio ? [{ path: biblioPath(projet), content: biblio }] : []),
       ]);
       setReading({ kind: "idle" });
     } catch (e) {
@@ -323,6 +328,7 @@ export function ManuscriptFileView({ projet, m }: { projet: string; m: Manuscrit
           </ol>
         </>
       ) : null}
+      <ManuscriptBibliography projet={projet} />
       <Feedback projet={projet} m={m} />
     </div>
   );

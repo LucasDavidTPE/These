@@ -38,6 +38,7 @@ import { readingSheet } from "../../core/sheets";
 import { StateBadge } from "./LibraryPage";
 import { Backlinks } from "../components/Places";
 import { EvidenceBar } from "../components/Evidence";
+import { CitedInManuscripts } from "../components/CitedIn";
 
 // The QR code and the sheets: loaded when printing.
 const PrintSheets = lazy(() => import("../components/PrintSheets").then((m) => ({ default: m.PrintSheets })));
@@ -214,6 +215,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
           ) : null}
         </p>
         {pdfMessage ? <p className="erreur petit">{pdfMessage}</p> : null}
+        <CitedInManuscripts id={id} />
       </header>
 
       {r.contribution || r.voirAussi || r.commentObtenir ? (
