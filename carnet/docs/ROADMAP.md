@@ -422,3 +422,8 @@ These/                    ← dossier choisi une fois par PC
 - [x] 0.77.0 : le pupitre en écrivant (plan de rédaction, sources d'un paragraphe de l'état de l'art
       éditable sur place, fiche, recherche), liens vers un passage `[[BIB-001/…]]`, aperçu de la
       page du passage au survol (appui long sur le téléphone)
+- [x] 0.81.0 : Python dans le Carnet (Pyodide servi par le site, ≈ 27 à 45 Mo au premier
+      lancement puis hors connexion) : page Python (scripts du dépôt, éditeur, sortie, erreurs à
+      leur ligne, « Arrêter »), données copiées à la demande depuis les dossiers du PC, figures
+      enregistrées avec leur script, « Ouvrir le script » et « Relancer » depuis une figure ; le même
+      script tourne dans VS Code

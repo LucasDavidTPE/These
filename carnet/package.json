@@ -6,7 +6,8 @@
   "description": "Carnet de thèse : application web installable (PC et téléphone), données dans un dépôt GitHub privé.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && node scripts/pyodide-assets.mjs && vite build",
+    "pyodide": "node scripts/pyodide-assets.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
@@ -19,6 +20,7 @@
     "fflate": "^0.8.3",
     "katex": "0.19.1",
     "pdfjs-dist": "^6.2.108",
+    "pyodide": "314.0.8",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

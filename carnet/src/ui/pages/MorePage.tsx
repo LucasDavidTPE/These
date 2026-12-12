@@ -28,6 +28,7 @@ export function MorePage() {
         ["#/manuscrits", "manuscrit", "Manuscrits", "ecriture"],
         ["#/lexique", "sigma", "Lexique et notations", "ecriture"],
         ["#/campagnes", "essai", "Campagnes", "essais"],
+        ["#/python", "code", "Python", "essais"],
       ],
     ],
     [

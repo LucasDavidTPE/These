@@ -36,6 +36,7 @@ const PATHS: Record<string, string> = {
   tableau: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   minuteur: "M10 2h4M12 2v3M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9v4l2.5 2.5M19 6l1.5-1.5",
   essai: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9",
+  code: "M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16",
   lune: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
 };
 

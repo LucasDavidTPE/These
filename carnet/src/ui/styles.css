@@ -9544,3 +9544,309 @@ button.dans-hypothese {
     padding-inline: 8px;
   }
 }
+
+/* ---- Python (0.81.0) ------------------------------------------------------------------ */
+
+.page.python-page {
+  max-width: 1600px;
+}
+
+.python-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .python-grille {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+
+.python-page.avec-liste .python-grille {
+  grid-template-columns: 190px minmax(0, 1.45fr) minmax(0, 1fr);
+}
+
+.python-cote {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 16px;
+}
+
+.python-liste ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.python-groupe {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--discret);
+  margin: 0 0 4px;
+}
+
+.python-liste button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texte);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.85rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.python-liste button:hover {
+  background: var(--surface-2);
+}
+
+.python-liste button.actif {
+  background: var(--accent-doux);
+  font-weight: 700;
+}
+
+.python-nouveau {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.python-page:not(.avec-liste) .python-nouveau {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.python-page:not(.avec-liste) .python-nouveau input {
+  flex: 1 1 180px;
+}
+
+.python-choix {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.python-choix select {
+  max-width: 100%;
+}
+
+.python-code {
+  padding: 12px;
+}
+
+.python-barre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.python-etat {
+  display: block;
+  min-width: 0;
+  margin: -2px 0 0 4px;
+}
+
+.python-progression {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.code-editeur {
+  display: flex;
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+  height: max(360px, calc(100dvh - 300px));
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.code-editeur:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.code-gouttiere {
+  flex: none;
+  overflow: hidden;
+  padding: 10px 8px 40px 10px;
+  background: var(--surface-2);
+  color: var(--discret);
+  text-align: right;
+  user-select: none;
+  min-width: 3.2em;
+}
+
+.code-gouttiere span {
+  display: block;
+}
+
+.code-gouttiere span.erreur {
+  color: var(--danger);
+  font-weight: 800;
+}
+
+.code-editeur textarea {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px 40px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--texte);
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+}
+
+.python-donnees {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.python-racine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.python-sortie {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.python-intro {
+  padding: 12px 16px;
+}
+
+.python-console {
+  max-height: 40dvh;
+  min-height: 3em;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.python-console .err {
+  color: var(--danger);
+}
+
+.python-erreur {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--danger);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+
+.python-erreur strong {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.python-erreur p {
+  margin: 0;
+}
+
+.python-pile {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.88rem;
+}
+
+.python-pile li {
+  margin: 2px 0;
+}
+
+.python-besoin {
+  padding: 12px 16px;
+  border-radius: var(--rayon);
+  background: var(--accent-doux);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.python-besoin p,
+.python-arret {
+  margin: 0;
+}
+
+.python-arret {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.python-notes {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.python-fichiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.python-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.python-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.python-figure img {
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+  /* Figures are drawn for paper: white in both themes. */
+  background: #ffffff;
+  border-radius: 6px;
+  border: 1px solid var(--bord);
+}
+
+.python-enregistree {
+  color: var(--succes);
+  font-weight: 600;
+}
+
+.python-version {
+  text-align: right;
+  margin: 0;
+}

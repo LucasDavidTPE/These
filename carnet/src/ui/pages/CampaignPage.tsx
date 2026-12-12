@@ -73,6 +73,9 @@ export function PythonTool() {
             Le script peut aussi tenir le carnet : <code>carnet.essai("E3", etat="rupture à −24 °C", validite="valide")</code> met à jour la fiche de l'essai,{" "}
             <code>carnet.note("Dépouillement", "…")</code> ajoute une note datée au carnet de bord.
           </li>
+          <li>
+            Sans VS Code : « Ouvrir dans Python » lance le même script dans le Carnet (numpy, pandas, matplotlib, scipy), les données lues dans les dossiers de ce PC.
+          </li>
         </ol>
       </details>
     </div>
@@ -217,6 +220,9 @@ export function CampaignPage({ slug }: { slug: string }) {
             return (
               <li key={s} className="liste-ligne horizontale">
                 <code className="espace">{s.slice(s.lastIndexOf("/") + 1)}</code>
+                <a className="bouton petit" href={`#/python?script=${encodeURIComponent(s)}`}>
+                  Ouvrir dans Python
+                </a>
                 {link ? (
                   <a className="bouton petit" href={link}>
                     Ouvrir dans VS Code

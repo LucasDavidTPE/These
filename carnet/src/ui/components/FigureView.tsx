@@ -7,6 +7,8 @@ import { Dialog } from "./Dialog";
 import { EvidencePicker } from "./Evidence";
 import { research } from "../../core/research";
 import { arrowsTaken, typing } from "../keys";
+import { scriptOf } from "../../core/python";
+import { FileHistory } from "./FileHistory";
 
 /** SVG of a figure as an image (scripts inside an SVG never run in an <img>). */
 export function svgSrc(svg: string): string {
@@ -15,9 +17,10 @@ export function svgSrc(svg: string): string {
 
 /** A figure, what produced it, and how to get back to its script. */
 /** One figure, with the arrows (← →) or buttons to go through the others of the list. */
-export function FigureView({ figures, start, onClose }: { figures: CampaignFigure[]; start: number; onClose: () => void }) {
+export function FigureView({ figures, start, onClose, fromScript }: { figures: CampaignFigure[]; start: number; onClose: () => void; fromScript?: string }) {
   const { settings, ws } = useApp();
   const [copied, setCopied] = useState(false);
+  const [versions, setVersions] = useState(false);
   const [index, setIndex] = useState(start);
   const figure = figures[index] ?? figures[0]!;
   const svg = ws.read(figure.path) ?? "";
@@ -38,6 +41,9 @@ export function FigureView({ figures, start, onClose }: { figures: CampaignFigur
   }, [figures.length]);
   const i = figure.info;
   const link = i?.script ? vscodeLink(settings.repoFolder, i.script, i.ligne) : null;
+  // The script is in the repository: open it in the Carnet's Python, or run it again.
+  const inCarnet = i?.script && scriptOf(i.script) && ws.exists(i.script) ? i.script : null;
+  const pyHref = (more = "") => `#/python?script=${encodeURIComponent(inCarnet ?? "")}${more}`;
   const copy = async () => {
     if (!i?.commande) return;
     try {
@@ -47,6 +53,7 @@ export function FigureView({ figures, start, onClose }: { figures: CampaignFigur
       // Clipboard refused: the command is shown anyway.
     }
   };
+  if (versions) return <FileHistory path={figure.path} title={i?.titre || figure.name} onClose={() => setVersions(false)} />;
   return (
     <Dialog
       title={i?.titre || figure.name}
@@ -70,9 +77,31 @@ export function FigureView({ figures, start, onClose }: { figures: CampaignFigur
           <button className="bouton" onClick={() => downloadText(`${figure.name}.svg`, "image/svg+xml", svg)} title="Pour l'insérer dans Word (Insertion → Images) ou une présentation">
             Télécharger (SVG)
           </button>
+          {ws.history() ? (
+            <button className="bouton" onClick={() => setVersions(true)} title="Les versions précédentes de la figure (chaque « Relancer » en garde une)">
+              Versions
+            </button>
+          ) : null}
+          {inCarnet ? (
+            <>
+              {fromScript !== inCarnet ? (
+                <a className="bouton" href={pyHref()} onClick={onClose}>
+                  Ouvrir le script
+                </a>
+              ) : null}
+              <a
+                className="bouton principal"
+                href={pyHref(`&relancer=${encodeURIComponent(figure.path)}`)}
+                onClick={onClose}
+                title="Exécute le script dans le Carnet et remplace cette figure (l'ancienne reste dans ses versions)"
+              >
+                Relancer
+              </a>
+            </>
+          ) : null}
           {link ? (
-            <a className="bouton principal" href={link}>
-              Ouvrir le script dans VS Code
+            <a className={inCarnet ? "bouton" : "bouton principal"} href={link}>
+              {inCarnet ? "VS Code" : "Ouvrir le script dans VS Code"}
             </a>
           ) : null}
           {i?.commande ? (
@@ -111,7 +140,7 @@ export function FigureView({ figures, start, onClose }: { figures: CampaignFigur
           ) : null}
           {i.commande ? (
             <>
-              <dt>Relancer</dt>
+              <dt>Dans VS Code</dt>
               <dd>
                 <code>{i.commande}</code>
               </dd>
@@ -121,7 +150,7 @@ export function FigureView({ figures, start, onClose }: { figures: CampaignFigur
       ) : (
         <p className="discret">Pas de fiche à côté de cette figure (elle n'a pas été produite par carnet.figure).</p>
       )}
-      {!link && i?.script ? <p className="discret petit">Pour ouvrir le script d'un clic, indique le dossier du dépôt sur ce PC dans Réglages → Scripts Python.</p> : null}
+      {!link && !inCarnet && i?.script ? <p className="discret petit">Pour ouvrir le script d'un clic, indique le dossier du dépôt sur ce PC dans Réglages → Scripts Python.</p> : null}
     </Dialog>
   );
 }

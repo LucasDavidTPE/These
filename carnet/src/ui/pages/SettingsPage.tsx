@@ -6,6 +6,7 @@ import { manuscripts, usedRoots } from "../../core/manuscripts";
 import { pdfPlaces } from "../../core/biblio/pdfImport";
 import { library } from "../../core/views";
 import { backupZip } from "../../platform/backup";
+import { pythonScripts, scriptRoots } from "../../core/python";
 import { folderBlocker, folderSupported, forgetFolder, pickFolder, savedRoots } from "../../platform/folder";
 import { canPromptInstall, isStandalone, onInstallChange, promptInstall } from "../../platform/pwa";
 import { canRemember, recall, remember } from "../../platform/credentials";
@@ -183,7 +184,8 @@ function FilesFolders() {
     return d ? `le dossier du fichier Word de « ${d.m.titre} »` : `dossier « ${r} » des parties de manuscrit`;
   };
   const pdfRoots = library(ws).refs.flatMap((r) => pdfPlaces(r.fichierPdf).map((p) => p.root));
-  const roots = [...new Set(["espace", ...pdfRoots, ...usedRoots(manuscripts(ws).docs)])];
+  const pyRoots = new Set(pythonScripts(ws).flatMap((x) => scriptRoots(ws.read(x.path) ?? "")));
+  const roots = [...new Set(["espace", ...pdfRoots, ...usedRoots(manuscripts(ws).docs), ...pyRoots])];
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
     void savedRoots().then(setNames);
@@ -208,9 +210,9 @@ function FilesFolders() {
             <span className="liste-titre">
               <code>{r}</code> {names[r] ? <>→ {names[r]}</> : <span className="discret">(non choisi)</span>}
             </span>
-            <span className="discret petit">{ROOT_HELP[r] ?? manuscriptHelp(r)}</span>
+            <span className="discret petit">{ROOT_HELP[r] ?? (pyRoots.has(r) ? "données brutes lues par tes scripts Python (carnet.donnees), en lecture seule" : manuscriptHelp(r))}</span>
             <span className="actions gauche">
-              <button className="bouton petit" onClick={() => void pickFolder(r, r === "pdf" ? "read" : "readwrite").then(() => savedRoots().then(setNames))}>
+              <button className="bouton petit" onClick={() => void pickFolder(r, r === "pdf" || pyRoots.has(r) ? "read" : "readwrite").then(() => savedRoots().then(setNames))}>
                 {names[r] ? "Changer…" : "Choisir le dossier…"}
               </button>
               {names[r] ? (
