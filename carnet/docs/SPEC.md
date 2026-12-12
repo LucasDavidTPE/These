@@ -353,6 +353,30 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   au plus 62 % de la largeur de la page pour rester lisible : les lignes coupées s'estompent sur
   le bord. Sur le téléphone, un appui long (450 ms) ; le toucher qui suit n'ouvre pas le lien ;
   toucher ailleurs ferme la carte. Sans PDF : la citation.
+- **Confronter** (0.78.0, `#/confronter`, `src/core/annotations/comparisons.ts`) : les articles sur
+  un même point, une colonne chacun. Un **thème** : une étiquette des notes de lecture
+  (`?etiquette=protocole`, casse, accents et « # » ignorés) ou une hypothèse (`?hypothese=HYP-004`,
+  les notes de lecture parmi ses pièces, avec leur côté pour / contre / à voir). Les articles par
+  année (puis nom), les passages par page puis du haut ; chaque passage montre sa page autour de
+  lui (comme l'aperçu, en plus large : la colonne entière jusqu'à 86 % de la page), sa note, ses
+  étiquettes (une étiquette → son thème). Un clic : le pupitre (J / K parcourent les passages
+  confrontés) ; Ctrl+clic : le lecteur. « Au pupitre » met le premier passage de chaque article
+  côte à côte (trois au plus). Sur le téléphone, une colonne par écran, on glisse de l'une à
+  l'autre. Entrées : Lectures → Confronter (étiquettes partagées par plusieurs articles d'abord,
+  hypothèses avec des notes), « Confronter #… » quand une étiquette est choisie dans Notes de
+  lecture, « Par article » sur une hypothèse, Ctrl+K.
+- **Comparaisons gardées** (0.78.0) : « Garder » (sur un thème, ou sur le pupitre dès deux pages)
+  donne un nom (proposé : le thème et les auteurs, « protocole : Bernard / Martin ») et écrit
+  `comparaisons/CMP-001.json` : `titre`, `notes` (les clés `BIB-…/id`, dans l'ordre), `theme`
+  (`etiquette` ou `hypothese`), `retenu` (« Ce que j'en retiens », Markdown), `creee`,
+  `modifiee` ; les autres champs sont gardés. Retrouvée sur tous les appareils
+  (`#/confronter?comparaison=CMP-001`) : renommer, retirer un passage (la note reste), « Ce que
+  j'en retiens » (Ctrl+Entrée), les passages du thème étiquetés depuis (« Ajouter »), « →
+  Hypothèse » (une pièce comme une autre), retirer (historique du dépôt). Liée avec `[[CMP-001]]`
+  (proposée en tapant, aperçu : passages, articles, ce qu'on en retient) ; la fiche d'une
+  référence dit « Comparée dans : … ».
+- **Fenêtres** (0.78.0) : à l'ouverture, le curseur va dans le premier champ (avant : le bouton
+  « Fermer » du titre, qu'Entrée pressait).
 
 - **Plan de rédaction** (`#/plan`) : le plan d'un chapitre (parties sur 3 niveaux, numérotées),
   les notes rangées sous chaque partie dans l'ordre du texte (clic depuis le panneau, glisser sur

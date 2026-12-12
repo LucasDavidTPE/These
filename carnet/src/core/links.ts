@@ -5,6 +5,7 @@
  * each note, the places that point to it (links and `[@BIB-…]` citations).
  */
 import { libraryNotes } from "./annotations/library";
+import { comparisonOf, comparisons, notesOf } from "./annotations/comparisons";
 import { campaigns } from "./campaigns";
 import { dayTitle, isDay, mediumDay, shiftDay } from "./dates";
 import { journalPath, notesSection } from "./journal";
@@ -18,7 +19,7 @@ import { texPlain } from "./tex";
 import { normalize } from "./text";
 import { itemWhen, journalDays, leads, library, planning, requests, type Reader } from "./views";
 
-export type LinkKind = "reference" | "passage" | "jour" | "notation" | "piste" | "demande" | "campagne" | "element" | "question" | "hypothese";
+export type LinkKind = "reference" | "passage" | "jour" | "notation" | "piste" | "demande" | "campagne" | "element" | "question" | "hypothese" | "comparaison";
 
 /** How each kind is named, and the family colour of its pages. */
 export const LINK_KINDS: Record<LinkKind, { label: string; tone: string }> = {
@@ -32,6 +33,7 @@ export const LINK_KINDS: Record<LinkKind, { label: string; tone: string }> = {
   element: { label: "Planning", tone: "temps" },
   question: { label: "Question", tone: "pilotage" },
   hypothese: { label: "Hypothèse", tone: "pilotage" },
+  comparaison: { label: "Comparaison", tone: "lecture" },
 };
 
 export interface LinkTarget {
@@ -105,8 +107,21 @@ export function linkTargets(ws: Reader): LinkTarget[] {
     for (const d of requests(ws))
       out.push({ key: d.id, kind: "demande", title: d.document || d.id, detail: [d.statut, d.interlocuteur].filter(Boolean).join(" · "), href: `#/demandes?d=${d.id}`, words: d.references });
     for (const i of planning(ws).items) out.push({ key: i.id, kind: "element", title: i.titre || i.id, detail: itemWhen(i), href: `#/semaine/${i.debut}?element=${i.id}`, words: i.notes });
+    const notes = libraryNotes(ws);
+    for (const c of comparisons(ws)) {
+      const kept = notesOf(notes, c.notes);
+      const articles = [...new Set(kept.map((n) => (n.ref ? citation(n.ref) || n.ref.cle || n.refId : n.refId)))];
+      out.push({
+        key: c.id,
+        kind: "comparaison",
+        title: c.titre || c.id,
+        detail: `${kept.length} passage${kept.length > 1 ? "s" : ""} · ${articles.join(", ")}`,
+        href: `#/confronter?comparaison=${c.id}`,
+        words: `${c.theme.etiquette ?? ""} ${c.retenu}`,
+      });
+    }
     // Last: one passage of a reading (there are many), found by its words or its reference.
-    for (const n of libraryNotes(ws)) {
+    for (const n of notes) {
       const r = n.ref;
       out.push({
         key: `${n.refId}/${n.a.id}`,
@@ -271,6 +286,10 @@ export function linkPreview(ws: Reader, t: LinkTarget): string {
       const n = libraryNotes(ws).find((x) => `${x.refId}/${x.a.id}` === t.key);
       if (!n) return t.detail;
       return [n.a.quote ? `« ${n.a.quote} »` : "", n.a.note].filter((s) => s.trim()).join("\n");
+    }
+    case "comparaison": {
+      const c = comparisonOf(ws, t.key);
+      return c ? [t.detail, c.retenu].filter((s) => s.trim()).join("\n") : t.detail;
     }
     case "piste": {
       const l = leads(ws).find((x) => x.id === t.key);

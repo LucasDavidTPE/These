@@ -322,6 +322,11 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                       #{t} <span className="discret">{n}</span>
                     </button>
                   ))}
+                  {chosenTags.length === 1 ? (
+                    <a className="bouton petit confronter-lien" href={`#/confronter?etiquette=${encodeURIComponent(chosenTags[0]!)}`} title="Les articles sur ce point, une colonne chacun, leurs passages dans leurs pages">
+                      <Icon name="comparer" size={14} /> Confronter #{chosenTags[0]}
+                    </a>
+                  ) : null}
                 </div>
               ) : null}
               {axisCounts.size || axis ? (

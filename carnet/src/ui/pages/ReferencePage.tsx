@@ -25,6 +25,7 @@ import { lastPage } from "../../platform/prefs";
 import { PLAN_PATH, noteKey, parsePlan, sectionsOfReference } from "../../core/annotations/plan";
 import { AnnotationCard } from "../components/reader/AnnotationCard";
 import { pupitre, usePupitre, usePupitreList } from "../components/pupitre/store";
+import { comparisonsWith } from "../../core/annotations/comparisons";
 import { findPdf, folderSupported, openFile } from "../../platform/folder";
 import { pdfMissing, pdfName } from "../../core/biblio/pdfImport";
 import { useToday, useWs } from "../context";
@@ -99,6 +100,7 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
   const desk = usePupitre();
   const noteKeys = annotationsOf(ws, id).annotations.map((a) => noteKey(id, a.id));
   usePupitreList("lectures", noteKeys, "les notes de la référence");
+  const compared = comparisonsWith(ws, id);
   const focusedKey = desk.open === "lectures" ? desk.p.sheets[desk.p.focus]?.key : undefined;
   useEffect(() => {
     if (!toPhotos) return;
@@ -306,6 +308,17 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
             {stoppedAt > 1 ? `Reprendre p. ${stoppedAt}${annDoc.pdf?.pages ? ` / ${annDoc.pdf.pages}` : ""}` : "Lire et annoter"}
           </a>
         </div>
+        {compared.length ? (
+          <p className="petit confronter-dans">
+            Comparée dans :{" "}
+            {compared.map((c, i) => (
+              <span key={c.id}>
+                {i ? " · " : ""}
+                <a href={`#/confronter?comparaison=${c.id}`}>{c.titre || c.id}</a>
+              </span>
+            ))}
+          </p>
+        ) : null}
         {notes.length === 0 ? (
           <p className="discret">
             Ouvre le PDF ici même, surligne en cinq couleurs (à retenir, méthode, résultat, limite, à citer), écris tes remarques : tout arrive dans les notes, lisibles partout, même sans le PDF.

@@ -592,3 +592,16 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     s'estompent au bord. Cliquer → le pupitre s'ouvre sur ce passage. Même survol sur une pastille
     de l'état de l'art. Téléphone : appui long sur le lien → la carte ; toucher ailleurs → elle se
     ferme ; un toucher court → le pupitre par-dessus.
+67. **Confronter par thème** (PC puis téléphone) : Lectures → Confronter → une étiquette partagée
+    par deux articles (#protocole) → une colonne par article, chaque passage dans sa page. Un clic
+    sur un passage → le pupitre ; J → le passage suivant. « Au pupitre » → les deux articles côte à
+    côte. Dans Notes de lecture, choisir une étiquette → « Confronter #… ». Sur une hypothèse avec
+    des notes : « Par article » → les colonnes, avec « Pour » / « Contre ». Téléphone : glisser
+    d'une colonne à l'autre.
+68. **Comparaisons gardées** : sur un thème, « Garder » → le nom proposé → Entrée → la comparaison
+    s'ouvre. « Écrire » sous « Ce que j'en retiens », Ctrl+Entrée. Retirer un passage (×), renommer.
+    Ajouter une note de lecture avec la même étiquette → la comparaison propose « Ajouter ». Au
+    pupitre avec deux pages : « Garder » en haut. Sur l'autre PC ou le téléphone : la comparaison
+    est là. Dans une note, `[[CMP` → la comparaison proposée ; survol → son aperçu. « →
+    Hypothèse » sur la comparaison → elle apparaît dans les pièces de l'hypothèse. La fiche d'un
+    article comparé : « Comparée dans : … ».

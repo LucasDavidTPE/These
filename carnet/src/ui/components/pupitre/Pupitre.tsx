@@ -17,6 +17,7 @@ import { Icon } from "../Icon";
 import { checkPlaces } from "../reader/checkPlaces";
 import { PdfPageView, readSelection, type PageSelection } from "../reader/PdfPageView";
 import { useSheetPdf } from "./pdfs";
+import { KeepComparison } from "./KeepComparison";
 import { SheetNote } from "./SheetNote";
 import { pupitre, usePupitre, type Host } from "./store";
 import { useMedia } from "../../useMedia";
@@ -37,6 +38,8 @@ export function Pupitre({ sequence, docked, label = "la liste", from }: { sequen
   const where = positionIn(sequence, focused?.key);
   // The note being written, by its key (E, « Modifier », « + note » on a new highlight).
   const [editing, setEditing] = useState<string | null>(null);
+  // « Garder » : the pages kept as a named comparison.
+  const [keeping, setKeeping] = useState(false);
   // A kept page stays: the next note opens beside it.
   const step = (delta: number) => {
     const next = stepIn(sequence, focused?.key, delta);
@@ -115,6 +118,11 @@ export function Pupitre({ sequence, docked, label = "la liste", from }: { sequen
           </span>
         ) : null}
         <span className="espace" />
+        {p.sheets.length > 1 ? (
+          <button className="bouton petit pupitre-garder" onClick={() => setKeeping(true)} title="Garder ces pages comme une comparaison nommée, retrouvée sur tous tes appareils (Lectures → Confronter)">
+            Garder
+          </button>
+        ) : null}
         <span className="pupitre-zoom" role="group" aria-label="Taille des pages">
           <button className="icone petit" onClick={() => pupitre.zoom(-1)} disabled={!pupitre.canZoom(-1)} aria-label="Pages plus petites">
             <Icon name="moins" size={16} />
@@ -133,6 +141,7 @@ export function Pupitre({ sequence, docked, label = "la liste", from }: { sequen
           <Icon name="fermer" size={18} />
         </button>
       </header>
+      {keeping ? <KeepComparison notes={p.sheets.map((s) => s.key)} onClose={() => setKeeping(false)} open={false} /> : null}
       {phone && p.sheets.length > 1 ? (
         <div className="pupitre-onglets" role="tablist" aria-label="Pages sur le pupitre">
           {p.sheets.map((s, i) => (

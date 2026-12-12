@@ -445,6 +445,11 @@ export function HypothesisPage({ id }: { id: string }) {
             <Icon name="comparer" size={15} /> Confronter
           </button>
         ) : null}
+        {readings.pour.length + readings.contre.length + readings.neutre.length > 1 ? (
+          <a className="bouton petit" href={`#/confronter?hypothese=${h.id}`} title="Les passages versés, une colonne par article, dans leurs pages">
+            Par article
+          </a>
+        ) : null}
         <button className="bouton principal petit" onClick={() => setAdding("pour")}>
           + Ajouter une pièce
         </button>

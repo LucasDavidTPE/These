@@ -422,3 +422,6 @@ These/                    ← dossier choisi une fois par PC
 - [x] 0.77.0 : le pupitre en écrivant (plan de rédaction, sources d'un paragraphe de l'état de l'art
       éditable sur place, fiche, recherche), liens vers un passage `[[BIB-001/…]]`, aperçu de la
       page du passage au survol (appui long sur le téléphone)
+- [x] 0.78.0 : confronter par thème (une colonne par article, une étiquette ou une hypothèse) et
+      comparaisons gardées (`comparaisons/CMP-…`, « Garder » sur un thème ou le pupitre, « Ce que
+      j'en retiens », `[[CMP-…]]`, pièce d'une hypothèse)

@@ -126,10 +126,10 @@ export type Frame = [number, number, number, number];
  * column when known (`column`, fractions of the width), high enough to see the lines before and
  * after, never half a page.
  */
-export function peekFrame(boxes: readonly (readonly [number, number, number, number])[], column?: readonly [number, number] | null): Frame {
+export function peekFrame(boxes: readonly (readonly [number, number, number, number])[], column?: readonly [number, number] | null, maxWidth = 0.62): Frame {
   const minWidth = 0.46;
-  // Wider, the words get too small to read: a wide column is shown around the passage.
-  const maxWidth = 0.62;
+  // Wider, the words get too small to read: a wide column is shown around the passage (drawn
+  // large enough, as in the columns of a confrontation, the whole column).
   const minHeight = 0.14;
   const maxHeight = 0.42;
   if (!boxes.length) return [0, 0, 1, minHeight * 2];

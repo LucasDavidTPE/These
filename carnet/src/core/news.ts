@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.78.0",
+    title: "Confronter les articles, et garder la comparaison",
+    detail:
+      "Lectures → Confronter : choisis une étiquette (#protocole) ou une hypothèse, chaque article a sa colonne avec ses passages dans leurs pages. « Garder » la nomme et la retrouve sur tous tes appareils, avec ce que tu en retiens ; cite-la avec [[CMP-001]] ou verse-la à une hypothèse. Sur le pupitre, « Garder » fait de même avec les pages côte à côte.",
+    href: "#/confronter",
+  },
+  {
     version: "0.77.0",
     title: "Le pupitre pendant que tu écris",
     detail:

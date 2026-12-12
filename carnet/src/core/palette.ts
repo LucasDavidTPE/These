@@ -17,6 +17,7 @@ export const PAGES: readonly SearchEntry[] = [
   page("État de l'art", "#/etat-de-l-art", "paragraphes brouillon word"),
   page("Demandes de documents", "#/demandes", "relance"),
   page("Notes de lecture", "#/notes", "annotations surlignages pdf passages etiquettes"),
+  page("Confronter des articles", "#/confronter", "comparer comparaison comparaisons thème étiquette articles côte à côte pupitre"),
   page("Plan de rédaction", "#/plan", "chapitre parties squelette brouillon notes word citavi"),
   page("Pistes", "#/pistes", "bibliographie trous"),
   page("Zotero", "#/zotero", "ris bibtex import export doublons"),

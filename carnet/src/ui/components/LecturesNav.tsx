@@ -1,10 +1,11 @@
+import { comparisons } from "../../core/annotations/comparisons";
 import { notesCount } from "../../core/annotations/library";
 import { isOpenLead } from "../../core/leads";
 import { isUrgent, requestAlert } from "../../core/requests";
 import { leads, library, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 
-export type LecturesSection = "references" | "notes" | "plan" | "demandes" | "pistes" | "zotero" | "import";
+export type LecturesSection = "references" | "notes" | "confronter" | "plan" | "demandes" | "pistes" | "zotero" | "import";
 
 /**
  * The pages of the reading part, one click from each other (references, notes, plan, requests,
@@ -20,6 +21,7 @@ export function LecturesNav({ current }: { current: LecturesSection }) {
   const items: [LecturesSection, string, string, number, boolean?][] = [
     ["references", "#/lectures", "Références", 0],
     ["notes", "#/notes", "Notes", nNotes],
+    ["confronter", "#/confronter", "Confronter", comparisons(ws).length],
     ["plan", "#/plan", "Plan de rédaction", 0],
     ["demandes", "#/demandes", "Demandes", urgent, true],
     ["pistes", "#/pistes", "Pistes", openLeads],

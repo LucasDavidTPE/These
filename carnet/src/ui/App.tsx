@@ -39,6 +39,7 @@ const YearPage = lazy(() => import("./pages/YearPage").then((m) => ({ default: m
 const EveningPage = lazy(() => import("./pages/EveningPage").then((m) => ({ default: m.EveningPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const LeadsPage = lazy(() => import("./pages/LeadsPage").then((m) => ({ default: m.LeadsPage })));
+const ConfrontPage = lazy(() => import("./pages/ConfrontPage").then((m) => ({ default: m.ConfrontPage })));
 const ManuscriptsPage = lazy(() => import("./pages/ManuscriptsPage").then((m) => ({ default: m.ManuscriptsPage })));
 const ProblemsPage = lazy(() => import("./pages/ProblemsPage").then((m) => ({ default: m.ProblemsPage })));
 const ReferencePage = lazy(() => import("./pages/ReferencePage").then((m) => ({ default: m.ReferencePage })));
@@ -204,6 +205,16 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "import-pdf":
       page = <ImportPdfPage />;
       break;
+    case "confronter":
+      page = (
+        <ConfrontPage
+          key={route.query.toString()}
+          etiquette={route.query.get("etiquette") ?? undefined}
+          hypothese={route.query.get("hypothese") ?? undefined}
+          comparaison={route.query.get("comparaison") ?? undefined}
+        />
+      );
+      break;
     case "pistes":
       page = <LeadsPage key={route.query.get("p") ?? ""} focus={route.query.get("p") ?? undefined} />;
       break;
@@ -287,7 +298,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
             icon="livre"
             tone="lecture"
             label="Lectures"
-            active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan"}
+            active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan" || p === "confronter"}
           />
           <NavLink href="#/etat-de-l-art" icon="note" tone="lecture" label="État de l'art" active={p === "etat-de-l-art"} />
           <NavLink href="#/manuscrits" icon="manuscrit" tone="ecriture" label="Manuscrits" active={p === "manuscrits"} />
@@ -356,7 +367,7 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
           href="#/lectures"
           icon="livre"
           label="Lectures"
-          active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan"}
+          active={p === "lectures" || p === "demandes" || p === "pistes" || p === "zotero" || p === "import-pdf" || p === "lire" || p === "notes" || p === "plan" || p === "confronter"}
         />
         <NavLink
           href="#/plus"

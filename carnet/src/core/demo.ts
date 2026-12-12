@@ -3,6 +3,7 @@
  * Lives in a separate local database, never sent anywhere.
  */
 import { dayTitle, mondayOf, shiftDay } from "./dates";
+import { comparisonPath, patchComparison } from "./annotations/comparisons";
 import { PLAN_PATH, planJson } from "./annotations/plan";
 import { SAVED_VIEWS_PATH, savedViewsJson } from "./annotations/savedViews";
 import { campaignPath, noteContent, patchCampaign, scriptTemplate } from "./campaigns";
@@ -651,7 +652,7 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
       note: "La courbe maîtresse type, à refaire avec nos données, translatée par $\\log a_T$ (WLF).",
       tags: ["courbe maîtresse"],
     }),
-    note(2, "rose", "Only two specimens were tested per", [[0.5769, 0.5416, 0.2552, 0.0166]], { note: "Faible pour séparer dispersion et erreur du modèle.", tags: ["répétabilité"] }),
+    note(2, "rose", "Only two specimens were tested per", [[0.5769, 0.5416, 0.2552, 0.0166]], { note: "Faible pour séparer dispersion et erreur du modèle.", tags: ["répétabilité", "protocole"] }),
     note(2, "violet", "Its constants are found from a standard series in a few minutes.", [[0.1703, 0.6664, 0.4448, 0.0166]], { tags: ["calage"] }, -1),
   ];
   const martin = [
@@ -664,6 +665,17 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
   return [
     { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },
     { path: annotationsPath("BIB-002"), content: annotationsJson({ reference: "BIB-002", pdf: { fingerprint: "6c947c97d09ca54560372e899cc2757a", pages: 11 }, annotations: martin }) },
+    {
+      path: comparisonPath("CMP-001"),
+      content: patchComparison("CMP-001", null, {
+        titre: "Protocole : Bernard / Martin",
+        notes: ["BIB-001/demo0003", "BIB-002/demo0008"],
+        theme: { etiquette: "protocole" },
+        retenu: "Bernard limite la déformation pour rester linéaire ; Martin montre que l'éprouvette ne voit pas les conditions de la structure. Les deux justifient nos essais E3–E4 **et** la planche [[BIB-002/demo0009|p. 7]].",
+        creee: d(-3),
+        modifiee: d(-3),
+      }),
+    },
     { path: SAVED_VIEWS_PATH, content: savedViewsJson([{ nom: "Limites des essais", requete: "couleur=rose&par=etiquette" }]) },
     {
       path: PLAN_PATH,

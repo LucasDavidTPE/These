@@ -14,8 +14,15 @@ export function Dialog({ title, onClose, children, footer }: { title: string; on
       onClose();
     };
     window.addEventListener("keydown", onKey);
-    const first = ref.current?.querySelector<HTMLElement>("[autofocus], input, textarea, select, button");
-    first?.focus();
+    // The field to fill (one marked autoFocus is already focused), else the first button of the
+    // sheet: never the « Fermer » of the title, which Entrée would press.
+    const sheet = ref.current;
+    if (sheet && !sheet.contains(document.activeElement)) {
+      const body = sheet.querySelector(".feuille-corps");
+      const field = body?.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])");
+      const button = sheet.querySelector<HTMLElement>(".feuille-corps button:not([disabled]), .feuille-pied button:not([disabled])");
+      (field ?? button ?? sheet.querySelector<HTMLElement>("button"))?.focus();
+    }
     return () => {
       window.removeEventListener("keydown", onKey);
       prev?.focus?.();

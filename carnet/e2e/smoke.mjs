@@ -28,6 +28,9 @@ const PAGES = [
   "#/notes?vue=trier",
   "#/notes?vue=carte",
   "#/import-pdf",
+  "#/confronter",
+  "#/confronter?etiquette=protocole",
+  "#/confronter?comparaison=CMP-001",
   "#/plan",
   "#/etat-de-l-art",
   "#/demandes",
@@ -1169,6 +1172,94 @@ try {
     if (!page.url().includes("#/jour/2026-12-09")) fail(`pupitre en écrivant ${name} : le lien quitte le journal`);
     await page.keyboard.press("Escape");
     for (const e of errors) fail(`pupitre en écrivant ${name} : ${e}`);
+    await ctx.close();
+  }
+
+  // Confronter: the articles on one point, one column each (a tag, a hypothesis), kept under a
+  // name (Garder), found again in Lectures → Confronter, a passage added since its theme, the
+  // pages of the pupitre kept from its header, [[CMP-001]] linked from a note.
+  for (const [name, opts] of [
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+    ["téléphone (sombre)", { ...devices["Pixel 5"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const phone = name.startsWith("téléphone");
+    const bad = (what) => fail(`confronter ${name} : ${what}`);
+    const axe = async (what) => {
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () =>
+        (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+      );
+      for (const v of violations) bad(`${what} : accessibilité ${v}`);
+    };
+    await page.goto(BASE + "#/confronter");
+    await page.waitForSelector(".confronter-page");
+    if (!(await page.isVisible(".confronter-gardees >> text=Protocole : Bernard / Martin"))) bad("la comparaison de la démonstration n'est pas listée");
+    await page.click("a.puce-filtre >> text=#protocole");
+    await page.waitForSelector(".confronter-colonne");
+    const articles = await page.locator(".confronter-article").allInnerTexts();
+    if (articles.join("|") !== "Bernard & Moreau (2017)|Martin et al. (2019)" || (await page.locator(".confronter-passage").count()) !== 3) bad(`colonnes de #protocole (${articles.join("|")})`);
+    if (!(await page.waitForSelector(".confronter-passage .apercu-page-cadre.oui", { timeout: 10000 }).catch(() => null))) bad("passage sans sa page");
+    await axe("#protocole");
+    await page.click(".confronter-passage >> nth=1 >> .confronter-ouvrir");
+    if (!(await page.waitForSelector(`.pupitre.${phone ? "par-dessus" : "a-quai"} .feuillet`, { timeout: 8000 }).catch(() => null))) bad("un passage ne s'ouvre pas au pupitre");
+    if (!(await page.locator(".pupitre-nav span.petit").innerText().catch(() => "")).startsWith("2 / 3")) bad("le pupitre ne suit pas les passages confrontés");
+    await page.keyboard.press("Escape");
+    await page.click(".confronter-actions button >> text=Garder");
+    await page.waitForSelector(".voile input");
+    if ((await page.inputValue(".voile input")) !== "protocole : Bernard / Martin") bad(`nom proposé ${await page.inputValue(".voile input")}`);
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type("Limites des essais");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => location.hash.includes("comparaison=CMP-002"), null, { timeout: 5000 }).catch(() => bad("Garder (Entrée) n'ouvre pas la comparaison"));
+    if ((await page.locator("h1").innerText()) !== "Limites des essais" || (await page.locator(".confronter-passage").count()) !== 3) bad("comparaison gardée");
+    // « Ce que j'en retiens », written and kept.
+    await page.click(".confronter-retenu button >> text=Écrire");
+    await page.keyboard.type("Deux limites du laboratoire.");
+    await page.keyboard.press("Control+Enter");
+    if (!(await page.waitForSelector(".confronter-retenu >> text=Deux limites du laboratoire.", { timeout: 3000 }).catch(() => null))) bad("« Ce que j'en retiens » non enregistré");
+    // The demonstration comparison: a passage tagged since, added in one click.
+    await page.goto(BASE + "#/confronter?comparaison=CMP-001");
+    await page.waitForSelector(".confronter-nouveaux");
+    await page.click(".confronter-nouveaux button");
+    await page.waitForTimeout(300);
+    if ((await page.locator(".confronter-passage").count()) !== 3 || (await page.locator(".confronter-nouveaux").count())) bad("le passage ajouté depuis le thème");
+    await axe("comparaison");
+    // A hypothesis, by article, with the side of each piece.
+    await page.goto(BASE + "#/questions/HYP-004");
+    await page.waitForSelector(".hyp-pieces-tete");
+    await page.click(".hyp-pieces-tete a >> text=Par article");
+    await page.waitForSelector(".confronter-colonne");
+    if ((await page.locator(".confronter-sens").allInnerTexts()).sort().join("|") !== "Contre|Pour|À voir") bad("les côtés des pièces de l'hypothèse");
+    // The pupitre: two pages kept from its header, without leaving the list.
+    await page.goto(BASE + "#/notes");
+    await page.waitForSelector(".notes-groupe");
+    await page.click(".notes-page .annotation >> nth=0 >> .annotation-tete");
+    if (phone) await page.click(".notes-actions >> text=Dans sa page");
+    await page.waitForSelector(".pupitre .feuillet", { timeout: 8000 }).catch(() => null);
+    await page.keyboard.press("c");
+    await page.keyboard.press("j");
+    await page.click(".pupitre-garder").catch(() => bad("pas de « Garder » sur le pupitre à deux pages"));
+    await page.waitForSelector(".voile input", { timeout: 3000 }).catch(() => null);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    if (!page.url().includes("#/notes") || !(await page.locator(".pupitre").count())) bad("Garder depuis le pupitre quitte la liste");
+    await page.goto(BASE + "#/confronter");
+    await page.waitForSelector(".confronter-gardees");
+    if ((await page.locator(".confronter-gardees li").count()) !== 3) bad(`comparaisons gardées : ${await page.locator(".confronter-gardees li").count()}`);
+    // [[CMP-001]] from a note: proposed, previewed.
+    await page.goto(BASE + "#/jour/2026-12-09");
+    await page.waitForSelector(".zone-notes");
+    await page.click(".zone-notes >> text=Écrire");
+    await page.locator(".zone-notes textarea").click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("\n\nVoir [[CMP-0");
+    if (!(await page.waitForSelector(".liens-propositions >> text=Comparaison", { timeout: 3000 }).catch(() => null))) bad("[[CMP… proposé");
+    for (const e of errors) bad(e);
     await ctx.close();
   }
 
