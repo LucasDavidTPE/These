@@ -165,12 +165,13 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
     case "lire":
       page = route.args[0] ? (
         <ReaderPage
-          key={route.args[0]}
+          key={route.query.get("corriger") ? `${route.args[0]}:${route.query.get("note")}:${route.query.get("corriger")}` : route.args[0]}
           id={route.args[0]}
           startPage={Number(route.query.get("page")) || undefined}
           focus={route.query.get("note") ?? undefined}
           initialQuery={route.query.get("q") ?? undefined}
           from={route.query.get("depuis") ?? undefined}
+          fix={route.query.get("corriger") ?? undefined}
         />
       ) : (
         <NotesPage />

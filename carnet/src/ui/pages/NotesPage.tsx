@@ -27,7 +27,11 @@ import { library } from "../../core/views";
 import { copyRich } from "../../platform/clipboard";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { LecturesNav } from "../components/LecturesNav";
-import { useWs } from "../context";
+import { useApp, useWs } from "../context";
+import { reasonText } from "../../core/annotations/anchors";
+import { unfoundLabel } from "../../core/annotations/unfound";
+import { UnfoundActions, useUnfound } from "../components/reader/Unfound";
+import { checkAll, useCheckAll } from "../components/reader/checkAll";
 import { NotesTriage } from "../components/NotesTriage";
 import { PlanPicker } from "../components/PlanPicker";
 import { EvidencePicker } from "../components/Evidence";
@@ -71,8 +75,16 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [refs, setRefs] = useState<string[]>(() => initial?.getAll("ref") ?? []);
   const [withNote, setWithNote] = useState(() => initial?.get("commentaire") === "1");
   const [untagged, setUntagged] = useState(() => initial?.get("etiquette") === "aucune");
+  // The passages not found in their PDF (checked on this device). Those fixed stay in the list
+  // shown (marked as such) until the filter is left: the pupitre keeps its place in it.
+  const { demo } = useApp();
+  const unfound = useUnfound();
+  const checking = useCheckAll();
+  const [unfoundOnly, setUnfoundOnly] = useState(() => initial?.get("introuvables") === "1");
+  const [listed, setListed] = useState<ReadonlySet<string>>(() => new Set(unfound.keys()));
+  if ([...unfound.keys()].some((k) => !listed.has(k))) setListed(new Set([...listed, ...unfound.keys()]));
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0);
+  const activeFilters = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0) + (unfoundOnly ? 1 : 0);
   const [by, setBy] = useState<GroupBy>(() => GROUPS.find(([g]) => g === initial?.get("par"))?.[0] ?? "reference");
   const [selected, setSelected] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -84,12 +96,12 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [naming, setNaming] = useState<string | null>(null);
   const [excerpts, setExcerpts] = useState(() => initial?.get("cases") === "extraits");
 
-  const filter = { colors, tags: chosenTags, axis, refs, text, withNote, untagged };
+  const filter = { colors, tags: chosenTags, axis, refs, text, withNote, untagged, only: unfoundOnly ? listed : undefined };
   const views = parseSavedViews(ws.read(SAVED_VIEWS_PATH));
   const plan = parsePlan(ws.read(PLAN_PATH));
   const inPlan = placements(plan);
   const planNumbers = numbering(plan);
-  const query = notesQuery({ text, colors, tags: chosenTags, untagged, axis, refs, withNote, by, view, matrixBy, excerpts });
+  const query = notesQuery({ text, colors, tags: chosenTags, untagged, axis, refs, withNote, by, view, matrixBy, excerpts, unfound: unfoundOnly });
   const saveViews = (v: SavedView[]) => void ws.write(SAVED_VIEWS_PATH, savedViewsJson(v));
   const list = filterNotes(all, filter);
   // Sorting one by one: the notes without a tag among those shown, or all of them when every one has a tag.
@@ -112,7 +124,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const at = focusedKey ? sequence.indexOf(focusedKey) : -1;
   const shownUpTo = Math.max(limit, at + 1);
 
-  const filtered = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0) > 0;
+  const filtered = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0) + (unfoundOnly ? 1 : 0) > 0;
   const nRefs = new Set(list.map((n) => n.refId)).size;
   // Counts on what the other filters leave, so that a chip never promises notes that are not there.
   const colorCounts = new Map<string, number>();
@@ -205,6 +217,13 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
             ? `${all.length} note${all.length > 1 ? "s" : ""} sur ${new Set(all.map((n) => n.refId)).size} référence${new Set(all.map((n) => n.refId)).size > 1 ? "s" : ""}. Les passages surlignés dans les PDF, avec leurs commentaires et leurs étiquettes.`
             : "Les passages surlignés dans les PDF, avec leurs commentaires et leurs étiquettes, tous ici."}
         </p>
+        {unfound.size ? (
+          <p className="notes-introuvables-tete">
+            <button className="lien-texte lien-introuvables" onClick={() => setUnfoundOnly(true)} title="Les passages dont les mots ne sont pas dans le texte de leur PDF, avec pourquoi et de quoi les corriger">
+              <Icon name="alerte" size={14} /> {unfoundLabel(unfound.size)} dans leur PDF
+            </button>
+          </p>
+        ) : null}
         <div className="notes-ia">
           <button className="bouton petit" onClick={() => setAiOpen(true)} title="Les consignes à donner à une IA avec tes PDF, puis sa réponse importée en surlignages">
             Passages d'une IA…
@@ -292,6 +311,36 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
               <button className={`bouton bouton-filtres${activeFilters ? " actif" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
                 Filtres{activeFilters ? ` (${activeFilters})` : ""}
               </button>
+            </div>
+            <div className="notes-introuvables" role="group" aria-label="Passages introuvables dans le PDF">
+              {unfound.size || unfoundOnly ? (
+                <button className={`puce-filtre introuvables${unfoundOnly ? " actif" : ""}`} aria-pressed={unfoundOnly} onClick={() => setUnfoundOnly(!unfoundOnly)} title="Les passages dont les mots ne sont pas dans le texte de leur PDF (vérifiés sur cet appareil)">
+                  Introuvables dans le PDF ({unfound.size})
+                </button>
+              ) : null}
+              {checking.running ? (
+                <span className="petit" aria-live="polite">
+                  Vérification : {checking.done} / {checking.total} PDF{" "}
+                  <button className="lien-texte" onClick={() => checkAll.stop()}>
+                    Arrêter
+                  </button>
+                </span>
+              ) : (
+                <button
+                  className="bouton petit"
+                  onClick={() => void checkAll.start(ws, [...byId.values()], demo)}
+                  title="Comparer les surlignages de chaque PDF gardé sur cet appareil au texte du PDF : replacer ceux qui sont à côté, lister ceux qui sont introuvables"
+                >
+                  Vérifier tous mes PDF
+                </button>
+              )}
+              {!checking.running && checking.last ? (
+                <span className="discret petit" role="status">
+                  {checking.last.pdfs
+                    ? `${checking.last.pdfs} PDF vérifié${checking.last.pdfs > 1 ? "s" : ""}${checking.last.moved ? `, ${checking.last.moved} surlignage${checking.last.moved > 1 ? "s" : ""} replacé${checking.last.moved > 1 ? "s" : ""}` : ""}${checking.last.stopped ? " (arrêté)" : ""}`
+                    : "Aucun PDF annoté n'est gardé sur cet appareil."}
+                </span>
+              ) : null}
             </div>
             <div className={`filtres-detail${filtersOpen ? " ouvert" : ""}`}>
               <div className="puces-filtre" role="group" aria-label="Couleurs">
@@ -445,6 +494,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                         setRefs([]);
                         setWithNote(false);
                         setUntagged(false);
+                        setUnfoundOnly(false);
                       }}
                     >
                       tout afficher
@@ -591,6 +641,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                             inHypotheses={evidenceIndex(ws).get(noteKey(n.refId, n.a.id))}
                             inPlan={(inPlan.get(noteKey(n.refId, n.a.id)) ?? []).map((s) => planNumbers.get(s)).join(", ")}
                             selected={selected === key}
+                            unfound={unfound.has(cle) ? reasonText(unfound.get(cle)!.reason) : undefined}
                             tagSuggestions={tags}
                             names={names}
                             suggested={selected === key ? suggestTags(n.a, n.refId, all) : undefined}
@@ -603,6 +654,11 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                             onChange={(p) => change(n, p)}
                             onRemove={undefined}
                           />
+                          {(unfoundOnly || selected === key) && unfound.has(cle) ? (
+                            <UnfoundActions refId={n.refId} a={n.a} reason={unfound.get(cle)!.reason} from="notes" />
+                          ) : unfoundOnly && listed.has(cle) ? (
+                            <p className="introuvable-fait petit">✓ Plus parmi les introuvables</p>
+                          ) : null}
                           {selected === key ? (
                             <p className="notes-actions">
                               <button className="bouton petit" onClick={() => pupitre.show(cle)} title="La note dans sa page du PDF, sans quitter la liste ; « Comparer » en garde plusieurs côte à côte">

@@ -26,6 +26,8 @@ interface Props {
   inPlan?: string;
   /** The hypotheses it counts for (« H1.1 +, H2.1 − »). */
   inHypotheses?: string;
+  /** Not found in the text of its PDF: why (« absent du PDF »). */
+  unfound?: string;
 }
 
 export const parseTags = (s: string) => [
@@ -38,7 +40,7 @@ export const parseTags = (s: string) => [
 ];
 
 /** One reading note: the passage, its colour, what you think of it and its tags. */
-export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onGoTo, onChange, onRemove, extra, inPlan, inHypotheses }: Props) {
+export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, suggested, source, onSelect, onGoTo, onChange, onRemove, extra, inPlan, inHypotheses, unfound }: Props) {
   const [note, setNote] = useState(a.note);
   const [tags, setTags] = useState(a.tags.join(", "));
   const area = useRef<HTMLTextAreaElement>(null);
@@ -79,6 +81,11 @@ export function AnnotationCard({ a, selected, focusNote, tagSuggestions, names, 
             </span>
           ) : null}
           {a.kind === "zone" ? "zone · " : a.kind === "note" ? "note · " : ""}p. {a.page}
+          {unfound ? (
+            <span className="badge attention badge-introuvable" title={`Introuvable dans le texte du PDF : ${unfound}`}>
+              introuvable
+            </span>
+          ) : null}
         </span>
       </button>
       {source ? (

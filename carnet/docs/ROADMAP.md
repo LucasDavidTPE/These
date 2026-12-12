@@ -452,3 +452,9 @@ These/                    ← dossier choisi une fois par PC
       incorporés à télécharger ; suggestion de la figure du Carnet à la légende proche ; « Plus
       ancienne que son script » ; bilan « n avec leur source · m sans », filtre, badges, sources
       dans `legendes.txt`
+- [x] 0.85.0 : passages introuvables dans le PDF — recherche à peu près (mots changés par l'IA,
+      OCR, appels de note, deux colonnes mêlées, deux pages, « […] », numéros de page imprimés),
+      sans fausse place ; une raison et les mots proches pour chaque introuvable ; filtre
+      « Introuvables dans le PDF (n) » dans Notes de lecture, « Vérifier tous mes PDF », lien du
+      lecteur et du pupitre ; « Voir les mots proches » → « C'est ici », « Placer à la main »,
+      « Chercher dans le PDF », « Laisser tel quel »

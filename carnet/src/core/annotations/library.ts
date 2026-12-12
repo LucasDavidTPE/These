@@ -101,6 +101,8 @@ export interface NotesFilter {
   withNote?: boolean;
   /** Only the notes without a tag (still to sort). */
   untagged?: boolean;
+  /** Only these notes (`BIB-001/<id>`: the passages not found in their PDF). */
+  only?: ReadonlySet<string>;
 }
 
 export function filterNotes(list: readonly LibraryNote[], f: NotesFilter): LibraryNote[] {
@@ -114,6 +116,7 @@ export function filterNotes(list: readonly LibraryNote[], f: NotesFilter): Libra
     if (f.axis !== undefined && f.axis !== null && ref?.axe !== f.axis) return false;
     if (f.withNote && !a.note.trim()) return false;
     if (f.untagged && a.tags.length) return false;
+    if (f.only && !f.only.has(`${refId}/${a.id}`)) return false;
     if (words.length) {
       const hay = normalize(`${a.quote} ${a.note} ${a.tags.join(" ")} ${ref ? `${citation(ref)} ${ref.titre}` : refId}`);
       if (!words.every((w) => hay.includes(w))) return false;

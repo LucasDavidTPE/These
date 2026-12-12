@@ -69,6 +69,8 @@ interface Props {
   tool: Tool;
   /** The search of the find bar: its hits on this page are highlighted; `current` is the n-th one here (−1: none). */
   find?: { query: string; current: number } | null;
+  /** The words found near a passage not found (« Voir les mots proches »), drawn in dotted lines. */
+  candidate?: readonly Box[] | null;
   onSelect(id: string | null): void;
   onArea(page: number, box: Box, kind: "zone" | "note"): void;
 }
@@ -123,7 +125,7 @@ function paintHits(pageEl: HTMLElement, layer: HTMLElement, into: HTMLElement, q
   into.append(frag);
 }
 
-export function PdfPageView({ doc, page, size, width, near, annotations, selected, flash, tool, find, onSelect, onArea }: Props) {
+export function PdfPageView({ doc, page, size, width, near, annotations, selected, flash, tool, find, candidate, onSelect, onArea }: Props) {
   const flashId = flash?.split(":")[0];
   const scale = width / size[0];
   const height = Math.round(size[1] * scale);
@@ -269,6 +271,9 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
                 />
               )),
         )}
+        {(candidate ?? []).map((b, i) => (
+          <div key={`candidat-${i}`} className="candidat" style={{ left: `${b[0] * 100}%`, top: `${b[1] * 100}%`, width: `${b[2] * 100}%`, height: `${b[3] * 100}%` }} />
+        ))}
       </div>
       <div ref={hits} className="trouvailles" aria-hidden="true" />
       <div ref={text} className="textLayer" />

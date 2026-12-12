@@ -396,7 +396,7 @@ try {
       // The reading list in another order: the most annotated first.
       await page.goto(BASE + "#/lectures?etagere=toutes");
       await page.selectOption('[aria-label="Ordre de la liste"]', "notes");
-      if (!(await page.locator(".liste .liste-titre").first().textContent())?.includes("Bernard")) fail("lectures : les plus annotées d'abord");
+      if (!(await page.locator(".liste .liste-titre").first().textContent())?.includes("Martin")) fail("lectures : les plus annotées d'abord");
       await page.selectOption('[aria-label="Ordre de la liste"]', "priorite");
       // The reference says where its notes are in the plan.
       await page.goto(BASE + "#/lectures/BIB-001");
@@ -1062,6 +1062,99 @@ try {
     await ctx.close();
   }
 
+  // Passages not found in their PDF (demo: four AI passages of Martin 2019): the reader's link to
+  // the list, the reasons, « Vérifier tous mes PDF », then one fixed with the words found near it,
+  // one placed by hand on a selection, one left as is; the count goes down.
+  for (const [name, opts] of [
+    ["PC (sombre)", { viewport: { width: 1366, height: 860 }, colorScheme: "dark" }],
+    ["téléphone (sombre)", { ...devices["iPhone 13"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, locale: "fr-FR", serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const phone = name.startsWith("téléphone");
+    const axe = async (where) => {
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () =>
+        (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+      );
+      for (const v of violations) fail(`introuvables ${name} ${where} : accessibilité ${v}`);
+    };
+    const go = (hash) => page.evaluate((h) => (location.hash = h), hash);
+    const chip = () => page.locator(".puce-filtre.introuvables").innerText().catch(() => "");
+    const line = (id) => page.locator(`.note-ligne[data-cle="BIB-002/${id}"]`);
+    const counted = async (n) => {
+      for (let i = 0; i < 40 && !(await chip()).includes(`(${n})`); i++) await page.waitForTimeout(150);
+      return (await chip()).includes(`(${n})`);
+    };
+
+    // The reader checks the PDF on opening; its notes panel links to the list.
+    await page.goto(BASE + "#/lire/BIB-002");
+    await page.waitForSelector('.pdf-page[data-page="1"] canvas', { timeout: 15000 }).catch(() => fail(`introuvables ${name} : PDF non ouvert`));
+    if (phone) await page.click('.lecteur-barre button:has-text("Notes")');
+    const link = await page.waitForSelector(".lecteur .lien-introuvables", { timeout: 15000 }).catch(() => null);
+    if (!link || !(await link.innerText()).includes("4 passages introuvables")) fail(`introuvables ${name} : pas de lien vers la liste dans le lecteur`);
+    await link?.click();
+    await page.waitForSelector(".notes-groupe", { timeout: 8000 }).catch(() => null);
+    if (!page.url().includes("introuvables=1")) fail(`introuvables ${name} : le lien n'ouvre pas la liste filtrée`);
+    if (!(await counted(4))) fail(`introuvables ${name} : filtre « Introuvables dans le PDF (4) » (${await chip()})`);
+    const reasons = (await page.locator(".introuvable-raison").allInnerTexts()).join(" | ");
+    for (const r of ["mots proches trouvés p. 5 (68 %)", "absent du PDF", "page au-delà de la fin du PDF"])
+      if (!reasons.includes(r)) fail(`introuvables ${name} : raison « ${r} » absente (${reasons})`);
+    if ((await page.locator(".notes-page .badge-introuvable").count()) !== 4) fail(`introuvables ${name} : badges « introuvable »`);
+
+    // Every PDF of this device checked again, in the background.
+    await page.click('button:has-text("Vérifier tous mes PDF")');
+    if (!(await page.waitForSelector(".notes-introuvables [role=status] >> text=/PDF vérifiés?/", { timeout: 30000 }).catch(() => null))) fail(`introuvables ${name} : « Vérifier tous mes PDF » ne finit pas`);
+    if (!(await counted(4))) fail(`introuvables ${name} : le compte change après la vérification (${await chip()})`);
+    await axe("liste");
+
+    // « Voir les mots proches » → « C'est ici »: placed there, with the PDF's words as its quote.
+    await line("demo0012").locator("text=Voir les mots proches").click();
+    if (!(await page.waitForSelector(".pdf-page .candidat", { timeout: 15000 }).catch(() => null))) fail(`introuvables ${name} : mots proches non montrés`);
+    await page.waitForSelector(".correction", { timeout: 5000 }).catch(() => fail(`introuvables ${name} : pas de barre pour corriger`));
+    await axe("mots proches");
+    await page.click('.correction button:has-text("C\'est ici")');
+    if (!(await page.waitForSelector("text=Passage placé p. 5", { timeout: 5000 }).catch(() => null))) fail(`introuvables ${name} : « C'est ici » ne place pas le passage`);
+
+    // « Placer à la main »: the words selected on page 8 become the passage.
+    await go("#/notes");
+    await page.waitForSelector(".notes-groupe", { timeout: 8000 });
+    if (!(await counted(3))) fail(`introuvables ${name} : le compte ne baisse pas après « C'est ici » (${await chip()})`);
+    if (!(await line("demo0012").innerText({ timeout: 5000 }).catch(() => "")).includes("Fatigue lives measured on specimens")) fail(`introuvables ${name} : la citation ne prend pas les mots du PDF`);
+    await page.click(".puce-filtre.introuvables");
+    await line("demo0013").locator("text=Placer à la main").click();
+    await page.waitForSelector('.pdf-page[data-page="8"] .textLayer span >> text=/An error of ten percent/', { timeout: 15000 }).catch(() => fail(`introuvables ${name} : page 8 sans texte`));
+    await page.waitForSelector(".correction", { timeout: 5000 }).catch(() => null);
+    await page.evaluate(() => {
+      const span = [...document.querySelectorAll('.pdf-page[data-page="8"] .textLayer span')].find((s) => s.textContent.includes("An error of ten percent"));
+      if (!span?.firstChild) return;
+      const t = span.firstChild;
+      const r = document.createRange();
+      r.setStart(t, 0);
+      r.setEnd(t, t.textContent.indexOf("upper layer") + 11);
+      getSelection().removeAllRanges();
+      getSelection().addRange(r);
+    });
+    const here = await page.waitForSelector('.selection-barre button:has-text("Placer ici")', { timeout: 5000 }).catch(() => null);
+    if (!here) fail(`introuvables ${name} : pas de « Placer ici » sur la sélection`);
+    await axe("à la main");
+    await here?.click();
+    if (!(await page.waitForSelector("text=Passage placé p. 8", { timeout: 5000 }).catch(() => null))) fail(`introuvables ${name} : « Placer ici » ne place pas le passage`);
+
+    // « Laisser tel quel »: off the list (on this device).
+    await go("#/notes?introuvables=1");
+    await page.waitForSelector(".notes-groupe", { timeout: 8000 });
+    if (!(await counted(2))) fail(`introuvables ${name} : le compte ne baisse pas après « Placer ici » (${await chip()})`);
+    await line("demo0014").locator('button:has-text("Laisser tel quel")').click();
+    if (!(await counted(1))) fail(`introuvables ${name} : « Laisser tel quel » ne le retire pas (${await chip()})`);
+    if (!(await line("demo0014").locator(".introuvable-fait").isVisible().catch(() => false))) fail(`introuvables ${name} : la note réglée ne le dit pas`);
+    for (const e of errors) fail(`introuvables ${name} : ${e}`);
+    await ctx.close();
+  }
+
   // The pupitre while writing: the notes of the plan, the sources of a paragraph of the state of
   // the art (edited in place, its sources beside it), the notes of a reference and of a search, a
   // passage link [[BIB-001/…]] typed in the journal. A passage shows its page on hover (a long
@@ -1129,7 +1222,7 @@ try {
     await page.waitForSelector(".paragraphe-edition textarea", { timeout: 3000 }).catch(() => fail(`pupitre en écrivant ${name} : le paragraphe ne s'ouvre pas sur place`));
     if (!phone) {
       await opened("sources du paragraphe en l'écrivant");
-      if (!(await nav()).startsWith("1 / 4")) fail(`pupitre en écrivant : sources en l'écrivant, ${await nav()}`);
+      if (!(await nav()).startsWith("1 / 8")) fail(`pupitre en écrivant : sources en l'écrivant, ${await nav()}`);
       await axe("paragraphe et sources");
     }
     await page.locator(".paragraphe-edition textarea").press("Control+End");

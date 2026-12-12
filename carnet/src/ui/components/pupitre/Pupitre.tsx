@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { anchorSummary } from "../../../core/annotations/anchors";
+import { unfoundLabel } from "../../../core/annotations/unfound";
+import { FixBar, UnfoundActions, leaveAsIs, placeNote, unfoundHref, useUnfoundOf } from "../reader/Unfound";
 import { annotationsOf, colorNames, quoteCitation } from "../../../core/annotations/library";
-import { addAnnotation, annotationsJson, annotationsPath, cleanQuote, colorOf, newId, type Annotation, type Color } from "../../../core/annotations/model";
+import { addAnnotation, annotationsJson, annotationsPath, cleanQuote, colorOf, newId, type Annotation, type Box, type Color } from "../../../core/annotations/model";
 import { noteKey } from "../../../core/annotations/plan";
 import { MAX_SHEETS, idOfKey, positionIn, refOfKey, stepIn, type Sheet } from "../../../core/annotations/pupitre";
 import { pdfMissing } from "../../../core/biblio/pdfImport";
@@ -218,6 +220,12 @@ function Feuillet({
   const names = colorNames(ws);
   const title = r ? citation(r) || r.cle || r.id : ref;
   const hex = a ? colorOf(a.color)[2] : "var(--discret)";
+  // A passage not found in its PDF: why, and the words found near it shown on the page.
+  const unfound = useUnfoundOf(ref);
+  const missing = a ? unfound.get(a.id)?.reason : undefined;
+  const [near, setNear] = useState<string | null>(null);
+  const [takeWords, setTakeWords] = useState(true);
+  const guess = near === sheet.key && missing?.kind === "proche" ? missing : null;
 
   // A passage selected on the page: a new note, shown on this sheet (as in the reader).
   const highlight = (sel: PageSelection, color: Color, withNote: boolean, pdf: { fingerprint: string; pages: number }) => {
@@ -267,6 +275,28 @@ function Feuillet({
       {a ? (
         <>
           <SheetNote refId={ref} a={a} editing={editing} onEditing={(on) => onEditing(on ? sheet.key : null)} />
+          {missing && guess ? (
+            <FixBar
+              inSheet
+              quote={a.quote}
+              reason={missing}
+              mode="proche"
+              takeWords={takeWords}
+              onTakeWords={setTakeWords}
+              onAccept={() => {
+                void placeNote(ws, ref, a.id, { page: guess.page, boxes: guess.boxes }, takeWords ? guess.words : null);
+                setNear(null);
+              }}
+              onMode={() => (window.location.hash = `#/lire/${ref}?note=${id}&depuis=${from}&corriger=main`)}
+              onLeave={() => {
+                leaveAsIs(ref, a.id, a.quote);
+                setNear(null);
+              }}
+              onClose={() => setNear(null)}
+            />
+          ) : missing ? (
+            <UnfoundActions refId={ref} a={a} reason={missing} from={from} onNear={missing.kind === "proche" ? () => setNear(sheet.key) : undefined} />
+          ) : null}
           <SheetPdf
             key={ref}
             refId={ref}
@@ -275,6 +305,8 @@ function Feuillet({
             annotations={doc.annotations}
             zoom={zoom}
             flash={`${a.id}:${flash}`}
+            candidate={guess ? { page: guess.page, boxes: guess.boxes } : null}
+            unfoundCount={unfound.size}
             onPick={(other) => pupitre.replace(index, noteKey(ref, other))}
             onHighlight={highlight}
           />
@@ -295,6 +327,8 @@ function SheetPdf({
   annotations,
   zoom,
   flash,
+  candidate,
+  unfoundCount,
   onPick,
   onHighlight,
 }: {
@@ -304,6 +338,10 @@ function SheetPdf({
   annotations: readonly Annotation[];
   zoom: number;
   flash: string;
+  /** The words found near a passage not found, shown in dotted lines (and scrolled to). */
+  candidate: { page: number; boxes: Box[] } | null;
+  /** How many passages of this PDF are not found in its text. */
+  unfoundCount: number;
   onPick(id: string): void;
   onHighlight(sel: PageSelection, color: Color, withNote: boolean, pdf: { fingerprint: string; pages: number }): void;
 }) {
@@ -313,6 +351,7 @@ function SheetPdf({
   const inner = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<Selected | null>(null);
   const [placed, setPlaced] = useState<string | null>(null);
+  const [infoClosed, setInfoClosed] = useState(false);
   const names = colorNames(ws);
   const fileInput = useRef<HTMLInputElement>(null);
   const [width, setWidth] = useState(0);
@@ -383,14 +422,15 @@ function SheetPdf({
   useLayoutEffect(() => {
     const el = box.current;
     if (!el || !pdf || !width) return;
-    const i = a.page - 1;
-    const b = a.boxes[0] ?? [0, 0, 1, 0];
+    const target = candidate ?? a;
+    const i = target.page - 1;
+    const b = target.boxes[0] ?? [0, 0, 1, 0];
     const top = (tops[i] ?? 0) + b[1] * (heights[i] ?? 0) - el.clientHeight * 0.3;
     const left = zoom > 1 ? PAD + b[0] * pageWidth - 24 : 0;
     el.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: first.current ? "auto" : "smooth" });
     first.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the positions follow from these
-  }, [pdf, pageWidth, flash, a.page]);
+  }, [pdf, pageWidth, flash, a.page, candidate?.page, candidate?.boxes[0]?.[1]]);
 
   const onScroll = () => {
     const el = box.current;
@@ -440,10 +480,22 @@ function SheetPdf({
 
   return (
     <div ref={box} className={`feuillet-pages${night ? " nuit" : ""}`} onScroll={onScroll}>
-      {placed ? (
+      {placed || (unfoundCount && !infoClosed) ? (
         <p className="feuillet-info petit" role="status">
-          {placed}.
-          <button className="icone petit" aria-label="Fermer" onClick={() => setPlaced(null)}>
+          {placed ? `${placed}. ` : null}
+          {unfoundCount ? (
+            <a className="lien-introuvables" href={unfoundHref(refId)} title="La liste des passages introuvables, avec pourquoi et de quoi les corriger">
+              {placed ? "Les voir" : `${unfoundLabel(unfoundCount)} dans le texte du PDF`}
+            </a>
+          ) : null}
+          <button
+            className="icone petit"
+            aria-label="Fermer"
+            onClick={() => {
+              setPlaced(null);
+              setInfoClosed(true);
+            }}
+          >
             <Icon name="fermer" size={14} />
           </button>
         </p>
@@ -458,10 +510,11 @@ function SheetPdf({
               page={page}
               size={size}
               width={pageWidth}
-              near={!!width && (Math.abs(page - visible) <= 1 || Math.abs(page - a.page) <= 1)}
+              near={!!width && (Math.abs(page - visible) <= 1 || Math.abs(page - a.page) <= 1 || (!!candidate && Math.abs(page - candidate.page) <= 1))}
               annotations={annotations.filter((x) => x.page === page)}
               selected={a.id}
               flash={page === a.page ? flash : null}
+              candidate={candidate?.page === page ? candidate.boxes : null}
               tool="texte"
               onSelect={(other) => other && other !== a.id && onPick(other)}
               onArea={() => undefined}

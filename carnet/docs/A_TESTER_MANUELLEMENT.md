@@ -726,3 +726,34 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     « Non » ne la repropose plus (aussi sur l'autre PC après synchro). Le bilan « n figures · x
     avec leur source · y sans » et le filtre ; « Tout en .zip » → `legendes.txt` liste les
     sources sous chaque légende. Thème sombre et téléphone (393 px) : rien ne déborde.
+
+## Passages introuvables dans le PDF (0.85.0)
+
+100. **Le vrai article** (PC, l'article Hansen 1989 avec ses 285 notes) : ouvrir son PDF → le
+     calcul est refait une fois → le message dit combien de surlignages ont été replacés ; le
+     lien « n passages introuvables dans le texte du PDF » du panneau des notes est plus court
+     qu'avant (il en restait 9). Vérifier quelques notes replacées : le surlignage est bien sur
+     leurs mots, aucune n'est partie sur une phrase voisine qui se ressemble.
+101. **La liste** : cliquer le lien → Notes de lecture, filtre « Introuvables dans le PDF (n) »
+     actif, chaque passage avec sa raison (« mots proches trouvés p. 12 (78 %) », « absent du
+     PDF », « page sans texte (scan) »…) et le badge « introuvable ». Le compte est aussi dans
+     l'en-tête des Notes et dans le sous-menu Lectures.
+102. **Vérifier tous mes PDF** : bouton dans les Notes → « Vérification : 3 / 12 PDF » avance,
+     la page reste utilisable ; « Arrêter » s'arrête au PDF en cours. Relancer → « 12 PDF
+     vérifiés ». Avec `?demo` : 4 introuvables chez Martin et al. (2019).
+103. **Voir les mots proches → C'est ici** : sur un passage « mots proches » → le lecteur s'ouvre
+     sur la page, les mots du PDF en pointillés, la barre dit les deux versions → « C'est ici » →
+     « Passage placé p. 5 », la note prend les mots du PDF ; « Annuler » remet tout. Décocher
+     « Prendre les mots du PDF comme citation » avant : la citation reste, le passage ne revient
+     pas dans la liste.
+104. **Placer à la main** : sur un passage « absent du PDF » → le lecteur sur la page de la note,
+     la barre « Placer à la main » ; sélectionner les bons mots → « Placer ici » → placé. Échap
+     ou « Fermer » sort du mode sans rien changer.
+105. **Chercher dans le PDF et Laisser tel quel** : « Chercher dans le PDF » ouvre la recherche du
+     lecteur avec trois mots de la citation ; « Laisser tel quel » (une traduction, un résumé) :
+     le passage sort de la liste, le compte baisse (sur cet appareil seulement).
+106. **Au pupitre** : la liste filtrée, une note introuvable → « Voir les mots proches » montre
+     les mots sur la page ; « C'est ici » ; « Suivant » (J) passe à l'introuvable suivant.
+107. **Téléphone (393 px) et thème sombre** : la liste, les raisons et les boutons tiennent sans
+     déborder ; la barre « C'est ici » / « Placer ici » laisse voir la page au-dessus ; la
+     sélection au doigt puis « Placer ici » marche.

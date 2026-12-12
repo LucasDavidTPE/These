@@ -7,7 +7,7 @@
  */
 import type { Reference } from "../library";
 import type { ContenuTexte } from "../word/lirePdf";
-import { locateQuote, matchKey } from "./anchors";
+import { checkAnchors, locateQuote, type AnchorDocument } from "./anchors";
 import { pdfName } from "../biblio/pdfImport";
 import { COLORS, byPosition, cleanQuote, palette, type Annotation, type AnnotationDoc, type Box, type Color, type ColorNames } from "./model";
 import type { ImportDocument } from "./importPdf";
@@ -205,9 +205,25 @@ export function readingReference(r: Pick<AiReading, "fichier" | "reference">, re
   return byKey?.id ?? null;
 }
 
+/**
+ * Letters and digits of a text, as compared before 0.85 (kept as it was: the ids of the passages
+ * already imported depend on it).
+ */
+const idKey = (s: string): string =>
+  s
+    .replace(/ﬁ/g, "fi")
+    .replace(/ﬂ/g, "fl")
+    .replace(/ﬀ/g, "ff")
+    .replace(/ﬃ/g, "ffi")
+    .replace(/ﬄ/g, "ffl")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
 /** A stable id for a passage (page + text): importing the same answer twice adds nothing. */
 export function aiId(p: Pick<AiPassage, "page" | "quote" | "note">): string {
-  const s = `${p.page}|${key(p.quote) || key(p.note)}`;
+  const s = `${p.page}|${idKey(p.quote) || idKey(p.note)}`;
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return `ia${h.toString(16).padStart(8, "0")}`;
@@ -228,59 +244,40 @@ export function addAiPassages(doc: AnnotationDoc, passages: readonly AiPassage[]
 
 // ---- Placing them on the page ---------------------------------------------------------------------
 
-const key = matchKey;
-
 const r4 = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 10000) / 10000;
 
 /**
  * Where a quote is on a page: one box per line of text it covers, in fractions of the page; null if
  * the page does not have it. Spaces, punctuation, hyphens at line ends and accents are ignored; a
- * quote whose middle differs (an AI's slip) is still found by its first and last words.
+ * quote whose words differ a little (an AI's slip) is still found by most of its letters.
  */
 export function anchorQuote(content: ContenuTexte, view: readonly number[], quote: string): Box[] | null {
   return locateQuote(content, view, quote);
 }
 
 /**
- * The passages not placed yet (no box) looked for in the PDF: on their page first, then the pages
- * next to it, then everywhere (the page an AI gives can be the printed number). A remark alone is
- * pinned in the margin of its page. Those not found stay in the list, without a place.
+ * The passages not placed yet (no box) looked for in the PDF as the check of the highlights does
+ * (`checkAnchors`): on their page first, then the pages next to it, then everywhere (the page an AI
+ * gives can be the printed number). A remark alone is pinned in the margin of its page. Those not
+ * found stay in the list, without a place; `skip`: those already known not to be found in this PDF.
  */
-export async function anchorPassages(doc: ImportDocument, ann: AnnotationDoc): Promise<{ doc: AnnotationDoc; placed: number; missed: number }> {
-  const waiting = ann.annotations.filter((a) => !a.boxes.length);
+export async function anchorPassages(doc: ImportDocument, ann: AnnotationDoc, skip: ReadonlySet<string> = new Set()): Promise<{ doc: AnnotationDoc; placed: number; missed: number }> {
+  const waiting = ann.annotations.filter((a) => !a.boxes.length && !skip.has(a.id));
   if (!waiting.length) return { doc: ann, placed: 0, missed: 0 };
-  const cache = new Map<number, { content: ContenuTexte; view: number[] }>();
-  const page = async (n: number) => {
-    if (!cache.has(n)) {
-      const p = await doc.getPage(n);
-      cache.set(n, { content: await p.getTextContent(), view: p.view });
-    }
-    return cache.get(n)!;
-  };
   const moved = new Map<string, { page: number; boxes: Box[] }>();
-  let missed = 0;
   let pins = 0;
   for (const a of waiting) {
     if (a.kind === "note" || !a.quote) {
       const p = Math.min(doc.numPages, Math.max(1, a.page));
       moved.set(a.id, { page: p, boxes: [[0.02, r4(0.06 + 0.035 * (pins++ % 20)), 0, 0]] });
-      continue;
     }
-    const order = [a.page, a.page - 1, a.page + 1, ...Array.from({ length: doc.numPages }, (_, i) => i + 1)].filter((n, i, all) => n >= 1 && n <= doc.numPages && all.indexOf(n) === i);
-    let hit: { page: number; boxes: Box[] } | null = null;
-    for (const n of order) {
-      const { content, view } = await page(n);
-      const boxes = anchorQuote(content, view, a.quote);
-      if (boxes) {
-        hit = { page: n, boxes };
-        break;
-      }
-    }
-    if (hit) moved.set(a.id, hit);
-    else missed++;
   }
+  const quotes = waiting.filter((a) => a.kind !== "note" && a.quote);
+  const check = quotes.length ? await checkAnchors(doc as unknown as AnchorDocument, ann, undefined, { only: new Set(quotes.map((a) => a.id)) }) : null;
+  for (const m of check?.moved ?? []) moved.set(m.id, m.to);
+  const placed = quotes.filter((a) => moved.has(a.id)).length;
+  const missed = quotes.length - placed;
   if (!moved.size) return { doc: ann, placed: 0, missed };
   const annotations = ann.annotations.map((a) => (moved.has(a.id) ? { ...a, ...moved.get(a.id)! } : a)).sort(byPosition);
-  const placed = waiting.filter((a) => a.quote && a.kind !== "note" && moved.has(a.id)).length;
   return { doc: { ...ann, annotations }, placed, missed };
 }
