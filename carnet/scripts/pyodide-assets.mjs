@@ -29,8 +29,11 @@ import { fileURLToPath } from "node:url";
 const VERSION = "314.0.8";
 const ARCHIVE_SHA256 = "ce4ac9b450c22b1cee278ddda7c12ee5b83acb1f967d0675fff189be6739e574";
 const ARCHIVE_URL = `https://github.com/pyodide/pyodide/releases/download/${VERSION}/pyodide-${VERSION}.tar.bz2`;
-/** What a thesis script needs; their dependencies come with them. */
-const WANTED = ["numpy", "pandas", "matplotlib", "scipy"];
+/**
+ * What a thesis script needs, and jedi (with parso) for the help of the editor (completion,
+ * signatures, docstrings; loaded only when the editor asks); their dependencies come with them.
+ */
+const WANTED = ["numpy", "pandas", "matplotlib", "scipy", "jedi"];
 const CORE = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip"];
 
 const HERE = dirname(fileURLToPath(import.meta.url));

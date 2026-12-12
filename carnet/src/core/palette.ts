@@ -24,6 +24,7 @@ export const PAGES: readonly SearchEntry[] = [
   page("Importer des PDF", "#/import-pdf", "dossier onedrive pdf relier métadonnées crossref doi"),
   page("Campagnes d'essais", "#/campagnes", "essais figures"),
   page("Python", "#/python", "python script code exécuter matplotlib numpy pandas scipy figure tracer courbe"),
+  page("Aide Python", "#/python/aide", "aide python documentation doc carnet fonctions donnees figure note essai envoyer racine vscode bien démarrer"),
   page("Manuscrits", "#/manuscrits", "word rédaction fusion versions retours"),
   page("Lexique et notations", "#/lexique", "notations nomenclature symboles sigles glossaire unités formules"),
   page("Questions de recherche", "#/questions", "hypothèses problématique fil rouge pour contre pièces preuves csi comité de suivi"),

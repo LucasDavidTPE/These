@@ -18,7 +18,7 @@ import {
 } from "../../core/python";
 import { MARKER_PATH, PYTHON_TOOL_PATH } from "../../core/campaigns";
 import { folderSupported, readFile } from "../folder";
-import type { FromWorker, PyFile, RunResult, ToWorker } from "./protocol";
+import type { AssistOp, FromWorker, PyFile, RunResult, ToWorker } from "./protocol";
 
 declare const __PYODIDE_VERSION__: string;
 
@@ -72,7 +72,23 @@ export interface Outcome {
   reruns: number;
 }
 
+export interface AssistRequest {
+  op: AssistOp;
+  code: string;
+  line: number;
+  column: number;
+  script: string;
+  name?: string;
+}
+
+/** Most urgent first: what the user waits for, then the syntax check, then the warm-up. */
+const PRIORITY: AssistOp[] = ["complete", "signature", "detail", "help", "syntax", "warm"];
+
 class PythonSession {
+  /** Help of the editor: one request at a time in the worker, the newest of each kind waiting. */
+  private assistBusy = false;
+  private assistQueue = new Map<AssistOp, { req: AssistRequest; boot: boolean; resolve: (json: unknown) => void }>();
+
   private worker: Worker | null = null;
   private seq = 0;
   private pending = new Map<number, { resolve: (m: FromWorker) => void; reject: (e: Error) => void }>();
@@ -135,6 +151,8 @@ class PythonSession {
   }
 
   private reset() {
+    for (const q of this.assistQueue.values()) q.resolve(null);
+    this.assistQueue.clear();
     this.worker?.terminate();
     this.worker = null;
     this.ready = false;
@@ -149,6 +167,46 @@ class PythonSession {
     this.pending.clear();
     this.reset();
     for (const p of waiting) p.reject(new Stopped("Arrêté. Python redémarre au prochain lancement (quelques secondes, rien à retélécharger)."));
+  }
+
+  /**
+   * The help of the editor (python/carnet_aide.py through jedi): the parsed JSON, or null (Python
+   * not started and `boot` false, a script running, a newer request of the same kind, an error).
+   */
+  assist(req: AssistRequest, boot = false): Promise<unknown> {
+    if (this.running || (!this.worker && !boot) || (!this.ready && !boot)) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      this.assistQueue.get(req.op)?.resolve(null); // stale
+      this.assistQueue.set(req.op, { req, boot, resolve });
+      void this.pumpAssist();
+    });
+  }
+
+  private async pumpAssist() {
+    if (this.assistBusy) return;
+    const op = PRIORITY.find((o) => this.assistQueue.has(o));
+    if (!op) return;
+    const next = this.assistQueue.get(op)!;
+    this.assistQueue.delete(op);
+    if (this.running) {
+      next.resolve(null);
+      return void this.pumpAssist();
+    }
+    this.assistBusy = true;
+    let out: unknown = null;
+    try {
+      const manifest = await pythonManifest();
+      if (manifest) {
+        const m = await this.call({ type: "assist", base: pythonBase(), carnet: carnetPy, packages: neededPackages(next.req.code, manifest), boot: next.boot, ...next.req });
+        if (m.type === "assist" && m.json) out = JSON.parse(m.json) as unknown;
+      }
+    } catch {
+      out = null;
+    } finally {
+      this.assistBusy = false;
+    }
+    next.resolve(out);
+    void this.pumpAssist();
   }
 
   async figureSvg(rank: number, title: string): Promise<string> {
@@ -248,7 +306,11 @@ class PythonSession {
         const result = m.result;
         const before = requested.size;
         if (result.missing && reruns < 20) add(result.missing);
-        if (!result.missing || requested.size === before || reruns >= 20) return { result, fatal: null, needs: null, notes, reruns };
+        if (!result.missing || requested.size === before || reruns >= 20) {
+          // The help of the editor gets ready in the background (jedi, the modules the script imports).
+          window.setTimeout(() => void this.assist({ op: "warm", code: opts.code, line: 1, column: 0, script: opts.script }), 0);
+          return { result, fatal: null, needs: null, notes, reruns };
+        }
         const d = result.missing.startsWith("/") ? dataRefOfPythonPath(result.missing) : parseDataRef(result.missing);
         lastMissing = d ? JSON.stringify(d) : "";
       }

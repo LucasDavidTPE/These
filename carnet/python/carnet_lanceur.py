@@ -54,6 +54,29 @@ _figures: dict[int, object] = {}
 _enregistrees: dict[int, str] = {}
 _titres: dict[int, str] = {}
 _script = ""
+# Les variables du dernier lancement, par script : l'aide de l'éditeur (carnet_aide.py) s'en sert.
+_espaces: dict[str, dict] = {}
+
+
+def espace_du_script(script: str) -> dict | None:
+    """Les variables du script à la fin de son dernier lancement (ou là où il s'est arrêté)."""
+    return _espaces.get(f"{DEPOT}/{script}")
+
+
+def _garder_espace(espace: dict) -> None:
+    # Un seul script gardé : ses données restent en mémoire jusqu'au lancement suivant.
+    _espaces.clear()
+    _espaces[_script] = espace
+
+
+def _espace_de_l_erreur(e: BaseException) -> dict | None:
+    tb = e.__traceback__
+    trouve = None
+    while tb is not None:
+        if tb.tb_frame.f_code.co_filename == _script and tb.tb_frame.f_code.co_name == "<module>":
+            trouve = tb.tb_frame.f_globals
+        tb = tb.tb_next
+    return trouve
 
 
 def _rel(chemin) -> str:
@@ -110,6 +133,7 @@ def _preparer_matplotlib() -> None:
     plt.close("all")
 
     def show(*_a, **_k):
+        """Dans le Carnet : les figures s'affichent dans la page, à droite du code (« Enregistrer la figure » pour les garder), au lieu d'ouvrir une fenêtre."""
         ligne = _ligne_du_script()
         for n in plt.get_fignums():
             _capturer(plt.figure(n), ligne)
@@ -151,7 +175,16 @@ def _preparer_carnet(appareil: str):
         sys.path.insert(0, DEPOT)
     import carnet
 
-    carnet.racines = lambda: _ToutesRacines()
+    def racines():
+        """Dans le Carnet : toutes les racines existent ; leurs dossiers se choisissent sur la page Python ou dans Réglages → Dossiers sur ce PC (téléphone : on choisit les fichiers)."""
+        return _ToutesRacines()
+
+    def definir_racine(nom, dossier):
+        """Dans le Carnet : sans effet ; le dossier d'une racine se choisit sur la page Python ou dans Réglages → Dossiers sur ce PC."""
+        print(f"[carnet] dans le Carnet, le dossier « {nom} » se choisit sur la page Python (ou Réglages → Dossiers sur ce PC).")
+
+    carnet.racines = racines
+    carnet.definir_racine = definir_racine
     # Le script qui appelle carnet : ni carnet.py, ni ce lanceur, ni runpy.
     ici = {os.path.abspath(carnet.__file__), os.path.abspath(__file__)}
 
@@ -168,6 +201,7 @@ def _preparer_carnet(appareil: str):
     origine_donnees = carnet.donnees
 
     def donnees(reference: str):
+        """Dans le Carnet : le fichier est lu dans le dossier de la racine choisi sur ce PC (téléphone : le fichier choisi qui porte ce nom), copié dans Python à la demande, jamais envoyé ; le chemin rendu est ``/donnees/<racine>/<chemin>``."""
         try:
             return origine_donnees(reference)
         except DonneeManquante:
@@ -176,12 +210,14 @@ def _preparer_carnet(appareil: str):
             raise DonneeManquante(reference) from None
 
     def envoyer(message=None) -> bool:
+        """Dans le Carnet : rien à faire ; figures, notes et essais vont dans le dépôt dès la fin du script (comme après un envoi depuis VS Code)."""
         print("[carnet] dans le Carnet, figures, notes et essais sont enregistrés aussitôt : rien à envoyer.")
         return True
 
     origine_figure = carnet.figure
 
     def figure(fig, nom, *args, **kwargs):
+        """Dans le Carnet : pareil, et la figure va dans le dépôt dès la fin du script ; elle est aussi montrée dans la page."""
         chemin = origine_figure(fig, nom, *args, **kwargs)
         _enregistrees[id(fig)] = _rel(chemin)
         _titres[id(fig)] = kwargs.get("titre") or (args[0] if args else "") or nom
@@ -277,13 +313,16 @@ def lancer(script: str, appareil: str = "") -> str:
     erreur = None
     manquant = None
     try:
-        runpy.run_path(_script, run_name="__main__")
+        _garder_espace(runpy.run_path(_script, run_name="__main__"))
     except SystemExit as e:
         if e.code not in (None, 0):
             erreur = {"type": "SystemExit", "message": str(e.code), "line": None, "frames": [], "text": f"SystemExit: {e.code}\n"}
     except BaseException as e:  # noqa: BLE001 — tout est rendu à la page
         manquant = _manquant(e)
         erreur = _erreur(e)
+        espace = _espace_de_l_erreur(e)
+        if espace is not None:
+            _garder_espace(espace)
     finally:
         os.chdir(ancien_dossier)
         sys.path[:] = ancien_path

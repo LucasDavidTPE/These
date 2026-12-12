@@ -803,3 +803,31 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
 105. **Téléphone (393 px) et thème sombre** : la liste, les raisons et les boutons tiennent sans
      déborder ; la barre « C'est ici » / « Placer ici » laisse voir la page au-dessus ; la
      sélection au doigt puis « Placer ici » marche.
+106. **Aide Python** (PC, thème clair puis sombre) : page Python → onglet « Aide » à droite du code
+    (ou le bouton « Aide ») → les fonctions de `carnet`, chacune avec sa signature, son
+    explication, « Dans le Carnet : … » et un exemple. Chercher « figure » → `carnet.figure` en
+    premier. Placer le curseur sur une ligne vide du script → « Insérer » → l'exemple arrive là,
+    au bon retrait (sur une ligne pleine : sur la ligne d'après). « Bien démarrer » et les liens
+    numpy, pandas, matplotlib, scipy, Python s'ouvrent dans un nouvel onglet.
+107. **L'aide à part** : Ctrl+K « aide python » → `#/python/aide`, lisible sur le téléphone
+    (393 px, rien ne déborde), « Copier » un exemple puis le coller dans VS Code.
+108. **Propositions sans Python** (avant tout « Exécuter », ou après « Arrêter ») : taper
+    `carnet.` → la liste (donnees, figure, note…) avec la doc en français de celle choisie ; ↑ ↓,
+    Entrée ou Tab la prend, Échap ferme ; la souris aussi. Ctrl+Espace sur `pri` → `print` ;
+    les noms du script sont proposés. Tab sans liste ouverte : toujours 4 espaces ; Entrée garde
+    le retrait. Dans une chaîne ou un commentaire : rien ne s'ouvre.
+109. **Paramètres** : `carnet.figure(` → les paramètres au-dessus de la ligne, `fig` en gras ;
+    `, ` → `nom` en gras ; `titre=` → `titre`. Échap les cache.
+110. **Avec Python** : « Exécuter » un script avec `import numpy as np`, puis taper `np.lin` →
+    `linspace` (la première fois, une à trois secondes : « Python cherche… » ; ensuite aussitôt),
+    `np.linspace(` → ses paramètres ; F1 sur `linspace` → sa documentation (en anglais) et
+    « Documentation en ligne » ; la souris posée sur `plt` → la bulle. Après exécution,
+    `ax.set_x` propose `set_xlabel` (les variables du dernier lancement servent).
+111. **Erreur avant d'exécuter** : avec Python chargé, écrire `if x` sans « : » → après une
+    seconde, la ligne est marquée dans la marge (orange) et le message s'affiche sous le code.
+112. **Coloration** : mots-clés, chaînes (aussi `f"…{x:.2f}"` et les triples guillemets sur
+    plusieurs lignes), commentaires, nombres, `@décorateurs`, `carnet.figure` ; défiler
+    verticalement et horizontalement (lignes longues) : les couleurs restent sous le texte, le
+    curseur et la sélection tombent juste, numéros de ligne alignés. Sur le téléphone : pareil,
+    « Proposer » et « ? Doc » sous le code remplacent Ctrl+Espace et F1, un toucher prend une
+    proposition. Un script de 1 000 lignes : la frappe reste fluide.

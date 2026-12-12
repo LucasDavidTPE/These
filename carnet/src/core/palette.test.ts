@@ -14,6 +14,8 @@ describe("command palette", () => {
   it("finds pages by name or by a word about them, and the search's entries", () => {
     expect(paletteResults(entries, "frise", "2026-11-29")[0]!.href).toBe("#/frise");
     expect(paletteResults(entries, "gantt", "2026-11-29")[0]!.href).toBe("#/frise");
+    expect(paletteResults(entries, "aide python", "2026-11-29")[0]!.href).toBe("#/python/aide");
+    expect(paletteResults(entries, "python", "2026-11-29")[0]!.href).toBe("#/python");
     expect(paletteResults(entries, "olard", "2026-11-29")[0]!.href).toBe("#/lectures/BIB-001");
     expect(paletteResults(entries, "tsrst", "2026-11-29")[0]!.kind).toBe("Campagne");
     expect(paletteResults(entries, "reglage", "2026-11-29")[0]!.href).toBe("#/reglages");

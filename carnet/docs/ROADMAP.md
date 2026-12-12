@@ -469,3 +469,10 @@ These/                    ← dossier choisi une fois par PC
       « Introuvables dans le PDF (n) » dans Notes de lecture, « Vérifier tous mes PDF », lien du
       lecteur et du pupitre ; « Voir les mots proches » → « C'est ici », « Placer à la main »,
       « Chercher dans le PDF », « Laisser tel quel »
+- [x] 0.86.0 : l'aide de Python dans le Carnet — documentation de `carnet` lue dans `carnet.py`
+      lui-même (signature, explication, exemple, ce qui change dans le Carnet), onglet « Aide » de
+      la page Python (recherche, « Insérer » l'exemple, « Bien démarrer », liens vers la
+      documentation de numpy, pandas, matplotlib, scipy, Python) et page `#/python/aide`
+      (Ctrl+K « aide python ») ; éditeur coloré ; propositions (Ctrl+Espace, après « . »),
+      paramètres de l'appel, documentation au survol et F1 — `carnet` sans Python, le reste par
+      jedi dans le worker de Python ; erreurs de syntaxe signalées avant d'exécuter

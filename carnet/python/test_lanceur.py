@@ -121,6 +121,24 @@ class TestLanceur(unittest.TestCase):
         rel = self.script("import sys\nsys.exit(3)\n", nom="t.py", dossier="scripts")
         self.assertEqual(self.lancer(rel)["error"]["type"], "SystemExit")
 
+    def test_variables_gardees_pour_l_aide(self):
+        rel = self.script("total = 41 + 1\nraise ValueError('x')\nfin = 1\n", dossier="scripts")
+        self.lancer(rel)
+        espace = lanceur.espace_du_script(rel)
+        self.assertEqual(espace["total"], 42)
+        self.assertNotIn("fin", espace)
+        autre = self.script("y = 2\n", nom="t.py", dossier="scripts")
+        self.lancer(autre)
+        self.assertEqual(lanceur.espace_du_script(autre)["y"], 2)
+        self.assertIsNone(lanceur.espace_du_script(rel))
+
+    def test_definir_racine_sans_effet(self):
+        rel = self.script(ENTETE + 'carnet.definir_racine("essais", "E:/")\nprint(carnet.racines()["essais"])\n')
+        r = self.lancer(rel)
+        self.assertIsNone(r["error"])
+        self.assertIn("se choisit sur la page Python", r["stdout"])
+        self.assertIn(f"{self.donnees}/essais", r["stdout"])
+
     def test_dossier_courant_retabli(self):
         avant = os.getcwd()
         self.lancer(self.script("raise ValueError('x')\n", dossier="scripts"))

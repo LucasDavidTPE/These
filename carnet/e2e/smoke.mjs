@@ -42,6 +42,7 @@ const PAGES = [
   "#/campagnes/serie-a",
   "#/campagnes/tsrst-serie-b",
   "#/python",
+  "#/python/aide",
   "#/manuscrits",
   "#/manuscrits/these",
   "#/echeances",
@@ -1716,6 +1717,51 @@ try {
       await page.waitForTimeout(1400);
       if ((await fileIn(page, "scripts/essai_du_test.py")) !== "def f():\n    return 1") fail(`python ${name} : le code tapé n'est pas enregistré`);
 
+      // 0.86: colours, the help of carnet (Aide tab), suggestions and parameters without Python.
+      if (!(await page.locator(".code-couleurs .t-kw").first().innerText().catch(() => "")).includes("def")) fail(`python ${name} : coloration absente`);
+      const aligned = await page.evaluate(() => {
+        const t = document.querySelector(".code-editeur textarea");
+        const pre = document.querySelector(".code-couleurs");
+        const a = getComputedStyle(t);
+        const b = getComputedStyle(pre);
+        return ["fontFamily", "fontSize", "lineHeight", "paddingTop", "paddingLeft", "tabSize", "whiteSpace"].filter((k) => a[k] !== b[k]);
+      });
+      if (aligned.length) fail(`python ${name} : le code coloré n'a pas les mêmes mesures que la zone de saisie (${aligned.join(", ")})`);
+      await page.click('.python-onglets button:has-text("Aide")');
+      await page.fill('input[aria-label="Chercher dans l\'aide Python"]', "figure");
+      const first = page.locator(".aide-fonction").first();
+      if (!(await first.innerText()).includes("carnet.figure(fig, nom")) fail(`python ${name} : aide, recherche « figure »`);
+      if (!(await first.innerText()).includes("Dans le Carnet")) fail(`python ${name} : aide, « Dans le Carnet »`);
+      await area.fill("x = 1\n");
+      await area.press("Control+End");
+      await page.click('button[aria-label="Insérer l\'exemple de carnet.figure dans le script"]');
+      if (!(await area.inputValue()).includes('carnet.figure(fig, "sigma-T"')) fail(`python ${name} : « Insérer » l'exemple (${JSON.stringify(await area.inputValue())})`);
+      await axe("aide");
+      await area.fill("import carnet\n");
+      await area.press("Control+End");
+      await area.type("carnet.");
+      await page.waitForSelector(".code-propositions [role=option]", { timeout: 3000 }).catch(() => fail(`python ${name} : pas de propositions après « carnet. »`));
+      const proposed = await page.locator(".code-propositions [role=option] .code-nom").allInnerTexts();
+      if (!proposed.includes("figure")) fail(`python ${name} : « figure » absent des propositions (${proposed.join(", ")})`);
+      if ((await area.getAttribute("aria-activedescendant")) === null) fail(`python ${name} : aria-activedescendant absent`);
+      await area.type("fig");
+      if (!(await page.locator(".code-detail").innerText().catch(() => "")).includes("Enregistre une figure")) fail(`python ${name} : la doc en français de carnet.figure`);
+      await axe("propositions");
+      if (phone) await page.locator(".code-propositions [role=option]").first().tap();
+      else await area.press("Tab");
+      if (!(await area.inputValue()).endsWith("carnet.figure")) fail(`python ${name} : proposition non insérée (${JSON.stringify(await area.inputValue())})`);
+      if (await page.locator(".code-propositions").count()) fail(`python ${name} : propositions encore ouvertes`);
+      await area.type("(fig, ");
+      const sig = await page.locator(".code-parametres").innerText().catch(() => "");
+      if (!sig.includes("titre=") || (await page.locator(".code-parametres strong").innerText().catch(() => "")) !== "nom") fail(`python ${name} : paramètres de carnet.figure (${JSON.stringify(sig)})`);
+      // Tab without suggestions still indents; Escape closes.
+      await area.press("Escape");
+      await area.fill("");
+      await area.press("Tab");
+      if ((await area.inputValue()) !== "    ") fail(`python ${name} : Tab sans propositions`);
+      await area.fill("def f():\n    return 1");
+      await page.waitForTimeout(1400);
+
       if (!phone && packaged) {
         const ran = async (code) => {
           await area.fill(code);
@@ -1748,6 +1794,67 @@ try {
         if (!(await fileIn(page, "campagnes/serie-a/figures/courbe-maitresse.svg"))?.includes("Courbe maîtresse")) fail("python : carnet.figure n'a pas remplacé la figure de la campagne");
         if ((await page.locator(".python-figure").count()) !== 2) fail("python : les deux figures de la démonstration");
         await page.click('.python-liste button:has-text("essai_du_test.py")');
+
+        // 0.86: the help of Python itself (jedi), once Python is loaded.
+        const st2 = await ran("import numpy as np\nx = np.linspace(0, 1, 5)\n");
+        if (!st2.startsWith("Terminé")) fail(`python : script numpy (${st2})`);
+        await area.click();
+        await area.press("Control+End");
+        let t0 = Date.now();
+        await area.type("np.lin");
+        const offered = await page
+          .waitForFunction(() => [...document.querySelectorAll(".code-propositions .code-nom")].some((e) => e.textContent === "linspace"), null, { timeout: 15000 })
+          .then(() => true)
+          .catch(() => false);
+        console.log(`python : propositions de numpy (jedi, la première fois) en ${Date.now() - t0} ms`);
+        if (!offered) fail("python : linspace pas proposé après np.lin");
+        await area.press("Escape");
+        await area.press("Enter");
+        t0 = Date.now();
+        await area.type("np.lin");
+        await page.waitForFunction(() => [...document.querySelectorAll(".code-propositions .code-nom")].some((e) => e.textContent === "linspace"), null, { timeout: 5000 }).catch(() => null);
+        console.log(`python : propositions de numpy (ensuite) en ${Date.now() - t0} ms`);
+        await area.press("Escape");
+        await area.type("space(0, ");
+        t0 = Date.now();
+        const sigText = await page
+          .waitForSelector(".code-parametres", { timeout: 5000 })
+          .then((e) => e.innerText())
+          .catch(() => "");
+        console.log(`python : paramètres de np.linspace en ${Date.now() - t0} ms`);
+        if (!sigText.startsWith("linspace(start, stop") || (await page.locator(".code-parametres strong").innerText().catch(() => "")) !== "stop") fail(`python : paramètres de np.linspace (${JSON.stringify(sigText)})`);
+        await area.press("Escape");
+        for (let i = 0; i < 5; i++) await area.press("ArrowLeft");
+        await area.press("F1");
+        const doc = await page
+          .waitForFunction(() => /evenly spaced/i.test(document.querySelector(".code-bulle")?.textContent ?? ""), null, { timeout: 8000 })
+          .then(() => true)
+          .catch(() => false);
+        if (!doc) fail(`python : F1 sur linspace (${await page.locator(".code-bulle").innerText().catch(() => "rien")})`);
+        await axe("aide de Python");
+        await area.press("Escape");
+        // A syntax error is marked before running.
+        await area.fill("x = 1\nif x\n    print(x)\n");
+        await page.waitForSelector(".code-syntaxe", { timeout: 6000 }).catch(() => fail("python : erreur de syntaxe pas signalée avant d'exécuter"));
+        if ((await page.locator(".code-gouttiere .syntaxe").innerText().catch(() => "")) !== "2") fail("python : ligne de l'erreur de syntaxe");
+        // A 1 000-line script stays fluid: time from a keystroke to the next frame.
+        await area.fill(Array.from({ length: 1000 }, (_, i) => `x${i} = f"{np.sin(${i}):.2f}"  # ligne ${i}`).join("\n"));
+        const ms = await page.evaluate(async () => {
+          const t = document.querySelector(".code-editeur textarea");
+          t.focus();
+          t.setSelectionRange(5000, 5000);
+          const times = [];
+          for (let i = 0; i < 10; i++) {
+            const s = performance.now();
+            document.execCommand("insertText", false, "a");
+            await new Promise((r) => requestAnimationFrame(() => r()));
+            times.push(performance.now() - s);
+          }
+          return times.sort((a, b) => a - b)[5];
+        });
+        console.log(`python : une frappe dans un script de 1 000 lignes : ${ms.toFixed(1)} ms jusqu'à l'image suivante (médiane)`);
+        if (ms > 100) fail(`python : frappe lente dans un script de 1 000 lignes (${ms.toFixed(0)} ms)`);
+        await area.fill("def f():\n    return 1");
       }
 
       // Deleted: into .supprimes, gone from the list.

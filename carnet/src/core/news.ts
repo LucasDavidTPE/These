@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.86.0",
+    title: "L'aide de Python dans le Carnet",
+    detail:
+      "Onglet « Aide » sur la page Python : ce que fait chaque fonction de carnet, avec un exemple à insérer d'un clic, et « Bien démarrer ». Dans l'éditeur, le code est en couleurs ; Ctrl+Espace (ou un point) propose les noms, les paramètres s'affichent en tapant « ( », F1 ou le survol montre la documentation de numpy, pandas, matplotlib… Les erreurs de syntaxe sont signalées avant d'exécuter.",
+    href: "#/python/aide",
+  },
+  {
     version: "0.85.0",
     title: "Les passages introuvables, retrouvés ou rangés au même endroit",
     detail:
