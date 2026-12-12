@@ -759,6 +759,13 @@ function demoNotes(d: (n: number) => string): { path: string; content: string }[
     // Not sorted yet (Notes → Trier).
     note(9, "bleu", "The modulus back-calculated on the track was about 20 percent lower than in the laboratory.", [[0.1042, 0.101, 0.654, 0.0166]], {}, -30),
     note(11, "vert", "Specimens were cored from the track after two winters of traffic.", [[0.1042, 0.101, 0.458, 0.0166]], { note: "Comme nos carottages sur la piste." }, -30),
+    // Passages read by an AI that are not in the text of the PDF (Notes → « Introuvables dans le PDF »,
+    // after « Vérifier tous mes PDF »): its words changed (the words found near them, p. 5), absent
+    // (to place by hand), a translation (to leave as it is), a page after the last one.
+    note(5, "rose", "Fatigue lives measured in the laboratory are far shorter than the ones observed on roads.", [], { note: "Passage relevé automatiquement.", tags: ["fatigue"] }, -8),
+    note(8, "bleu", "The thickness of each layer was checked by radar before the back-calculation.", [], { note: "Passage relevé automatiquement.", tags: ["rétrocalcul"] }, -8),
+    note(10, "jaune", "Le vieillissement rend le matériau plus rigide et plus fragile près de la surface.", [], { note: "Ma traduction du passage.", tags: ["vieillissement"] }, -8),
+    note(14, "vert", "Climate data were taken from the nearest weather station.", [], { note: "Passage relevé automatiquement.", tags: ["climat"] }, -8),
   ];
   return [
     { path: annotationsPath("BIB-001"), content: annotationsJson({ reference: "BIB-001", pdf: { fingerprint: "a17e864f1c5240f8c47ca4fae25958e7", pages: 2 }, annotations: bernard }) },

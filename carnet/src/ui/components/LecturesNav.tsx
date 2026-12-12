@@ -4,6 +4,8 @@ import { isOpenLead } from "../../core/leads";
 import { isUrgent, requestAlert } from "../../core/requests";
 import { leads, library, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
+import { unfoundLabel } from "../../core/annotations/unfound";
+import { unfoundHref, useUnfound } from "./reader/Unfound";
 
 export type LecturesSection = "references" | "notes" | "confronter" | "plan" | "demandes" | "pistes" | "zotero" | "import";
 
@@ -18,6 +20,7 @@ export function LecturesNav({ current }: { current: LecturesSection }) {
   const nNotes = [...notesCount(ws).values()].reduce((a, b) => a + b, 0);
   const urgent = requests(ws).filter((d) => isUrgent(requestAlert(d, params, today))).length;
   const openLeads = leads(ws).filter(isOpenLead).length;
+  const nUnfound = useUnfound().size;
   const items: [LecturesSection, string, string, number, boolean?][] = [
     ["references", "#/lectures", "Références", 0],
     ["notes", "#/notes", "Notes", nNotes],
@@ -36,6 +39,11 @@ export function LecturesNav({ current }: { current: LecturesSection }) {
           {n ? <span className={alert ? "compteur" : "sous-nav-nombre"}>{n}</span> : null}
         </a>
       ))}
+      {nUnfound ? (
+        <a href={unfoundHref()} className="sous-nav-introuvables" title={`${unfoundLabel(nUnfound)} dans le texte de leur PDF`} aria-label={`${unfoundLabel(nUnfound)} dans le texte de leur PDF`}>
+          <span className="compteur">{nUnfound}</span> introuvable{nUnfound > 1 ? "s" : ""}
+        </a>
+      ) : null}
     </nav>
   );
 }

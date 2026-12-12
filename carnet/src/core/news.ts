@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.85.0",
+    title: "Les passages introuvables, retrouvés ou rangés au même endroit",
+    detail:
+      "Le Carnet retrouve maintenant tes passages même avec un mot changé, une faute d'OCR, un appel de note au milieu, deux colonnes mêlées ou une citation sur deux pages : chaque PDF est revérifié une fois à sa prochaine ouverture. Ceux qu'il ne trouve toujours pas sont tous dans Notes de lecture → « Introuvables dans le PDF », chacun avec sa raison (mots proches p. 12, page scannée, absent…). De là : « C'est ici » sur les mots proches, « Placer à la main » en sélectionnant le texte, ou « Laisser tel quel ». « Vérifier tous mes PDF » les passe tous en revue.",
+    href: "#/notes?introuvables=1",
+  },
+  {
     version: "0.84.0",
     title: "Supprimer, et remettre",
     detail:

@@ -7,9 +7,10 @@
  */
 import type { ContenuTexte } from "../word/lirePdf";
 import { byPosition, type Annotation, type AnnotationDoc, type Box } from "./model";
+import { ACCEPT, NEAR, docText, findPlaces, fold, partsOf, type DocText, type Hit, type Part } from "./match";
 
 /** Raised when the check changes: each device checks its PDFs once more. */
-export const ANCHOR_VERSION = 1;
+export const ANCHOR_VERSION = 2;
 
 /** The text content of a page, with the font of each piece (as pdf.js gives it). */
 export interface PageText extends ContenuTexte {
@@ -30,16 +31,14 @@ export interface AnchorDocument {
 /** Widths of the letters of `s` in `fontFamily`, in any unit (only their ratios count). */
 export type LetterWidths = (s: string, fontFamily: string) => number[];
 
-/** Letters and digits only, lower case, no accents, ligatures opened: the text as compared. */
+/** Letters and digits only, lower case, no accents, ligatures and exponents opened: the text as compared. */
 export function matchKey(s: string): string {
   return s
-    .replace(/ﬁ/g, "fi")
-    .replace(/ﬂ/g, "fl")
-    .replace(/ﬀ/g, "ff")
-    .replace(/ﬃ/g, "ffi")
-    .replace(/ﬄ/g, "ffl")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[œŒ]/g, "oe")
+    .replace(/[æÆ]/g, "ae")
+    .replace(/ß/g, "ss")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 }
@@ -49,6 +48,8 @@ const r4 = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 10000) / 1000
 /** One compared letter of the page, where it is drawn (PDF units). */
 interface Glyph {
   item: number;
+  /** Its character in the text of the item. */
+  c: number;
   x1: number;
   x2: number;
   /** Baseline and height of its line. */
@@ -61,34 +62,115 @@ export interface PageLetters {
   text: string;
   at: Glyph[];
   view: [number, number, number, number];
+  /** The pieces of text of the page (to give back the words of a place). */
+  src: { str: string; x1: number; x2: number; y: number; h: number }[];
 }
 
-export function pageLetters(content: PageText, view: readonly number[], widths?: LetterWidths): PageLetters {
+function lettersFrom(content: PageText, view: readonly number[], widths: LetterWidths | undefined, order: readonly number[]): PageLetters {
   let text = "";
   const at: Glyph[] = [];
-  content.items.forEach((it, i) => {
+  const src = content.items.map((it) => {
+    const h = it.height || Math.abs(it.transform[3] ?? 10);
+    return { str: it.str ?? "", x1: it.transform[4]!, x2: it.transform[4]! + it.width, y: it.transform[5]!, h };
+  });
+  for (const i of order) {
+    const it = content.items[i]!;
     const s = it.str ?? "";
-    if (!s) return;
+    if (!s) continue;
     const family = (it.fontName && content.styles?.[it.fontName]?.fontFamily) || "sans-serif";
     const w = widths?.(s, family);
     const raw = w && w.length === s.length && w.every((x) => x >= 0) ? w : null;
     const sum = raw ? raw.reduce((a, b) => a + b, 0) : s.length;
     const unit = sum > 0 ? it.width / sum : 0;
-    const x0 = it.transform[4]!;
-    const y = it.transform[5]!;
-    const h = it.height || Math.abs(it.transform[3] ?? 10);
-    let x = x0;
+    const { y, h } = src[i]!;
+    let x = src[i]!.x1;
     for (let k = 0; k < s.length; k++) {
       const adv = (raw ? raw[k]! : 1) * unit;
       for (const ch of matchKey(s[k]!)) {
         text += ch;
-        at.push({ item: i, x1: x, x2: x + adv, y, h });
+        at.push({ item: i, c: k, x1: x, x2: x + adv, y, h });
       }
       x += adv;
     }
-  });
+  }
   const [x0, y0, x1, y1] = view as [number, number, number, number];
-  return { text, at, view: [x0, y0, x1, y1] };
+  return { text, at, view: [x0, y0, x1, y1], src };
+}
+
+export function pageLetters(content: PageText, view: readonly number[], widths?: LetterWidths): PageLetters {
+  return lettersFrom(
+    content,
+    view,
+    widths,
+    content.items.map((_, i) => i),
+  );
+}
+
+/**
+ * The page in the order its lines are read, from where they are drawn, when the PDF gives its
+ * pieces of text in another order: a two-column page whose lines come across the page (its left
+ * column from top to bottom, then its right one; a title across both cuts them in bands), a figure
+ * label given in the middle of a paragraph. Null when the PDF's order is already that one.
+ */
+export function readingLetters(content: PageText, view: readonly number[], widths?: LetterWidths): PageLetters | null {
+  const [vx0, , vx1] = view as [number, number, number, number];
+  const W = vx1 - vx0 || 1;
+  const runs = content.items.map((it, i) => ({ i, x1: it.transform[4]!, x2: it.transform[4]! + it.width, y: it.transform[5]!, n: matchKey(it.str ?? "").length })).filter((r) => r.n > 0 && r.x2 > r.x1);
+  const total = runs.reduce((s, r) => s + r.n, 0);
+  // The gutter: the line down the middle of the page that the fewest pieces of text cross.
+  let gutter = 0;
+  let crossing = Infinity;
+  for (let f = 0.3; f <= 0.7001; f += 0.005) {
+    const x = vx0 + f * W;
+    const c = runs.reduce((s, r) => (r.x1 < x && r.x2 > x ? s + r.n : s), 0);
+    if (c < crossing) [crossing, gutter] = [c, x];
+  }
+  const left = runs.filter((r) => r.x2 <= gutter).reduce((s, r) => s + r.n, 0);
+  const right = runs.filter((r) => r.x1 >= gutter).reduce((s, r) => s + r.n, 0);
+  const columns = total >= 200 && crossing <= total * 0.15 && left >= total * 0.25 && right >= total * 0.25;
+  const across = columns ? runs.filter((r) => r.x1 < gutter && r.x2 > gutter).sort((a, b) => b.y - a.y) : [];
+  const band = (y: number) => across.filter((r) => r.y > y + 0.5).length;
+  const col = (r: (typeof runs)[number]) => (!columns ? 0 : r.x1 < gutter && r.x2 > gutter ? 2 : r.x2 <= gutter ? 0 : 1);
+  const key = (r: (typeof runs)[number]) => [band(r.y), col(r), -Math.round(r.y / 2), r.x1] as const;
+  const sorted = [...runs].sort((a, b) => {
+    const [p, q] = [key(a), key(b)];
+    for (let k = 0; k < 4; k++) if (p[k] !== q[k]) return p[k]! - q[k]!;
+    return a.i - b.i;
+  });
+  const order = sorted.map((r) => r.i);
+  const before = runs.map((r) => r.i);
+  if (order.every((i, k) => i === before[k])) return null;
+  return lettersFrom(content, view, widths, order);
+}
+
+/**
+ * The words of the page drawn by the letters from..to, as they are written (case, accents,
+ * punctuation, spaces; a word cut at the end of a line joined again).
+ */
+export function wordsOf(p: PageLetters, from: number, to: number): string {
+  let out = "";
+  let last: Glyph | null = null;
+  for (let c = Math.max(0, from); c <= Math.min(to, p.at.length - 1); c++) {
+    const g = p.at[c]!;
+    const str = p.src[g.item]?.str ?? "";
+    if (last && last.item === g.item) {
+      if (g.c === last.c) continue; // two letters of one ligature
+      out += str.slice(last.c + 1, g.c + 1);
+    } else if (last) {
+      const prev = p.src[last.item]!;
+      const here = p.src[g.item]!;
+      const tail = (prev.str ?? "").slice(last.c + 1);
+      const head = str.slice(0, g.c);
+      const newLine = Math.abs(prev.y - here.y) > Math.max(prev.h, here.h) * 0.5;
+      const gap = here.x1 - prev.x2 > Math.min(prev.h, here.h) * 0.15;
+      out += tail + (/\s$/.test(tail) || /^\s/.test(head) || !(newLine || gap) ? "" : " ") + head + str[g.c]!;
+    } else out += str[g.c]!;
+    last = g;
+  }
+  return out
+    .replace(/(\p{L})[-\u00ad]\s+(\p{Ll})/gu, "$1$2")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** The boxes (fractions of the page, from the top left) of the letters from..to: one per line. */
@@ -96,13 +178,14 @@ export function boxesOf(p: PageLetters, from: number, to: number): Box[] {
   const [vx0, vy0, vx1, vy1] = p.view;
   const W = vx1 - vx0 || 1;
   const H = vy1 - vy0 || 1;
-  const lines: { y: number; x1: number; x2: number; top: number; bottom: number }[] = [];
+  const lines: { y: number; h: number; x1: number; x2: number; top: number; bottom: number }[] = [];
   for (let c = from; c <= to; c++) {
     const g = p.at[c];
     if (!g) continue;
-    const line = lines.find((l) => Math.abs(l.y - g.y) < g.h * 0.5);
+    // An exponent (a footnote number) belongs to its line.
+    const line = lines.find((l) => Math.abs(l.y - g.y) < Math.max(g.h, l.h) * 0.6);
     if (line) [line.x1, line.x2, line.top, line.bottom] = [Math.min(line.x1, g.x1), Math.max(line.x2, g.x2), Math.max(line.top, g.y + g.h * 0.85), Math.min(line.bottom, g.y - g.h * 0.25)];
-    else lines.push({ y: g.y, x1: g.x1, x2: g.x2, top: g.y + g.h * 0.85, bottom: g.y - g.h * 0.25 });
+    else lines.push({ y: g.y, h: g.h, x1: g.x1, x2: g.x2, top: g.y + g.h * 0.85, bottom: g.y - g.h * 0.25 });
   }
   return lines
     .sort((l, m) => m.y - l.y)
@@ -175,32 +258,31 @@ export function commonLength(a: string, b: string): number {
   return prev[b.length]!;
 }
 
-/** Shortest quote (letters and digits) that can be checked: shorter ones are found everywhere. */
-const MIN_KEY = 8;
+/** Shortest quote (letters and digits) that can be checked anywhere: shorter ones are found everywhere. */
+export const MIN_KEY = 8;
+/** Shortest quote looked for at all (on its own page only, below `MIN_KEY`). */
+const TINY_KEY = 3;
 
 /** Do the boxes cover the quote? Most of its letters under them, and not much else. */
 export function covers(p: PageLetters, boxes: readonly Box[], quote: string): boolean {
-  const q = matchKey(quote);
-  const under = lettersUnder(p, boxes);
+  const q = fold(matchKey(quote));
+  const under = fold(lettersUnder(p, boxes));
   if (!under) return false;
   const common = commonLength(q, under);
   return common >= q.length * 0.8 && common >= under.length * 0.5;
 }
 
-/** Every place of the quote on the page (letters from..to), the exact ones, else by its first and last words. */
+const onePage = (p: PageLetters) => docText([{ page: 1, letters: p }]);
+
+/**
+ * Every place of the quote on the page (letters from..to): the exact ones, else the places where
+ * most of its letters are (an AI's slip, an OCR error, a footnote number in the middle).
+ */
 export function findQuote(p: PageLetters, quote: string): [number, number][] {
-  const q = matchKey(quote);
-  if (q.length < MIN_KEY) return [];
-  const out: [number, number][] = [];
-  for (let i = p.text.indexOf(q); i >= 0; i = p.text.indexOf(q, i + 1)) out.push([i, i + q.length - 1]);
-  if (out.length) return out;
-  // A few letters differ in the middle (an AI's slip, an OCR error): its ends, not too far apart.
-  const n = Math.min(30, Math.floor(q.length / 3));
-  for (let head = p.text.indexOf(q.slice(0, n)); head >= 0; head = p.text.indexOf(q.slice(0, n), head + 1)) {
-    const tail = p.text.indexOf(q.slice(-n), head + n);
-    if (tail >= 0 && tail + n - head <= q.length * 1.3 + 10) out.push([head, tail + n - 1]);
-  }
-  return out;
+  if (matchKey(quote).length < MIN_KEY) return [];
+  return findPlaces(onePage(p), quote, matchKey)
+    .filter((h) => h.score >= ACCEPT)
+    .map((h): [number, number] => [h.from, h.to]);
 }
 
 /** Where a quote is on a page: one box per line, in fractions of the page; null if not there. */
@@ -234,75 +316,260 @@ const middle = (b: readonly Box[]): [number, number] => {
   return [x + w / 2, y + h / 2];
 };
 
+/** Why a passage is not found in the text of the PDF; the best guess when there is one. */
+export type UnfoundReason =
+  /** Most of its words, but not enough to place it alone: the place, its score, the PDF's words there. */
+  | { kind: "proche"; page: number; score: number; boxes: Box[]; words: string; spans?: number[] }
+  /** Its page is after the last one (`pages`: how many the PDF has). */
+  | { kind: "au-dela"; pages: number }
+  /** Its page has no text (a scan not read by OCR). */
+  | { kind: "scan" }
+  /** Fewer than 8 letters: found everywhere, or nowhere on its page. */
+  | { kind: "courte" }
+  | { kind: "absente" };
+
+export interface Unfound {
+  id: string;
+  reason: UnfoundReason;
+}
+
+export interface Place {
+  page: number;
+  boxes: Box[];
+}
+
+export interface Moved {
+  id: string;
+  from: Place;
+  to: Place;
+  /** Share of the quote's letters found there, when not all of them. */
+  score?: number;
+  /** The pages the passage runs over (two): it is highlighted on the one holding most of it. */
+  spans?: number[];
+}
+
 export interface AnchorCheck {
   doc: AnnotationDoc;
   /** Highlights whose place was checked (a quote long enough, a page with text). */
   checked: number;
   /** Put back on their words: where they were, where they are now. */
-  moved: { id: string; from: { page: number; boxes: Box[] }; to: { page: number; boxes: Box[] } }[];
-  /** Their words are not in the text of the PDF (a scanned page, another article, a quote edited). */
+  moved: Moved[];
+  /** Their words are not in the text of the PDF (the ids of `unfound`). */
   missing: string[];
   /** Pages without any text: probably scanned, nothing can be checked there. */
   scanned: number[];
+  /** The passages not found, each with why. */
+  unfound: Unfound[];
+  /** Stopped before the end (`CheckOptions.stopped`): nothing to keep. */
+  stopped?: boolean;
 }
+
+export interface CheckOptions {
+  /** Called between two notes: lets the page breathe during a long check. */
+  pause?(): Promise<void>;
+  /** True to stop (« Arrêter »). */
+  stopped?(): boolean;
+  /** Only these notes. */
+  only?: ReadonlySet<string>;
+}
+
+/** A place found for a quote. */
+export interface Candidate extends Place {
+  score: number;
+  spans?: number[];
+  /** The words of the PDF there. */
+  words: string;
+}
+
+/** The letters from..to widened to whole words (a place found approximately may end inside one). */
+export function wholeWords(p: PageLetters, from: number, to: number): [number, number] {
+  const joined = (a: Glyph | undefined, b: Glyph | undefined) => !!a && !!b && a.item === b.item && b.c - a.c <= 1;
+  while (from > 0 && joined(p.at[from - 1], p.at[from])) from--;
+  while (to < p.at.length - 1 && joined(p.at[to], p.at[to + 1])) to++;
+  return [from, to];
+}
+
+/** A place in the text as a page and its boxes: on the page holding most of it, whole words. */
+export function placeOf(d: DocText, h: Hit): Candidate | null {
+  if (h.score < 1) {
+    const first = partsOf(d, h.from, h.from)[0];
+    const last = partsOf(d, h.to, h.to)[0];
+    const from = first ? first.part.start + wholeWords(first.part.letters, first.from, first.from)[0] : h.from;
+    const to = last ? last.part.start + wholeWords(last.part.letters, last.to, last.to)[1] : h.to;
+    h = { ...h, from, to, pieces: h.pieces.map(([f, t], i, all) => [i === 0 ? from : f, i === all.length - 1 ? to : t]) };
+  }
+  const parts = partsOf(d, h.from, h.to);
+  if (!parts.length) return null;
+  const main = parts.reduce((x, y) => (y.to - y.from > x.to - x.from ? y : x));
+  const boxes = boxesOf(main.part.letters, main.from, main.to);
+  if (!boxes.length) return null;
+  const pages = [...new Set(parts.map((p) => p.part.page))].sort((x, y) => x - y);
+  const words = h.pieces
+    .map(([f, t]) =>
+      partsOf(d, f, t)
+        .map((x) => wordsOf(x.part.letters, x.from, x.to))
+        .join(" "),
+    )
+    .join(" […] ");
+  return { page: main.part.page, boxes, score: h.score, words, ...(pages.length > 1 ? { spans: pages } : {}) };
+}
+
+/** The best places (scores within 2 points of the best): the nearest to the page given, then to where it was. */
+function pick(cands: readonly Candidate[], prefer: number, old: Place): Candidate | undefined {
+  if (!cands.length) return undefined;
+  const top = Math.max(...cands.map((c) => c.score));
+  const [mx, my] = middle(old.boxes);
+  return cands
+    .filter((c) => c.score >= top - 0.02)
+    .sort(
+      (x, y) =>
+        Math.abs(x.page - prefer) - Math.abs(y.page - prefer) ||
+        x.page - y.page ||
+        (old.boxes.length ? dist(middle(x.boxes), mx, my) - dist(middle(y.boxes), mx, my) : 0) ||
+        y.score - x.score,
+    )[0];
+}
+
+/** The gap between the pages an AI gives and those of the PDF (printed numbers), when several passages agree. */
+function pageOffset(deltas: readonly number[]): number {
+  const n = new Map<number, number>();
+  for (const d of deltas) n.set(d, (n.get(d) ?? 0) + 1);
+  const [d, count] = [...n].sort((x, y) => y[1] - x[1])[0] ?? [0, 0];
+  return d !== 0 && count >= 2 && count * 2 > deltas.length ? d : 0;
+}
+
+/** Found near its page with this score: taken without looking further (else the whole PDF is compared). */
+const SURE = 0.95;
 
 /**
  * Checks every highlight with a quote: kept if its boxes cover the quote; otherwise moved to the
- * quote's place on its page (the nearest one when the words are there twice), then on the pages
- * next to it, then anywhere in the PDF. Nothing is moved when the words are not found.
+ * quote's place — on its page or the pages next to it (the nearest place when the words are there
+ * twice), else anywhere in the PDF (nearest to the page given, allowing for an offset between the
+ * printed numbers and those of the PDF that several passages agree on). The words are found
+ * exactly, else by most of their letters (≥ `ACCEPT`), cut by « … » piece by piece, across two
+ * pages or two columns. Nothing is moved when they are not found: each such passage says why.
  */
-export async function checkAnchors(pdf: AnchorDocument, ann: AnnotationDoc, widths?: LetterWidths): Promise<AnchorCheck> {
-  const todo = ann.annotations.filter((a) => a.kind === "surlignage" && matchKey(a.quote).length >= MIN_KEY && a.page >= 1);
-  const result: AnchorCheck = { doc: ann, checked: 0, moved: [], missing: [], scanned: [] };
+export async function checkAnchors(pdf: AnchorDocument, ann: AnnotationDoc, widths?: LetterWidths, opts: CheckOptions = {}): Promise<AnchorCheck> {
+  const todo = ann.annotations.filter((a) => a.kind === "surlignage" && matchKey(a.quote).length >= TINY_KEY && a.page >= 1 && (!opts.only || opts.only.has(a.id)));
+  const result: AnchorCheck = { doc: ann, checked: 0, moved: [], missing: [], scanned: [], unfound: [] };
   if (!todo.length) return result;
-  const pages = new Map<number, PageLetters | null>();
-  const letters = async (n: number): Promise<PageLetters | null> => {
+  type Read = { own: PageLetters; cols: PageLetters | null } | null;
+  const pages = new Map<number, Read>();
+  const read = async (n: number): Promise<Read> => {
     if (!pages.has(n)) {
       const page = await pdf.getPage(n);
       // A page turned by the PDF: its boxes are not in the same frame; left alone.
-      pages.set(n, page.rotate && page.rotate % 360 ? null : pageLetters(await page.getTextContent(), page.view, widths));
+      if (page.rotate && page.rotate % 360) pages.set(n, null);
+      else {
+        const content = await page.getTextContent();
+        const own = pageLetters(content, page.view, widths);
+        pages.set(n, { own, cols: own.text ? readingLetters(content, page.view, widths) : null });
+      }
     }
     return pages.get(n)!;
   };
+  const partsOfPage = (n: number, r: Read): Part[] => (r?.own.text ? [{ page: n, letters: r.own }, ...(r.cols ? [{ page: n, letters: r.cols, variant: true }] : [])] : []);
   const scanned = new Set<number>();
-  const moved = new Map<string, { page: number; boxes: Box[] }>();
+  const moved = new Map<string, Moved>();
+  const unfound: Unfound[] = [];
+  const deltas: number[] = [];
+  const stop = (): AnchorCheck => ({ ...result, stopped: true });
+  const place = (a: Annotation, c: Candidate) => {
+    if (c.page === a.page && samePlace(c.boxes, a.boxes)) return;
+    moved.set(a.id, { id: a.id, from: { page: a.page, boxes: a.boxes }, to: { page: c.page, boxes: c.boxes }, ...(c.score < 1 ? { score: Math.floor(c.score * 100) / 100 } : {}), ...(c.spans ? { spans: c.spans } : {}) });
+  };
+  const later: { a: Annotation; beyond: boolean; scan: boolean }[] = [];
   for (const a of todo) {
-    if (a.page > pdf.numPages) {
-      result.missing.push(a.id);
-      continue;
-    }
-    const here = await letters(a.page);
-    if (!here) continue;
-    if (!here.text) {
+    if (opts.stopped?.()) return stop();
+    await opts.pause?.();
+    const beyond = a.page > pdf.numPages;
+    const here = beyond ? undefined : await read(a.page);
+    if (here === null) continue;
+    const text = !!here?.own.text;
+    if (!beyond && !text) {
       scanned.add(a.page);
+      // Placed by hand on a scan (or on another copy): nothing to check it against.
+      if (a.boxes.length) continue;
+    }
+    if (matchKey(a.quote).length < MIN_KEY) {
+      // A few letters are everywhere: only placed when once on their own page, and never moved.
+      if (a.boxes.length) continue;
+      const d = docText(text ? partsOfPage(a.page, here!).slice(0, 1) : []);
+      const exact = findPlaces(d, a.quote, matchKey).filter((h) => h.score === 1);
+      const c = exact.length === 1 ? placeOf(d, exact[0]!) : null;
+      if (c) place(a, c);
+      else unfound.push({ id: a.id, reason: { kind: "courte" } });
       continue;
     }
-    result.checked++;
-    if (a.boxes.length && covers(here, a.boxes, a.quote)) continue;
-    const order = [a.page, a.page - 1, a.page + 1, ...Array.from({ length: pdf.numPages }, (_, i) => i + 1)].filter((n, i, all) => n >= 1 && n <= pdf.numPages && all.indexOf(n) === i);
-    let hit: { page: number; boxes: Box[] } | null = null;
-    for (const n of order) {
-      const p = await letters(n);
-      if (!p?.text) continue;
-      const places = findQuote(p, a.quote)
-        .map(([from, to]) => boxesOf(p, from, to))
-        .filter((b) => b.length);
-      if (!places.length) continue;
-      // The words twice on the page: the place nearest to where the highlight was.
-      const [mx, my] = middle(a.boxes);
-      const best = n === a.page ? places.reduce((x, y) => (dist(middle(y), mx, my) < dist(middle(x), mx, my) ? y : x)) : places[0]!;
-      hit = { page: n, boxes: best };
-      break;
+    if (text) {
+      result.checked++;
+      if (a.boxes.length && covers(here!.own, a.boxes, a.quote)) continue;
+      const near: Part[] = [];
+      for (const n of [a.page - 1, a.page, a.page + 1]) if (n >= 1 && n <= pdf.numPages) near.push(...partsOfPage(n, await read(n)));
+      const d = docText(near);
+      const cands = findPlaces(d, a.quote, matchKey)
+        .filter((h) => h.score >= SURE)
+        .map((h) => placeOf(d, h))
+        .filter((c): c is Candidate => c !== null);
+      const c = pick(cands, a.page, a);
+      if (c) {
+        place(a, c);
+        if (!a.boxes.length && cands.length === 1) deltas.push(c.page - a.page);
+        continue;
+      }
     }
-    if (!hit) result.missing.push(a.id);
-    else if (!(hit.page === a.page && samePlace(hit.boxes, a.boxes))) {
-      moved.set(a.id, hit);
-      result.moved.push({ id: a.id, from: { page: a.page, boxes: a.boxes }, to: hit });
+    later.push({ a, beyond, scan: !beyond && !text });
+  }
+  if (later.length) {
+    // The whole PDF, once, for the passages not found near their page.
+    const all: Part[] = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      if (opts.stopped?.()) return stop();
+      if (n % 25 === 0) await opts.pause?.();
+      all.push(...partsOfPage(n, await read(n)));
+    }
+    const d = docText(all);
+    const found: { a: Annotation; beyond: boolean; scan: boolean; cands: Candidate[] }[] = [];
+    for (const l of later) {
+      if (opts.stopped?.()) return stop();
+      await opts.pause?.();
+      const cands = findPlaces(d, l.a.quote, matchKey)
+        .map((h) => placeOf(d, h))
+        .filter((c): c is Candidate => c !== null);
+      found.push({ ...l, cands });
+      const ok = cands.filter((c) => c.score >= ACCEPT);
+      if (!l.a.boxes.length && ok.length === 1) deltas.push(ok[0]!.page - l.a.page);
+    }
+    const offset = pageOffset(deltas);
+    for (const f of found) {
+      const c = pick(
+        f.cands.filter((x) => x.score >= ACCEPT),
+        f.a.page + offset,
+        f.a,
+      );
+      if (c) {
+        place(f.a, c);
+        continue;
+      }
+      const best = [...f.cands].sort((x, y) => y.score - x.score)[0];
+      const reason: UnfoundReason =
+        best && best.score >= NEAR
+          ? { kind: "proche", page: best.page, score: Math.floor(best.score * 100) / 100, boxes: best.boxes, words: best.words, ...(best.spans ? { spans: best.spans } : {}) }
+          : f.beyond
+            ? { kind: "au-dela", pages: pdf.numPages }
+            : f.scan
+              ? { kind: "scan" }
+              : { kind: "absente" };
+      unfound.push({ id: f.a.id, reason });
     }
   }
+  const order = new Map(todo.map((a, i) => [a.id, i]));
+  result.unfound = unfound.sort((x, y) => order.get(x.id)! - order.get(y.id)!);
+  result.missing = result.unfound.map((u) => u.id);
+  result.moved = todo.filter((a) => moved.has(a.id)).map((a) => moved.get(a.id)!);
   result.scanned = [...scanned].sort((x, y) => x - y);
   if (moved.size) {
-    const annotations: Annotation[] = ann.annotations.map((a) => (moved.has(a.id) ? { ...a, ...moved.get(a.id)! } : a)).sort(byPosition);
+    const annotations: Annotation[] = ann.annotations.map((a) => (moved.has(a.id) ? { ...a, ...moved.get(a.id)!.to } : a)).sort(byPosition);
     result.doc = { ...ann, annotations };
   }
   return result;
@@ -310,11 +577,29 @@ export async function checkAnchors(pdf: AnchorDocument, ann: AnnotationDoc, widt
 
 const dist = ([x, y]: [number, number], mx: number, my: number) => (x - mx) ** 2 + (y - my) ** 2;
 
+/** Why a passage is not found, in a few words: « mots proches trouvés p. 12 (78 %) ». */
+export function reasonText(r: UnfoundReason): string {
+  switch (r.kind) {
+    case "proche":
+      return `mots proches trouvés p. ${r.page} (${Math.floor(r.score * 100)} %)`;
+    case "au-dela":
+      return `page au-delà de la fin du PDF (il a ${r.pages} page${r.pages > 1 ? "s" : ""})`;
+    case "scan":
+      return "page sans texte (scan)";
+    case "courte":
+      return "citation trop courte pour être vérifiée";
+    default:
+      return "absent du PDF";
+  }
+}
+
 /** « 2 surlignages replacés sur le texte cité » — what the check did, in one line (null: nothing). */
 export function anchorSummary(c: Pick<AnchorCheck, "moved" | "missing" | "scanned">): string | null {
   const parts: string[] = [];
   const n = c.moved.length;
   if (n) parts.push(`${n} surlignage${n > 1 ? "s" : ""} replacé${n > 1 ? "s" : ""} sur le texte cité`);
+  const two = c.moved.filter((x) => (x.spans?.length ?? 0) > 1).length;
+  if (two) parts.push(`${two > 1 ? `${two} passages` : "un passage"} sur deux pages, surligné${two > 1 ? "s" : ""} sur celle qui en a le plus`);
   const m = c.missing.length;
   if (m) parts.push(`${m} passage${m > 1 ? "s" : ""} introuvable${m > 1 ? "s" : ""} dans le texte du PDF`);
   if (c.scanned.length && !n && !m) parts.push(`${c.scanned.length > 1 ? "des pages" : "une page"} sans texte (PDF scanné ?)`);

@@ -27,6 +27,8 @@ export interface NotesState {
   view: string;
   matrixBy: string;
   excerpts: boolean;
+  /** Only the passages not found in their PDF. */
+  unfound?: boolean;
 }
 
 /** Only what differs from the plain page, in a stable order. */
@@ -40,6 +42,7 @@ export function notesQuery(s: NotesState): string {
   for (const r of s.refs) q.append("ref", r);
   if (s.cited) q.set("citees", s.cited);
   if (s.withNote) q.set("commentaire", "1");
+  if (s.unfound) q.set("introuvables", "1");
   if (s.by !== "reference") q.set("par", s.by);
   if (s.view !== "liste") q.set("vue", s.view);
   if (s.view === "tableau" && s.matrixBy !== "etiquette") q.set("colonnes", s.matrixBy);

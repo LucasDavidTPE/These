@@ -28,7 +28,10 @@ import { findPdf, folderSupported } from "../../platform/folder";
 import { pdfMissing, pdfName } from "../../core/biblio/pdfImport";
 import { lastPage, prefs, setLastPage } from "../../platform/prefs";
 import { demoPdfUrl, forgetPdf, forgetPdfText, keepPdf, keptPdf, openPdf, pagesText, withRecognisedText, zoneImage, type PdfDocument } from "../../platform/pdf";
-import { anchorSummary } from "../../core/annotations/anchors";
+import { anchorSummary, reasonText } from "../../core/annotations/anchors";
+import { unfoundLabel } from "../../core/annotations/unfound";
+import { unfoundStore } from "../../platform/unfound";
+import { FixBar, UnfoundActions, leaveAsIs, placeNote, unfoundHref, useUnfoundOf, type FixMode } from "../components/reader/Unfound";
 import { checkPlaces, type PlacesChecked } from "../components/reader/checkPlaces";
 import { OcrNotice } from "../components/reader/OcrNotice";
 import { forgetOcr } from "../../platform/ocrStore";
@@ -132,7 +135,7 @@ const FROM: Record<string, string> = {
   accueil: "Aujourd'hui",
 };
 
-export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: string; startPage?: number; focus?: string; initialQuery?: string; from?: string }) {
+export function ReaderPage({ id, startPage, focus, initialQuery, from, fix }: { id: string; startPage?: number; focus?: string; initialQuery?: string; from?: string; fix?: string }) {
   const ws = useWs();
   const { demo } = useApp();
   const { byId } = library(ws);
@@ -150,6 +153,14 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
   // A finger selects text badly: on touch screens, the highlighter tool.
   const [touch] = useState(() => !!window.matchMedia?.("(pointer: coarse)").matches);
   const [selected, setSelected] = useState<string | null>(focus ?? null);
+  // The passages of this reference not found in its PDF, and the one being fixed (`?corriger=`).
+  const unfoundHere = useUnfoundOf(id);
+  const [fixing, setFixing] = useState<{ id: string; mode: FixMode } | null>(() => (focus && (fix === "proche" || fix === "main") ? { id: focus, mode: fix } : null));
+  const [takeWords, setTakeWords] = useState(true);
+  const [fixed, setFixed] = useState<string | null>(null);
+  const fixingQuote = fixing ? annotationsOf(ws, id).annotations.find((a) => a.id === fixing.id)?.quote : undefined;
+  const fixReason = fixing ? unfoundHere.get(fixing.id)?.reason : undefined;
+  const guess = fixing?.mode === "proche" && fixReason?.kind === "proche" ? fixReason : null;
   const [focusNote, setFocusNote] = useState(false);
   const [sel, setSel] = useState<(PageSelection & { top: number; left: number }) | null>(null);
   const [current, setCurrent] = useState(1);
@@ -352,16 +363,28 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
   useEffect(() => {
     if (!pdf || opened.current) return;
     opened.current = true;
-    const a = focus ? ann.annotations.find((x) => x.id === focus) : undefined;
+    const found = focus ? ann.annotations.find((x) => x.id === focus) : undefined;
+    // « Voir les mots proches »: to the words found near the passage.
+    const a = found;
     const page = a?.page ?? startPage ?? lastPage(id);
     const root = pagesRef.current;
+    const go = () => {
+      // The words found near a passage: high on the screen, above the bar to fix it.
+      if (a && guess) scrollToPage(root, guess.page, Math.max(0, (guess.boxes[0]?.[1] ?? 0) - 0.06));
+      else if (a?.boxes.length) scrollToNote(root, a, false);
+      else scrollToPage(root, Math.min(pdf.sizes.length, Math.max(1, page)));
+    };
     requestAnimationFrame(() => {
-      if (a) {
-        scrollToNote(root, a, false);
-        setFlash({ id: a.id, n: 1 });
-      } else scrollToPage(root, Math.min(pdf.sizes.length, Math.max(1, page)));
+      go();
+      if (a?.boxes.length && !guess) setFlash({ id: a.id, n: 1 });
+      // The pages above may still change size (the notes panel, the fitted width): once more,
+      // unless the reader has scrolled meanwhile.
+      const y = window.scrollY;
+      window.setTimeout(() => {
+        if (Math.abs(window.scrollY - y) < 2) go();
+      }, 350);
     });
-  }, [pdf, focus, startPage, ann, id]);
+  }, [pdf, focus, startPage, ann, id, guess]);
 
   // ---- Changing the notes ---------------------------------------------------------------------
 
@@ -383,14 +406,17 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
 
   // Passages imported without a place (read by an AI): looked for in the PDF once it is open.
   const placePassages = useEffectEvent(async (doc: PdfDocument) => {
-    if (!ann.annotations.some((a) => !a.boxes.length)) return;
-    const out = await anchorPassages(withRecognisedText(doc) as never, ann);
+    // Those this PDF was found not to have are not looked for at each opening.
+    const rec = unfoundStore.get().records[id];
+    const skip = new Set(rec && rec.fp === (doc.fingerprints[0] ?? "") ? Object.keys(rec.items) : []);
+    if (!ann.annotations.some((a) => !a.boxes.length && !skip.has(a.id))) return;
+    const out = await anchorPassages(withRecognisedText(doc) as never, ann, skip);
     if (out.doc !== ann && pdf?.doc === doc) await commit(out.doc);
   });
   // The highlights checked against the text of the PDF, once per PDF on this device (and on demand):
   // those off their words are put back on them. All found on another copy of the article (one passed
   // through OCR): it becomes the PDF of the notes, without the warning.
-  const [placesNote, setPlacesNote] = useState<{ text: string; before: AnnotationDoc | null; first: string | null } | null>(null);
+  const [placesNote, setPlacesNote] = useState<{ text: string; before: AnnotationDoc | null; first: string | null; missing: number } | null>(null);
   const showPlaces = ({ check, before }: PlacesChecked, always: boolean) => {
     if (before) undo.current = [...undo.current.slice(-30), before];
     let text = anchorSummary(check);
@@ -398,7 +424,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
       text = check.checked
         ? `${check.checked} surlignage${check.checked > 1 ? "s" : ""} vérifié${check.checked > 1 ? "s" : ""} : tous sur leur texte`
         : "Rien à vérifier : aucun surlignage n'a de texte cité assez long";
-    if (text) setPlacesNote({ text, before: check.moved.length ? before : null, first: check.moved[0]?.id ?? check.missing[0] ?? null });
+    if (text) setPlacesNote({ text, before: check.moved.length ? before : null, first: check.moved[0]?.id ?? check.missing[0] ?? null, missing: check.missing.length });
   };
   const verifyPlaces = useEffectEvent(async (loaded: Loaded) => {
     const done = await checkPlaces(ws, id, loaded.doc);
@@ -422,8 +448,42 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
     if (withNote) setPanel("notes");
   };
 
+  // Fixing a passage not found: put on the words found near it, or on the words selected.
+  const startFix = (aid: string, mode: FixMode) => {
+    const a = annotationsOf(ws, id).annotations.find((x) => x.id === aid);
+    if (!a) return;
+    setFixing({ id: aid, mode });
+    setSelected(a.id);
+    setFocusNote(false);
+    const r = unfoundHere.get(a.id)?.reason;
+    if (mode === "proche" && r?.kind === "proche") scrollToPage(pagesRef.current, r.page, Math.max(0, (r.boxes[0]?.[1] ?? 0) - 0.06));
+    else if (a.boxes.length) toNote(a);
+    else goTo(Math.min(pdf?.sizes.length ?? 1, a.page));
+    if (!window.matchMedia?.("(min-width: 900px)").matches) setPanel(null);
+  };
+  const acceptGuess = () => {
+    if (!fixing || fixingQuote === undefined || !guess) return;
+    void placeNote(ws, id, fixing.id, { page: guess.page, boxes: guess.boxes }, takeWords ? guess.words : null, commit);
+    setFixed(`Passage placé p. ${guess.page}`);
+    setFixing(null);
+  };
+  const placeHere = () => {
+    if (!sel || !fixing || fixingQuote === undefined) return;
+    void placeNote(ws, id, fixing.id, { page: sel.page, boxes: sel.boxes }, takeWords ? cleanQuote(sel.text) : null, commit);
+    setFixed(`Passage placé p. ${sel.page}`);
+    setFixing(null);
+    window.getSelection()?.removeAllRanges();
+    setSel(null);
+  };
+  useEffect(() => {
+    if (!fixed) return;
+    const t = setTimeout(() => setFixed(null), 4000);
+    return () => clearTimeout(t);
+  }, [fixed]);
+
   const highlight = (color: Color, withNote = false) => {
     if (!sel) return;
+    if (fixing?.mode === "main") return placeHere();
     create(
       {
         kind: "surlignage",
@@ -552,6 +612,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
         e.preventDefault();
         back();
       } else if (e.key === "Escape") {
+        if (fixing) return setFixing(null);
         setSelected(null);
         setTool("texte");
       } else if ((e.key === "Delete" || e.key === "Backspace") && selected) {
@@ -700,6 +761,11 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
           <p>Les notes partent dans le dépôt (lisibles partout, même sans le PDF) ; le PDF, lui, reste sur l'appareil.</p>
         </div>
       )}
+      {unfoundHere.size ? (
+        <a className="lien-introuvables petit" href={unfoundHref(id)} title="La liste des passages introuvables, avec pourquoi et de quoi les corriger">
+          <Icon name="alerte" size={14} /> {unfoundLabel(unfoundHere.size)} dans le texte du PDF
+        </a>
+      ) : null}
       {shown.map((a, i) => (
         <div key={a.id}>
           {i === 0 || shown[i - 1]!.page !== a.page ? <h3 className="annotations-page">Page {a.page}</h3> : null}
@@ -708,6 +774,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
             inHypotheses={evidenceIndex(ws).get(noteKey(id, a.id))}
             inPlan={(inPlan.get(noteKey(id, a.id)) ?? []).map((s) => planNumbers.get(s)).join(", ")}
             selected={selected === a.id}
+            unfound={unfoundHere.has(a.id) ? reasonText(unfoundHere.get(a.id)!.reason) : undefined}
             focusNote={focusNote}
             tagSuggestions={tags}
             names={names}
@@ -736,6 +803,20 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
               </>
             }
           />
+          {selected === a.id && unfoundHere.has(a.id) && pdf ? (
+            <UnfoundActions
+              refId={id}
+              a={a}
+              reason={unfoundHere.get(a.id)!.reason}
+              from="lire"
+              onNear={() => startFix(a.id, "proche")}
+              onHand={() => startFix(a.id, "main")}
+              onSearch={(w) => {
+                setQuery(w);
+                openFind();
+              }}
+            />
+          ) : null}
         </div>
       ))}
     </div>
@@ -976,6 +1057,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
                   flash={flash ? `${flash.id}:${flash.n}` : null}
                   tool={tool}
                   find={findOn(i + 1)}
+                  candidate={guess && guess.page === i + 1 ? guess.boxes : null}
                   onSelect={(a) => {
                     setSelected(a);
                     setFocusNote(false);
@@ -984,7 +1066,13 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
                   onArea={onArea}
                 />
               ))}
-              {sel ? (
+              {sel && fixing?.mode === "main" ? (
+                <div className="selection-barre" style={{ top: sel.top, left: sel.left }} role="toolbar" aria-label="Placer la note sur la sélection" onMouseDown={(e) => e.preventDefault()}>
+                  <button className="bouton petit principal" onClick={placeHere}>
+                    Placer ici
+                  </button>
+                </div>
+              ) : sel ? (
                 <div className="selection-barre" style={{ top: sel.top, left: sel.left }} role="toolbar" aria-label="Surligner la sélection" onMouseDown={(e) => e.preventDefault()}>
                   <ColorPicker names={names} action="Surligner" label="Couleur du surlignage" onPick={(c) => highlight(c)} />
                   <button className="bouton petit" title="Surligner et écrire une note (N)" onClick={() => highlight("jaune", true)}>
@@ -1015,6 +1103,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
                   onClick={() => {
                     void forgetPdf(id);
                     void forgetOcr(pdf.fingerprint);
+                    unfoundStore.forget(id);
                     setPdf(null);
                     setStatus({ s: "absent" });
                   }}
@@ -1212,6 +1301,11 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
               Voir
             </button>
           ) : null}{" "}
+          {placesNote.missing ? (
+            <a className="lien-texte" href={unfoundHref(id)}>
+              Les introuvables
+            </a>
+          ) : null}{" "}
           {placesNote.before ? (
             <button
               className="lien-texte"
@@ -1224,6 +1318,37 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
             </button>
           ) : null}
           <button className="lien-texte" aria-label="Fermer" onClick={() => setPlacesNote(null)}>
+            ×
+          </button>
+        </div>
+      ) : null}
+
+      {fixing && fixingQuote !== undefined && pdf ? (
+        <div style={{ "--largeur-notes": `${notesWidth}px` } as React.CSSProperties}>
+        <FixBar
+          quote={fixingQuote}
+          reason={fixReason}
+          mode={fixing.mode}
+          takeWords={takeWords}
+          onTakeWords={setTakeWords}
+          onAccept={acceptGuess}
+          onMode={(m) => startFix(fixing.id, m)}
+          onLeave={() => {
+            leaveAsIs(id, fixing.id, fixingQuote);
+            setFixing(null);
+          }}
+          onClose={() => setFixing(null)}
+        />
+        </div>
+      ) : null}
+
+      {fixed ? (
+        <div className="toast" role="status">
+          {fixed}.
+          <button className="lien-texte" onClick={back}>
+            Annuler
+          </button>
+          <button className="lien-texte" aria-label="Fermer" onClick={() => setFixed(null)}>
             ×
           </button>
         </div>

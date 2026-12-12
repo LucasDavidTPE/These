@@ -302,10 +302,10 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   étiquettes en usage et la liste des références avec leur PDF. Sa réponse (fichier ou texte collé,
   clés françaises ou anglaises, dans des balises ```json ou non) devient des notes de lecture
   d'identifiant stable (réimporter n'ajoute rien ; une note supprimée ne revient pas). Le placement
-  sur la page vient du texte : lettres et chiffres seulement comparés, sur la page dite puis ses
-  voisines puis tout le PDF, début et fin de la citation si l'IA en a changé le milieu ; une
-  remarque sans passage est épinglée dans la marge. Une citation introuvable reste dans la liste,
-  sans surlignage. Copie des consignes : `docs/CONSIGNES_IA_LECTURE.md` (vérifiée par un test).
+  sur la page vient du texte, avec la même recherche que les surlignages vérifiés (ci-dessous :
+  mots changés, OCR, deux pages, « […] ») ; une remarque sans passage est épinglée dans la marge.
+  Une citation introuvable reste dans la liste, sans surlignage, et va dans les « Introuvables
+  dans le PDF ». Copie des consignes : `docs/CONSIGNES_IA_LECTURE.md` (vérifiée par un test).
 - **État de l'art** : les paragraphes par thème ; « Copier le brouillon » donne le Markdown du thème,
   `[@BIB-020]` remplacé par « Olard & Di Benedetto (2003) », références listées à la fin.
 - **Photos** : réduites sur l'appareil (1600 px, JPEG 0,8) ; un appareil ne télécharge une photo que
@@ -394,20 +394,54 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   menu de gauche à ses icônes ; il revient à la fermeture. Ctrl+B (et le bouton du menu, ou un clic sur le logo « Carnet ») le
   déploie ou le réduit partout ; le choix fait pendant le pupitre est gardé à part
   (`carnet.menu.pupitre`, à côté de `carnet.menu`).
-- **Surlignages vérifiés sur le texte du PDF** (0.76.0, `src/core/annotations/anchors.ts`) : une
-  note surlignée garde ses rectangles (fractions de page) ; s'ils ont été mesurés sur un calque
-  texte décalé (polices d'un autre appareil, calcul d'une ancienne version), ils tombent à côté
-  du passage. À la première ouverture d'un PDF dans le lecteur ou le pupitre (une fois par
-  empreinte et par version du calcul, `carnet.ancrage` dans le navigateur), le Carnet compare
-  chaque citation (≥ 8 lettres) au texte du PDF : lettres et chiffres seuls, sans accents ni
-  ligatures. Les lettres sous les rectangles couvrent la citation (≥ 80 % en commun) : rien ne
-  bouge. Sinon, la citation est cherchée dans la page (l'occurrence la plus proche), puis dans les
-  voisines, puis partout ; les nouveaux rectangles suivent les lignes, largeur des lettres
-  mesurée avec la police du calque. Introuvable (OCR, passage réécrit) ou page sans texte : la
-  note reste où elle est. Les notes déplacées sont écrites une seule fois (celles changées entre-
-  temps sont gardées) ; un message dit combien, « Voir » montre la première, « Annuler » remet
-  tout. Tout bien placé et le PDF changé (même article, autre fichier) : la nouvelle empreinte
-  est retenue. « vérifier les surlignages » au bas du lecteur relance la vérification.
+- **Surlignages vérifiés sur le texte du PDF** (0.76.0, recherche refaite en 0.85.0,
+  `src/core/annotations/anchors.ts` et `match.ts`) : une note surlignée garde ses rectangles
+  (fractions de page) ; s'ils ont été mesurés sur un calque texte décalé (polices d'un autre
+  appareil, calcul d'une ancienne version), ils tombent à côté du passage. À la première ouverture
+  d'un PDF dans le lecteur ou le pupitre (une fois par empreinte et par version du calcul,
+  `carnet.ancrage` dans le navigateur ; la version 2 fait tout revérifier une fois), le Carnet
+  compare chaque citation au texte du PDF : lettres et chiffres seuls, sans accents ni ligatures
+  (fi, fl, œ, æ, ß), et les confusions d'OCR i/l/1 et o/0 tenues pour égales. Les lettres sous les
+  rectangles couvrent la citation (≥ 80 % en commun) : rien ne bouge. Sinon la citation est
+  cherchée, à l'identique puis **à peu près** : des morceaux de 8 lettres de la citation
+  repérés dans le texte proposent des fenêtres, chacune notée par les lettres en commun (plus
+  longue sous-suite commune) rapportées à la plus longue de la citation et de la fenêtre ;
+  acceptée à 85 % (95 % pour la page dite et ses voisines, avant de chercher partout ; à égalité
+  à 2 points près, la plus proche de la page dite, puis des anciens rectangles). Un mot changé par
+  l'IA, des fautes d'OCR, un appel de note ou un numéro de figure au milieu passent ; une phrase
+  ressemblante ailleurs, des mots courants dans un autre ordre, un passage absent ne passent pas
+  (tests). Une citation à cheval sur deux pages est surlignée sur celle qui en a le plus (le
+  message le dit) ; « … », « [...] », « (…) » et les crochets coupent la citation en morceaux
+  cherchés dans l'ordre ; une page à deux colonnes dont le texte sort mêlé est relue colonne
+  par colonne (ou ligne par ligne d'après la position). Quand l'IA a donné les numéros imprimés
+  plutôt que ceux du PDF, le décalage le plus fréquent (au moins deux notes d'accord, la
+  majorité) est appliqué à la page dite. Citation de 3 à 7 lettres : seulement si elle est une
+  seule fois sur sa page. Les rectangles suivent les lignes (exposants dans leur ligne), mot
+  entier aux bords d'une correspondance approchée. 300 pages et 285 notes : environ une seconde.
+  Les notes déplacées sont écrites une seule fois (celles changées entre-temps sont gardées) ; un
+  message dit combien, « Voir » montre la première, « Annuler » remet tout. Tout bien placé et le
+  PDF changé (même article, autre fichier) : la nouvelle empreinte est retenue. « vérifier les
+  surlignages » au bas du lecteur relance la vérification.
+- **Passages introuvables dans le PDF** (0.85.0, `src/core/annotations/unfound.ts`,
+  `src/platform/unfound.ts`) : chaque citation non retrouvée reçoit une raison, calculée par le
+  cœur : « mots proches trouvés p. 12 (78 %) » (la meilleure fenêtre entre 60 et 85 %, avec ses
+  mots et ses rectangles), « page au-delà de la fin du PDF (il a n pages) », « page sans texte
+  (scan) », « citation trop courte pour être vérifiée », « absent du PDF ». Gardée **sur
+  l'appareil** (`carnet.introuvables` : par référence, empreinte du PDF, version du calcul ; par
+  note, une empreinte de la citation et des rectangles — une note changée depuis sort de la
+  liste), jamais dans le dépôt, puisque le PDF est propre à l'appareil. Notes de lecture : filtre
+  « Introuvables dans le PDF (n) » (aussi `#/notes?introuvables=1`), compte dans l'en-tête et dans
+  le sous-menu Lectures, badge « introuvable » sur la carte, « Vérifier tous mes PDF » (les PDF
+  gardés sur l'appareil, un par un sans figer la page, « Vérification : 12 / 40 PDF », « Arrêter »).
+  Le lien du panneau des notes du lecteur et du pupitre mène à cette liste. Pour chaque passage :
+  « Voir les mots proches » (lecteur à la page, mots en pointillés ; « C'est ici » y place le
+  surlignage), « Placer à la main » (lecteur sur la page de la note ; la sélection donne « Placer
+  ici »), « Chercher dans le PDF » (recherche du lecteur avec trois mots distinctifs),
+  « Laisser tel quel » (sort de la liste, sur cet appareil : traduction, résumé…). Placer prend
+  par défaut les mots du PDF comme citation (case « Prendre les mots du PDF comme citation » ;
+  l'ancienne reste dans l'historique git) ; case décochée, la citation reste et la note est
+  laissée telle quelle, pour ne pas revenir dans la liste. Au pupitre, « Voir les mots proches »
+  montre les mots sur la page de la note, et « Suivant » parcourt la liste filtrée.
 - **Le pupitre en écrivant** (0.77.0, `src/core/annotations/cited.ts`) : le pupitre s'ouvre là où
   l'on écrit, pas seulement dans Notes de lecture. Chaque page donne sa suite de notes (J / K) :
   le **plan de rédaction** (les notes placées, dans l'ordre du plan ; une note du plan → le
