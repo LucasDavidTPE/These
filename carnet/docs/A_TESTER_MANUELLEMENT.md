@@ -565,7 +565,7 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     des onglets en haut ; ‹ › passent d'une note à l'autre. Une référence dont le PDF n'est pas sur
     l'appareil : la citation et « Choisir le PDF… ».
 63. **Pupitre, sur place** (PC) : Notes de lecture, cliquer une note → le menu de gauche se réduit
-    à ses icônes. Ctrl+B → il se déploie, Ctrl+B → il se réduit. Sur la page : E (ou « Modifier »)
+    à ses icônes. Ctrl+B → il se déploie, Ctrl+B → il se réduit ; un clic sur le logo « Carnet » en haut du menu fait de même. Sur la page : E (ou « Modifier »)
     → écrire « test », changer la couleur, Ctrl+Entrée → la note est changée dans la liste aussi.
     « → Hypothèse » dans l'éditeur → la fenêtre s'ouvre au-dessus, Échap la ferme sans fermer
     l'éditeur. Sélectionner une phrase sur la page → une barre de couleurs → une couleur : une

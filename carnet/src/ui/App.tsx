@@ -285,10 +285,17 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       data-feuillets={besideList ? desk.p.sheets.length : undefined}
     >
       <aside className="barre">
-        <div className="marque">
+        <button
+          type="button"
+          className="marque marque-bouton"
+          onClick={() => compact.basculer(etroite, besideList)}
+          title={etroite ? "Déployer le menu (Ctrl+B)" : "Réduire le menu aux icônes (Ctrl+B)"}
+          aria-label={etroite ? "Carnet : déployer le menu" : "Carnet : réduire le menu"}
+          aria-expanded={!etroite}
+        >
           <img src="./icone.svg" alt="" width={28} height={28} />
           <span>Carnet</span>
-        </div>
+        </button>
         <button className="palette-bouton" onClick={() => setPalette(true)} title="Aller à… (Ctrl+K)">
           <Icon name="recherche" size={16} /> Aller à… <kbd>Ctrl K</kbd>
         </button>
