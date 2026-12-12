@@ -6,7 +6,7 @@ import { annotationsOf } from "../../../core/annotations/library";
 import { ANCHOR_VERSION, applyCheck, checkAnchors, type AnchorCheck } from "../../../core/annotations/anchors";
 import { annotationsJson, annotationsPath, type AnnotationDoc } from "../../../core/annotations/model";
 import type { Workspace } from "../../../core/store/workspace";
-import { anchorsChecked, letterWidths, markAnchorsChecked, type PdfDocument } from "../../../platform/pdf";
+import { anchorsChecked, letterWidths, markAnchorsChecked, withRecognisedText, type PdfDocument } from "../../../platform/pdf";
 
 /** Checks running, by reference: the reader and a sheet opening the same PDF check it once. */
 const running = new Map<string, Promise<PlacesChecked | null>>();
@@ -25,7 +25,7 @@ export function checkPlaces(ws: Workspace, refId: string, doc: PdfDocument, alwa
   if (!always && anchorsChecked(refId, fingerprint, ANCHOR_VERSION)) return Promise.resolve(null);
   markAnchorsChecked(refId, fingerprint, ANCHOR_VERSION);
   const run = (async () => {
-    const check = await checkAnchors(doc as never, annotationsOf(ws, refId), letterWidths);
+    const check = await checkAnchors(withRecognisedText(doc) as never, annotationsOf(ws, refId), letterWidths);
     // Applied to the notes as they are now: one may have been added while the pages were read.
     const before = annotationsOf(ws, refId);
     const next = applyCheck(before, check, fingerprint, doc.numPages);

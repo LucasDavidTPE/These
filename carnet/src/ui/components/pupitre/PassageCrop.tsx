@@ -8,7 +8,7 @@ import type { LibraryNote } from "../../../core/annotations/library";
 import { colorOf } from "../../../core/annotations/model";
 import { columnOf, type PageText } from "../../../core/annotations/anchors";
 import { peekFrame, type Frame } from "../../../core/annotations/pupitre";
-import { pageCrop } from "../../../platform/pdf";
+import { pageCrop, pageTextContent } from "../../../platform/pdf";
 import { useApp } from "../../context";
 import { pdfOf, release } from "./pdfs";
 
@@ -70,7 +70,7 @@ export function PassageCrop({ n, width, onDrawn }: { n: LibraryNote; width: numb
         if (!pdf || n.a.page > pdf.doc.numPages || !boxes.length) return onDrawn("non");
         // Whole lines of its column (a highlight of a few words shows its sentence).
         const page = await pdf.doc.getPage(n.a.page);
-        const column = zone || page.rotate ? null : columnOf((await page.getTextContent()) as PageText, page.view, boxes);
+        const column = zone || page.rotate ? null : columnOf((await pageTextContent(pdf.doc, page)) as PageText, page.view, boxes);
         const frame = peekFrame(boxes, column, width >= 440 ? 0.86 : 0.62);
         const left = !!column && frame[0] > column[0] + 0.005;
         const right = !!column && frame[2] < column[1] - 0.005;

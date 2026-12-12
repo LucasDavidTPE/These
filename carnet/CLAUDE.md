@@ -16,7 +16,8 @@ phase demandée. Une décision de la SPEC qui paraît mauvaise va dans `docs/ROA
 ## Pile (décidée)
 Vite + React 19 + TypeScript, Vitest, ESLint. Dépendances d'exécution : pdf.js (lecteur), fflate
 (Word), KaTeX (formules), Pyodide (Python dans le Carnet, accord du 11/12/2026, servi par le site
-lui-même) — les lourdes chargées à la demande. Aucune autre sans raison forte
+lui-même), Tesseract (OCR des PDF scannés, servi par le site) et pdf-lib (copie d'un PDF avec son
+texte) — les lourdes chargées à la demande. Aucune autre sans raison forte
 (le site doit rester léger). Pas de serveur : site statique + API GitHub.
 
 ## Règles d'architecture

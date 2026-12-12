@@ -275,6 +275,37 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   Les notes déjà dans un PDF (Acrobat, Zotero…) peuvent être reprises, une fois. Sommaire tiré des
   signets du PDF ; page atteinte, zoom et mode nuit retenus sur l'appareil seulement (localStorage).
   Recherche dans le texte de tous les PDF gardés sur l'appareil (texte extrait gardé à côté).
+- **PDF scannés : reconnaître le texte** (0.82.0, `src/core/annotations/ocr.ts`,
+  `src/platform/ocr.ts`, `ocrStore.ts`, `pdf-copy.ts`, `src/ui/components/reader/OcrNotice.tsx`) :
+  une page a du texte si le calque du PDF compte au moins 40 lettres ou chiffres (une ligne
+  « Downloaded from… » sur un scan ne compte pas). Au moins 30 % des pages sans texte : « Ce PDF
+  est une image (un scan) » en haut du lecteur ; moins : « La page n n'a pas de texte (scannée ?) ».
+  Langue proposée d'après le titre (français / anglais / les deux), retenue sur l'appareil.
+  « Reconnaître le texte (OCR) » : Tesseract compilé en WebAssembly (tesseract.js 7, Apache-2.0,
+  moteur LSTM seul, données `4.0.0_best_int` : moteur 2,9 Mo, `eng` 2,9 Mo, `fra` 0,7 Mo),
+  servi par le site lui-même sous `ocr/<version>/` (copié de `node_modules` à la construction,
+  jamais d'un CDN), téléchargé au premier clic seulement puis gardé par le service worker dans le
+  cache `moteur-ocr` (conservé d'une version de l'appli à l'autre ; jamais préchargé pour tous).
+  Page par page, dans un Web Worker : la page dessinée à environ 2000 px de large (1700 sur le
+  téléphone, 7 Mpx au plus), « Reconnaissance du texte : page 3 / 12 », barre d'avancement,
+  « Arrêter » (les pages lues restent). Les mots lus (boîtes en fractions de la page affichée)
+  sont gardés **sur l'appareil seulement** (IndexedDB `carnet-ocr`, clé : l'empreinte pdf.js du
+  PDF ; jamais dans le dépôt ; « l'oublier » ou « l'oublier ici » les effacent). Ils deviennent le
+  contenu texte de la page comme pdf.js le donne (un morceau par mot et par espace, à la hauteur
+  de sa ligne, placé en unités PDF par l'inverse de la matrice d'affichage : pages tournées et
+  boîtes décalées comprises) : calque de sélection, surlignage et note, Ctrl+F, citations,
+  vérification des surlignages, aperçus du pupitre, recherche dans le texte de tous les PDF. Une
+  page qui a son propre texte garde le sien. « Enregistrer le PDF avec son texte » : une copie
+  (`… (texte reconnu).pdf`) faite par pdf-lib (MIT, chargé pour cela seulement) — pages
+  inchangées (images, tailles, contenu d'origine entouré de q … Q), le texte ajouté dans un flux à
+  part, invisible (mode de rendu 3), chaque mot étiré à sa boîte (police Helvetica WinAnsi aux
+  lettres toutes de même largeur) ; son /ID garde l'empreinte du scan : le Carnet la reconnaît
+  comme le même PDF (ni avis de scan ni avertissement). Copie OCR faite ailleurs (Acrobat…) et
+  même nombre de pages : « C'est le même article, avec son texte » sur l'avertissement retient
+  la nouvelle empreinte. PDF protégé : message, pas de copie. Le lecteur dessine aussi les images
+  des scans (JBIG2, CCITT, JPEG 2000, couleurs ICC : décodeurs de pdf.js servis sous `pdf-wasm/`,
+  chargés à l'usage) ; avant 0.82.0, ces pages restaient blanches. La démonstration a un scan
+  (`public/demo/Fournier1988.pdf`, deux pages CCITT G4 à 150 dpi, `scripts/demo-pdf-scan.py`).
   Noms des couleurs : `bibliotheque/couleurs-notes.json` (`{ "jaune": "Définition" }`, seuls les noms
   changés) ; la rubrique de la fiche reste liée à la couleur.
 - **Notes de lecture** (`#/notes`) : toutes les notes ; filtres couleur, étiquette, axe, référence,

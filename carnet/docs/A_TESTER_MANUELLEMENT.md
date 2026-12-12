@@ -658,3 +658,30 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     lit `carnet.donnees("essais:…/E3.csv")` → « Choisir E3.csv… » → le fichier → le script
     repart et se termine.
 
+76. **PDF scanné : reconnaître le texte** (PC, Edge) : `?demo` → Lectures → Fournier (1988) → Lire
+    → « Ce PDF est une image (un scan) », langue « Français ». Sur un vrai scan à toi (un vieil
+    article photocopié) : choisir le PDF → la même annonce ; les pages s'affichent (avant 0.82.0,
+    un scan en noir et blanc pouvait rester blanc). « Reconnaître le texte (OCR) » → « Préparation
+    du moteur… » la première fois, puis « page 1 / n », la barre avance, la page reste lisible et
+    défile pendant ce temps. Noter le temps par page. « Arrêter » au milieu → « Reconnaissance
+    arrêtée » ; relancer → seules les pages restantes sont lues.
+77. **Le texte reconnu comme un vrai texte** : Ctrl+F → un mot de la page → surligné au bon
+    endroit, « 1 / n », Entrée pour le suivant. Sélectionner une phrase → « Surligner » → le
+    surlignage tombe sur les mots de l'image ; « + note » ; « Copier » → coller dans Word : la
+    citation avec la référence. Recherche du Carnet (« dans le texte des PDF de cet appareil ») →
+    le scan est trouvé. Fermer l'onglet, rouvrir le PDF : le texte est toujours là (rien à
+    refaire), sans connexion aussi. « l'oublier » → l'annonce revient (essayer « Anglais » ou « Les
+    deux » sur un article en anglais).
+78. **Hors connexion** : après une première reconnaissance, couper le Wi-Fi, recharger, ouvrir un
+    autre scan → « Reconnaître le texte » marche (le moteur est gardé). Mettre à jour le Carnet
+    (nouvelle version) puis refaire : le moteur n'est pas retéléchargé.
+79. **Enregistrer le PDF avec son texte** (PC) : après la reconnaissance → « Enregistrer le PDF
+    avec son texte » → « … (texte reconnu).pdf » téléchargé. L'ouvrir dans Edge : identique au
+    scan à l'œil, mais Ctrl+F y trouve les mots et la sélection marche ; le mettre dans Zotero →
+    recherche plein texte. Remplacer le scan par la copie dans le dossier OneDrive / kDrive, puis
+    « l'oublier ici » et rouvrir le PDF depuis le dossier → pas d'annonce de scan, pas
+    d'avertissement « Ce PDF n'est pas celui qui a été annoté », les surlignages à leur place.
+80. **Copie OCR faite ailleurs** : un scan annoté dans le Carnet, passé par l'OCR d'Acrobat, ouvert
+    à sa place → « Ce PDF n'est pas celui qui a été annoté » avec « C'est le même article, avec son
+    texte » → l'avertissement disparaît et ne revient pas. Téléphone (largeur 393 px) : l'annonce,
+    la langue et le bouton tiennent sans défiler de côté ; la reconnaissance marche (plus lente).

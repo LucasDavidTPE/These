@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.82.0",
+    title: "Les PDF scannés deviennent lisibles",
+    detail:
+      "Un vieil article scanné ? Le lecteur te le dit et propose « Reconnaître le texte (OCR) » : tout se fait sur ton appareil, rien n'est envoyé. Ensuite tu peux y chercher (Ctrl+F), sélectionner, surligner et citer comme dans un PDF normal, et le retrouver avec la recherche. « Enregistrer le PDF avec son texte » te donne une copie aux mêmes pages, avec le texte, pour Edge, Zotero et le téléphone : tes surlignages restent à leur place. Et les scans en noir et blanc qui restaient blancs s'affichent enfin.",
+    href: "#/lectures",
+  },
+  {
     version: "0.81.0",
     title: "Python dans le Carnet",
     detail:

@@ -437,3 +437,9 @@ These/                    ← dossier choisi une fois par PC
       leur ligne, « Arrêter »), données copiées à la demande depuis les dossiers du PC, figures
       enregistrées avec leur script, « Ouvrir le script » et « Relancer » depuis une figure ; le même
       script tourne dans VS Code
+- [x] 0.82.0 : PDF scannés — reconnaissance du texte sur l'appareil (OCR Tesseract, chargé à la
+      demande puis gardé hors connexion ; français, anglais ou les deux), texte cherchable,
+      sélectionnable et surlignable comme un vrai calque texte, cherché avec les autres PDF ;
+      « Enregistrer le PDF avec son texte » (copie aux mêmes pages, texte invisible, même
+      empreinte) ; « C'est le même article, avec son texte » sur l'avertissement d'empreinte ;
+      images des scans (JBIG2, CCITT, JPEG 2000) enfin dessinées par le lecteur

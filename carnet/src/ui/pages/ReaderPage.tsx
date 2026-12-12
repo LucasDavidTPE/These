@@ -27,9 +27,11 @@ import { downloadBytes } from "../../platform/download";
 import { findPdf, folderSupported } from "../../platform/folder";
 import { pdfMissing, pdfName } from "../../core/biblio/pdfImport";
 import { lastPage, prefs, setLastPage } from "../../platform/prefs";
-import { demoPdfUrl, forgetPdf, keepPdf, keptPdf, openPdf, pagesText, zoneImage, type PdfDocument } from "../../platform/pdf";
+import { demoPdfUrl, forgetPdf, forgetPdfText, keepPdf, keptPdf, openPdf, pagesText, withRecognisedText, zoneImage, type PdfDocument } from "../../platform/pdf";
 import { anchorSummary } from "../../core/annotations/anchors";
 import { checkPlaces, type PlacesChecked } from "../components/reader/checkPlaces";
+import { OcrNotice } from "../components/reader/OcrNotice";
+import { forgetOcr } from "../../platform/ocrStore";
 import { useApp, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
@@ -193,6 +195,8 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
     window.addEventListener("pointerup", up);
   };
   const texts = useRef<string[] | null>(null);
+  // Counts the times the text of the pages changed (an OCR): the search reads them again.
+  const [textsRead, setTextsRead] = useState(0);
   const undo = useRef<AnnotationDoc[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -379,7 +383,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
   // Passages imported without a place (read by an AI): looked for in the PDF once it is open.
   const placePassages = useEffectEvent(async (doc: PdfDocument) => {
     if (!ann.annotations.some((a) => !a.boxes.length)) return;
-    const out = await anchorPassages(doc as never, ann);
+    const out = await anchorPassages(withRecognisedText(doc) as never, ann);
     if (out.doc !== ann && pdf?.doc === doc) await commit(out.doc);
   });
   // The highlights checked against the text of the PDF, once per PDF on this device (and on demand):
@@ -597,7 +601,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
     if (!pdf || !finding) return;
     const t = window.setTimeout(() => searchTyped(query), 250);
     return () => window.clearTimeout(t);
-  }, [pdf, finding, query]);
+  }, [pdf, finding, query, textsRead]);
 
   // Hits of each page, for the highlights drawn on it.
   const firstHit = useMemo(() => {
@@ -907,8 +911,34 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
 
       {mismatch ? (
         <p className="lecteur-alerte" role="status">
-          <Icon name="alerte" size={16} /> Ce PDF n'est pas celui qui a été annoté (autre édition ?) : les surlignages peuvent être décalés. Les notes restent justes.
+          <Icon name="alerte" size={16} />{" "}
+          <span>
+            Ce PDF n'est pas celui qui a été annoté (autre édition ? copie passée par l'OCR ?) : les surlignages peuvent être décalés. Les notes restent justes.
+          </span>
+          {ann.pdf?.pages === pdf.sizes.length ? (
+            <button
+              className="bouton petit"
+              title="Le même article (une copie avec son texte reconnu, téléchargée à nouveau…) : ce PDF devient celui des notes, l'avertissement disparaît"
+              onClick={() => void commit({ ...ann, pdf: { fingerprint: pdf.fingerprint, pages: pdf.sizes.length } })}
+            >
+              C'est le même article, avec son texte
+            </button>
+          ) : null}
         </p>
+      ) : null}
+
+      {pdf ? (
+        <OcrNotice
+          key={pdf.fingerprint}
+          doc={pdf.doc}
+          name={pdf.name}
+          title={r.titre || ""}
+          onRead={() => {
+            texts.current = null;
+            setTextsRead((n) => n + 1);
+            void forgetPdfText(id);
+          }}
+        />
       ) : null}
 
       {importable && importable.added > 0 ? (
@@ -990,6 +1020,7 @@ export function ReaderPage({ id, startPage, focus, initialQuery, from }: { id: s
                   className="lien-texte"
                   onClick={() => {
                     void forgetPdf(id);
+                    void forgetOcr(pdf.fingerprint);
                     setPdf(null);
                     setStatus({ s: "absent" });
                   }}

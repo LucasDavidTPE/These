@@ -7,8 +7,13 @@
 // - Built files (names with a hash): cache first. Other sites (GitHub API): not touched.
 // - Python (pyodide/<version>/…, ≈ 45 Mo): never at installation; kept at first use in its own
 //   cache « carnet-pyodide-<version> », which outlives the updates of the app (no new download).
+// - The OCR engine and its languages (`ocr/<version>/`, 4 to 7 MB): never downloaded at
+//   installation, only when « Reconnaître le texte » is first used; then kept in a cache of their
+//   own that new versions of the app keep (only an engine of another version is let go).
 const CACHE = "carnet-__VERSION__";
 const PRECACHE = __PRECACHE__;
+const OCR_CACHE = "moteur-ocr";
+const OCR_DIR = "__OCR_DIR__";
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -25,6 +30,11 @@ self.addEventListener("activate", (e) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith("carnet-") && !k.startsWith("carnet-pyodide-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then(async () => {
+        if (!(await caches.has(OCR_CACHE))) return;
+        const c = await caches.open(OCR_CACHE);
+        await Promise.all((await c.keys()).filter((r) => !new URL(r.url).pathname.includes(`/${OCR_DIR}`)).map((r) => c.delete(r)));
+      })
       .then(() => self.clients.claim()),
   );
 });
@@ -87,6 +97,19 @@ self.addEventListener("fetch", (e) => {
           return res;
         })
         .catch(() => caches.match("./index.html", { ignoreVary: true }).then((hit) => hit || Response.error())),
+    );
+    return;
+  }
+
+  if (url.pathname.includes("/ocr/")) {
+    e.respondWith(
+      caches.open(OCR_CACHE).then(async (c) => {
+        const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) await c.put(req, res.clone()).catch(() => undefined);
+        return res;
+      }),
     );
     return;
   }
