@@ -55,6 +55,7 @@ const PlanPage = lazy(() => import("./pages/PlanPage").then((m) => ({ default: m
 const NotesPage = lazy(() => import("./pages/NotesPage").then((m) => ({ default: m.NotesPage })));
 const FocusPage = lazy(() => import("./pages/FocusPage").then((m) => ({ default: m.FocusPage })));
 const PythonPage = lazy(() => import("./pages/PythonPage").then((m) => ({ default: m.PythonPage })));
+const PythonHelpPage = lazy(() => import("./pages/PythonHelpPage").then((m) => ({ default: m.PythonHelpPage })));
 const TimelinePage = lazy(() => import("./pages/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 
 /** Families of pages, one hue each (the icon tiles of the menu and of « Plus »). */
@@ -186,7 +187,9 @@ export function App({ capturing, setCapturing, sharedText = "" }: { capturing: b
       page = route.args[0] ? <CampaignPage key={route.args[0]} slug={route.args[0]} /> : <CampaignsPage />;
       break;
     case "python":
-      page = (
+      page = route.args[0] === "aide" ? (
+        <PythonHelpPage />
+      ) : (
         <PythonPage
           key={`${route.query.get("relancer") ?? ""}:${route.query.get("executer") ?? ""}`}
           script={route.query.get("script") ?? undefined}

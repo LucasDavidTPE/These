@@ -452,3 +452,10 @@ These/                    ← dossier choisi une fois par PC
       incorporés à télécharger ; suggestion de la figure du Carnet à la légende proche ; « Plus
       ancienne que son script » ; bilan « n avec leur source · m sans », filtre, badges, sources
       dans `legendes.txt`
+- [x] 0.86.0 : l'aide de Python dans le Carnet — documentation de `carnet` lue dans `carnet.py`
+      lui-même (signature, explication, exemple, ce qui change dans le Carnet), onglet « Aide » de
+      la page Python (recherche, « Insérer » l'exemple, « Bien démarrer », liens vers la
+      documentation de numpy, pandas, matplotlib, scipy, Python) et page `#/python/aide`
+      (Ctrl+K « aide python ») ; éditeur coloré ; propositions (Ctrl+Espace, après « . »),
+      paramètres de l'appel, documentation au survol et F1 — `carnet` sans Python, le reste par
+      jedi dans le worker de Python ; erreurs de syntaxe signalées avant d'exécuter

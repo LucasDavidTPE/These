@@ -36,8 +36,10 @@ import { useMedia } from "../useMedia";
 import { CodeEditor } from "../components/CodeEditor";
 import { FigureView, svgSrc } from "../components/FigureView";
 import { Icon } from "../components/Icon";
+import { PythonHelp } from "../components/python/PythonHelp";
 
 const LAST = "carnet.python.script";
+const SIDE = "carnet.python.cote";
 const MAX_LINES = 4000;
 type Line = { stream: "out" | "err"; text: string };
 type Status = { kind: "idle" } | { kind: "running"; since: number } | { kind: "stopped"; message: string };
@@ -382,6 +384,19 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
   const [shown, setShown] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [replace, setReplace] = useState(relancer ?? "");
+  const [side, setSideState] = useState<"sortie" | "aide">(() => (prefs.get(SIDE) === "aide" ? "aide" : "sortie"));
+  const [insertion, setInsertion] = useState<{ text: string; n: number } | null>(null);
+  const [helpFocus, setHelpFocus] = useState<{ name: string; n: number } | null>(null);
+  const sideRef = useRef<HTMLDivElement>(null);
+  const setSide = (v: "sortie" | "aide") => {
+    setSideState(v);
+    prefs.set(SIDE, v);
+  };
+  const openHelp = (name?: string) => {
+    setSide("aide");
+    if (name) setHelpFocus({ name, n: Date.now() });
+    if (!window.matchMedia("(min-width: 900px)").matches) window.setTimeout(() => sideRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
   const consoleRef = useRef<HTMLPreElement>(null);
   const sortieRef = useRef<HTMLElement>(null);
 
@@ -460,6 +475,7 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
     }
   };
   const runOnce = async () => {
+    setSide("sortie");
     setStatus({ kind: "running", since: Date.now() });
     setResult(null);
     await save();
@@ -675,6 +691,9 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
             <button className="icone" onClick={() => void remove()} aria-label="Supprimer le script" title="Supprimer le script (rangé dans .supprimes)">
               <Icon name="poubelle" size={18} />
             </button>
+            <button className={`bouton petit${side === "aide" ? " actif" : ""}`} onClick={() => (side === "aide" ? setSide("sortie") : openHelp())} aria-pressed={side === "aide"}>
+              Aide
+            </button>
             {link ? (
               <a className="bouton petit" href={link}>
                 VS Code
@@ -708,11 +727,39 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
             errorLine={result?.error?.line ?? null}
             goto={goto}
             label={`Code de ${path}`}
+            script={path}
+            canStartPython={cached}
+            insertion={insertion}
+            onOpenHelp={openHelp}
           />
           <DataPanel code={code} />
         </section>
 
-        <div className="python-sortie">
+        <div className="python-sortie" ref={sideRef}>
+          <div className="segments python-onglets" role="tablist" aria-label="À droite du code">
+            {(
+              [
+                ["sortie", "Sortie"],
+                ["aide", "Aide"],
+              ] as const
+            ).map(([t, label]) => (
+              <button key={t} type="button" role="tab" id={`python-onglet-${t}`} aria-controls={`python-panneau-${t}`} aria-selected={side === t} className={side === t ? "actif" : ""} onClick={() => setSide(t)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {side === "aide" ? (
+            <section className="carte python-aide" role="tabpanel" id="python-panneau-aide" aria-labelledby="python-onglet-aide">
+              <div className="python-aide-tete">
+                <h2>Aide</h2>
+                <a className="petit" href="#/python/aide">
+                  Ouvrir à part
+                </a>
+              </div>
+              <PythonHelp key={helpFocus?.n ?? 0} headingLevel={3} focus={helpFocus} onInsert={(text) => setInsertion({ text, n: Date.now() })} />
+            </section>
+          ) : null}
+          <div role="tabpanel" id="python-panneau-sortie" aria-labelledby="python-onglet-sortie" hidden={side !== "sortie"} className="python-sortie-panneau">
           {intro}
           {needs ? <NeedsBox needs={needs} onRetry={() => void run()} /> : null}
           {status.kind === "stopped" ? <p className="python-arret" role="status">{status.message}</p> : null}
@@ -720,7 +767,7 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
           <section className="carte python-console-carte" ref={sortieRef}>
             <h2>Sortie</h2>
             {lines.length || result ? (
-              <pre className="python-console" ref={consoleRef} tabIndex={0} aria-label="Sortie du script">
+              <pre className="python-console" ref={consoleRef} tabIndex={0} role="region" aria-label="Sortie du script">
                 {lines.map((l, i) => (
                   <span key={i} className={l.stream === "err" ? "err" : undefined}>
                     {l.text}
@@ -776,6 +823,7 @@ export function PythonPage({ script, relancer, executer }: { script?: string; re
               </div>
             </section>
           ) : null}
+          </div>
         </div>
       </div>
       {!wide ? (

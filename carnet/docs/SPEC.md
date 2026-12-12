@@ -510,6 +510,30 @@ courantes), les figures.
   page Python) : « Ouvrir le script », « Relancer » (exécute et remplace la figure : celle de
   `carnet.figure`, ou celle de même rang ; l'ancienne reste dans « Versions », l'historique git).
   Démonstration : `campagnes/serie-a/scripts/courbe_maitresse.py` (courbe maîtresse de |E*|).
+- **L'aide (0.86.0)** : un onglet « Aide » à droite du code (bouton « Aide », et page à part
+  `#/python/aide`, Ctrl+K « aide python », lisible sur le téléphone) : les fonctions publiques de
+  `carnet` — signature, explication, exemple (« Insérer » au curseur, « Copier »), « Dans le
+  Carnet : … » —, « Bien démarrer » (en-tête des scripts, données, figures, enregistrer, VS Code,
+  l'éditeur, les limites) et les liens vers la documentation officielle de Python, numpy,
+  pandas, matplotlib et scipy (navigation, aucune requête). Tout est lu dans `carnet.py` (ses
+  docstrings, en français, avec un « Exemple :: ») et dans `carnet_lanceur.py` (les docstrings
+  « Dans le Carnet : … » de ce qu'il remplace), sans Python ; un test échoue si une fonction
+  publique de `carnet.py` n'a pas son explication et son exemple (`src/core/pythonDocs.ts`).
+- **L'éditeur comme un IDE** : le code est coloré (zone de saisie transparente sur une copie
+  colorée aux mêmes mesures ; tokeniseur `src/core/pyTokens.ts`). Propositions (Ctrl+Espace,
+  d'elles-mêmes après « . », « Proposer » sur le téléphone ; ↑ ↓ Entrée Tab Échap, souris,
+  toucher), paramètres de l'appel en cours (le paramètre tapé en gras), documentation au survol
+  et F1 (« ? Doc »). Pour `carnet` : sa documentation, sans Python. Pour le reste (numpy, pandas,
+  matplotlib, scipy, bibliothèque standard, noms du script) : **jedi** (paquet de Pyodide, avec
+  parso, ≈ 1,7 Mo, servis par le site), dans le worker de Python, seulement une fois Python
+  chargé (ou sur Ctrl+Espace / F1 si Python est déjà sur l'appareil) ; les paquets importés ne
+  sont chargés pour jedi que s'ils sont déjà sur l'appareil ; les variables du dernier lancement
+  du script l'aident (`ax.`, `df.`). Une demande à la fois, la plus récente de chaque sorte ;
+  au-delà de 1,5 s, les propositions simples (mots-clés, fonctions de Python, noms du script)
+  sont montrées et celles de jedi arrivent ensuite ; rien pendant qu'un script tourne. Après
+  chaque lancement, jedi se prépare en tâche de fond. Erreur de syntaxe vérifiée par Python
+  (`compile`, rien n'est exécuté) une seconde après la dernière frappe : ligne marquée dans la
+  marge, message sous le code (`python/carnet_aide.py`).
 
 ## 4 quater. Manuscrits (phase C3)
 

@@ -6,9 +6,10 @@
  * the cache `carnet-pyodide-<version>` after the first download (then offline).
  */
 import type { PyodideAPI } from "pyodide";
+import aide from "../../../python/carnet_aide.py?raw";
 import lanceur from "../../../python/carnet_lanceur.py?raw";
 import type { PyManifest } from "../../core/python";
-import type { FromWorker, RunResult, ToWorker } from "./protocol";
+import type { AssistOp, FromWorker, RunResult, ToWorker } from "./protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -96,6 +97,7 @@ async function boot(b: string, packages: string[]): Promise<PyodideAPI> {
     py = await loadPyodide({ indexURL: base, lockFileURL: `${base}pyodide-lock.json`, env: { HOME: "/home/pyodide", MPLBACKEND: "AGG" }, checkAPIVersion: true });
     py.FS.mkdirTree("/carnet");
     py.FS.writeFile("/carnet/carnet_lanceur.py", lanceur);
+    py.FS.writeFile("/carnet/carnet_aide.py", aide);
     py.runPython("import sys; sys.path.insert(0, '/carnet')");
   }
   if (todo.length) {
@@ -116,8 +118,66 @@ function writeFiles(p: PyodideAPI, files: { path: string; data: ArrayBuffer | st
   }
 }
 
-self.onmessage = async (e: MessageEvent<ToWorker>) => {
-  const m = e.data;
+let jedi: Promise<void> | null = null;
+/** Calls of carnet_aide by operation. */
+const ASSIST: Record<AssistOp, string> = {
+  warm: "prechauffer(code, chemin)",
+  complete: "completer(code, ligne, colonne, chemin)",
+  detail: "detailler(code, ligne, colonne, chemin, nom)",
+  signature: "parametres(code, ligne, colonne, chemin)",
+  help: "documenter(code, ligne, colonne, chemin)",
+  syntax: "verifier(code, chemin)",
+};
+
+/** The help of the editor: jedi loaded once, with the packages of the code already on the device. */
+async function assist(m: Extract<ToWorker, { type: "assist" }>): Promise<string | null> {
+  if (!py && !m.boot) return null;
+  const p = await boot(m.base, []);
+  if (m.op !== "syntax") {
+    jedi ??= p.loadPackage(["jedi"], { messageCallback: () => undefined }).then(() => undefined);
+    await jedi;
+    if (!p.FS.analyzePath(`/depot/carnet.py`).exists) {
+      p.FS.mkdirTree("/depot");
+      p.FS.writeFile("/depot/carnet.py", m.carnet);
+      p.FS.writeFile("/depot/.carnet.json", "{}\n");
+    }
+    // numpy, pandas…: loaded for jedi only when they are already stored (never a download for a suggestion).
+    const todo: string[] = [];
+    for (const name of m.packages) {
+      const pkg = manifest?.packages[name];
+      if (!pkg || loaded.has(name)) continue;
+      const hit = await caches
+        .open(cacheName)
+        .then((c) => c.match(`${base}${pkg.file}`))
+        .catch(() => undefined);
+      if (hit) todo.push(name);
+    }
+    if (todo.length) {
+      await p.loadPackage(todo, { messageCallback: () => undefined });
+      todo.forEach((n) => loaded.add(n));
+    }
+  }
+  const g = p.toPy({ code: m.code, ligne: m.line, colonne: m.column, chemin: m.script, nom: m.name ?? "" });
+  try {
+    return p.runPython(`import carnet_aide\ncarnet_aide.${ASSIST[m.op]}`, { globals: g }) as string;
+  } finally {
+    g.destroy();
+  }
+}
+
+// One message at a time: a suggestion never runs in the middle of the start of a script.
+let queue: Promise<void> = Promise.resolve();
+self.onmessage = (e: MessageEvent<ToWorker>) => {
+  queue = queue.then(() => handle(e.data));
+};
+
+async function handle(m: ToWorker) {
+  if (m.type === "assist") {
+    // jedi can fail on odd code: no suggestion, never an error.
+    const json = await assist(m).catch(() => null);
+    post({ type: "assist", id: m.id, json });
+    return;
+  }
   try {
     if (m.type === "run") {
       const p = await boot(m.base, m.packages);
@@ -141,4 +201,4 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
   } catch (err) {
     post({ type: "fatal", id: m.id, message: err instanceof Error ? err.message : String(err) });
   }
-};
+}

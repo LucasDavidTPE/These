@@ -10347,22 +10347,429 @@ ul.biblio-liste {
   font-weight: 800;
 }
 
-.code-editeur textarea {
+/* The editor (0.86.0): a transparent textarea over a coloured copy of the code, same metrics. */
+.code-cadre {
+  position: relative;
+  min-width: 0;
+}
+
+.code-zone {
+  position: relative;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+}
+
+.code-editeur textarea,
+.code-couleurs {
   margin: 0;
   padding: 10px 12px 40px;
   border: 0;
   border-radius: 0;
+  font: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: 0;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 4;
+  font-variant-ligatures: none;
+}
+
+.code-editeur textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   outline: none;
   resize: none;
   background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--texte);
+  overflow: auto;
+}
+
+.code-editeur textarea::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.code-couleurs {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 100%;
+  overflow: visible;
+  background: none;
   color: var(--texte);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.code-couleurs > span {
+  display: inline;
+}
+
+.code-mesure {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
   font: inherit;
-  line-height: inherit;
+  font-variant-ligatures: none;
+}
+
+:root {
+  --py-kw: #8a2f6e;
+  --py-str: #2b6a33;
+  --py-com: #6b6257;
+  --py-num: #985000;
+  --py-dec: #3d6690;
+  --py-blt: #255f8f;
+  --py-carnet: #ab3d26;
+  --py-def: #1c5b73;
+  --py-self: #7a4a72;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --py-kw: #e7a2d6;
+    --py-str: #a9d69d;
+    --py-com: #a99f91;
+    --py-num: #f0b474;
+    --py-dec: #9cc3ea;
+    --py-blt: #8fc6f0;
+    --py-carnet: #f09a7a;
+    --py-def: #84d3e8;
+    --py-self: #d9a3cc;
+  }
+}
+
+:root[data-theme="dark"] {
+  --py-kw: #e7a2d6;
+  --py-str: #a9d69d;
+  --py-com: #a99f91;
+  --py-num: #f0b474;
+  --py-dec: #9cc3ea;
+  --py-blt: #8fc6f0;
+  --py-carnet: #f09a7a;
+  --py-def: #84d3e8;
+  --py-self: #d9a3cc;
+}
+
+.t-kw {
+  color: var(--py-kw);
+}
+.t-str {
+  color: var(--py-str);
+}
+.t-com {
+  color: var(--py-com);
+  font-style: italic;
+}
+.t-num {
+  color: var(--py-num);
+}
+.t-dec {
+  color: var(--py-dec);
+}
+.t-blt {
+  color: var(--py-blt);
+}
+.t-carnet {
+  color: var(--py-carnet);
+}
+.t-def {
+  color: var(--py-def);
+}
+.t-self {
+  color: var(--py-self);
+  font-style: italic;
+}
+
+/* Bold and italic must not change the width of a character (the caret would drift). */
+.t-kw,
+.t-carnet,
+.t-def {
+  font-weight: inherit;
+  text-shadow: 0.35px 0 0 currentColor;
+}
+
+.code-gouttiere span.syntaxe {
+  color: var(--attente);
+  font-weight: 800;
+  text-decoration: underline wavy;
+}
+
+.code-propositions,
+.code-parametres,
+.code-bulle {
+  position: absolute;
+  z-index: 30;
+  background: var(--surface);
+  color: var(--texte);
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  box-shadow: var(--ombre-forte);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.code-propositions {
+  width: min(440px, calc(100% - 8px));
+  overflow: hidden;
+}
+
+.code-propositions.dessus,
+.code-parametres {
+  transform: translateY(-100%);
+}
+
+.code-propositions ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 216px;
+  overflow: auto;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+.code-propositions li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.code-propositions li.actif {
+  background: var(--accent-doux);
+}
+
+.code-propositions li:hover:not(.actif) {
+  background: var(--surface-2);
+}
+
+.code-nom {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-genre {
+  flex: none;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 11.5px;
+  color: var(--discret);
+}
+
+.code-note {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--discret);
+  font-size: 12.5px;
+}
+
+.code-detail {
+  border-top: 1px solid var(--bord);
+  padding: 6px 10px 8px;
+  max-height: 150px;
+  overflow: auto;
+}
+
+.code-detail p,
+.code-bulle p,
+.code-parametres p {
+  margin: 4px 0 0;
+}
+
+.code-signature {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+
+.code-parametres {
+  max-width: min(560px, calc(100% - 8px));
+  padding: 6px 10px;
+}
+
+.code-parametres code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-parametres strong {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.code-bulle {
+  width: min(480px, calc(100% - 8px));
+  max-height: 340px;
+  overflow: auto;
+  padding: 8px 12px 10px;
+  pointer-events: none;
+}
+
+.code-bulle:not(.fixe) {
+  overflow: hidden;
+}
+
+.code-bulle.fixe {
+  pointer-events: auto;
+}
+
+.code-bulle-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.code-doc {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+}
+
+.code-exemple {
+  margin-top: 6px;
   white-space: pre;
   overflow: auto;
-  tab-size: 4;
+  font-size: 12px;
+}
+
+.code-bulle-liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.code-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+}
+
+.code-syntaxe {
+  color: var(--attente);
+  overflow-wrap: anywhere;
+}
+
+.python-onglets {
+  align-self: flex-start;
+}
+
+.python-sortie-panneau {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.python-sortie-panneau[hidden] {
+  display: none;
+}
+
+.python-aide {
+  padding: 12px 16px;
+}
+
+@media (min-width: 900px) {
+  .python-aide {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+  }
+}
+
+.python-aide-tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.aide-python {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.aide-python h2,
+.aide-python h3 {
+  margin: 6px 0 4px;
+}
+
+.aide-recherche {
+  width: 100%;
+}
+
+.aide-fonction {
+  border-top: 1px solid var(--bord);
+  padding: 10px 0 4px;
+  min-width: 0;
+}
+
+.aide-fonction:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.aide-fonction h3,
+.aide-fonction h4 {
+  margin: 0 0 4px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.aide-fonction p,
+.aide-guide p {
+  margin: 4px 0;
+}
+
+.aide-carnet {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-doux);
+}
+
+.aide-exemple pre,
+.aide-code {
+  white-space: pre;
+  overflow: auto;
+  font-size: 12.5px;
+}
+
+.aide-exemple .actions {
+  margin-top: 6px;
+}
+
+.aide-guide h3,
+.aide-guide h4 {
+  margin: 10px 0 2px;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.aide-liens {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.python-aide-page {
+  max-width: 860px;
 }
 
 .python-donnees {
