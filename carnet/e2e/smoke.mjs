@@ -221,6 +221,7 @@ try {
 
       await page.goto(BASE + "#/semaine");
       await page.waitForTimeout(200);
+      await page.click(".vue-semaine >> text=Agenda");
       await page.click("text=+ Ajouter");
       await page.fill(".feuille input >> nth=0", "Rendez-vous du test");
       await page.click(".feuille >> text=Rendez-vous");
@@ -767,6 +768,20 @@ try {
     await ctx.close();
   }
 
+  // Notes of the articles cited in a manuscript, in the order of citation (0.83.2).
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => fail(`notes citées : ${e.message}`));
+    await page.goto(BASE + "#/lectures?etagere=toutes&citees=these");
+    await page.click("text=Leurs notes au pupitre");
+    await page.waitForSelector(".puces-filtre[aria-label='Citées dans un manuscrit'] .puce-filtre.actif", { timeout: 4000 }).catch(() => fail("notes citées : filtre actif"));
+    if (!page.url().includes("citees=these")) fail("notes citées : filtre dans l'adresse");
+    const shown = await page.locator(".notes-groupe-tete h2").allInnerTexts();
+    if (!shown.length) fail("notes citées : des notes affichées");
+    await ctx.close();
+  }
+
   // Week hour by hour: a task blocked on Friday at 10:00 (it moves to Friday's note), a focus session dragged on.
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" });
@@ -774,10 +789,28 @@ try {
     page.on("pageerror", (e) => fail(`semaine en heures : ${e.message}`));
     await page.clock.install({ time: new Date("2026-12-10T09:00:00") });
     await page.goto(BASE + "#/semaine");
-    await page.click(".vue-semaine >> text=Heures");
+    // « Heures » is the view by default (0.83.2).
+    if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"]', { timeout: 3000 }).catch(() => null))) fail("semaine en heures : vue par défaut");
     const friday = page.locator('[data-heures-jour="2026-12-11"]');
+    // A mouse sweep from 15:00 to 16:30 → an appointment of 1 h 30, written to the planning.
+    {
+      const box = await friday.boundingBox();
+      const y = (h) => box.y + (h - 8) * 60 * 0.9;
+      await page.mouse.move(box.x + 30, y(15) + 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 30, y(15.75), { steps: 4 });
+      await page.mouse.move(box.x + 30, y(16.5) - 2, { steps: 4 });
+      await page.mouse.up();
+      if (!(await page.isVisible(".feuille >> text=15:00–16:30"))) fail("semaine en heures : glisser choisit le créneau 15:00–16:30");
+      await page.fill('.moment-rdv input >> nth=0', "Réunion du test");
+      await page.fill('.moment-rdv input >> nth=1', "Bureau B12");
+      await page.click(".feuille >> text=Ajouter le rendez-vous");
+      if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"] .heures-ev >> text=Réunion du test', { timeout: 3000 }).catch(() => null)))
+        fail("semaine en heures : rendez-vous créé");
+    }
     await friday.click({ position: { x: 30, y: 2 * 60 * 0.9 + 10 } });
-    if (!(await page.isVisible("text=Le 11 déc. 2026 à 10:00"))) fail("semaine en heures : un clic sur une heure propose de la bloquer");
+    if (!(await page.isVisible(".feuille >> text=10:00–11:00"))) fail("semaine en heures : un clic sur une heure propose le créneau");
+    await page.click(".moment-mode >> text=Tâche");
     await page.click(".bloc-taches >> text=Relire la section 2.3");
     if (!(await page.waitForSelector('[data-heures-jour="2026-12-11"] .heures-ev.bloc.tache >> text=Relire la section 2.3', { timeout: 3000 }).catch(() => null)))
       fail("semaine en heures : bloc créé");
@@ -795,6 +828,7 @@ try {
     await page.goto(BASE + "#/frise");
     await page.waitForSelector("main h1 >> text=Frise");
     if ((await page.locator("main").innerText()).includes("Relire la section 2.3")) fail("semaine en heures : les blocs restent hors de la Frise");
+    if (!(await page.locator("main").innerText()).includes("Réunion du test")) fail("semaine en heures : le rendez-vous est dans la Frise");
     await ctx.close();
   }
 

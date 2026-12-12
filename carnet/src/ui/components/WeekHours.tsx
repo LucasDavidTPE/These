@@ -2,9 +2,9 @@ import { useRef, useState } from "react";
 import { mediumDay } from "../../core/dates";
 import { choosePhase, setTopic, start as startFocus } from "../../core/focus";
 import { journalPath } from "../../core/journal";
-import { itemJson, itemPath, itemsOnDay, isTimed, nextId, type PlanningItem } from "../../core/planning";
+import { itemJson, itemPath, itemsOnDay, isTimed, nextId, type Category, type PlanningItem } from "../../core/planning";
 import { agendaOn, type AgendaEvent } from "../../core/agenda";
-import { blockItem, blockKind, hourRange, layoutDay, moveBlock, moveTask, resizeBlock, snap, tasksToPlace, toMin, toTime, type BlockKind, type TaskToPlace } from "../../core/timeblocks";
+import { appointmentItem, blockItem, blockKind, hourRange, sweptRange, layoutDay, moveBlock, moveTask, resizeBlock, snap, tasksToPlace, toMin, toTime, type BlockKind, type TaskToPlace } from "../../core/timeblocks";
 import { categoryOf, noteFor, planning } from "../../core/views";
 import { unlockSound } from "../../platform/alert";
 import { useToday, useWs } from "../context";
@@ -25,7 +25,9 @@ export function WeekHours({ days, outlook, onOpen }: { days: string[]; outlook: 
   const { settings: focusCfg } = useFocus();
   const { items, categories } = planning(ws);
   const [shown, setShown] = useState(() => (days.includes(today) ? today : days[0]!));
-  const [picking, setPicking] = useState<{ day: string; start: string } | null>(null);
+  const [picking, setPicking] = useState<{ day: string; start: string; minutes: number | null } | null>(null);
+  /** The moment being swept with the mouse on a day (minutes from midnight). */
+  const [sweep, setSweep] = useState<{ day: string; from: number; to: number } | null>(null);
   const [target, setTarget] = useState<{ day: string; min: number } | null>(null);
   const [resizing, setResizing] = useState<{ id: string; end: number } | null>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -70,6 +72,43 @@ export function WeekHours({ days, outlook, onOpen }: { days: string[]; outlook: 
         { path: journalPath(day), content: r.to },
       ]);
     }
+  };
+
+  const createAppointment = async (day: string, startMin: number, minutes: number, title: string, categorie: string, lieu: string) => {
+    const id = nextId(planning(ws).items.map((i) => i.id));
+    await ws.write(itemPath(id), itemJson(appointmentItem(id, day, toTime(snap(startMin)), minutes, title, categorie, lieu)));
+  };
+
+  /** Press on a free moment: a click opens it (an hour), a drag sweeps the moment (mouse). */
+  const startSweep = (e: React.PointerEvent<HTMLDivElement>, day: string) => {
+    if (e.target !== e.currentTarget || e.button !== 0) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const minAt = (y: number) => range.from * 60 + (y - r.top) / PX;
+    const y0 = e.clientY;
+    const from = minAt(y0);
+    let to = from;
+    let moved = false;
+    const mouse = e.pointerType === "mouse";
+    const move = (m: PointerEvent) => {
+      if (!mouse) return;
+      if (Math.abs(m.clientY - y0) > 6) moved = true;
+      to = minAt(m.clientY);
+      if (moved) setSweep({ day, from, to });
+    };
+    const end = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      setSweep(null);
+      if (ev.type === "pointercancel") return;
+      if (moved) {
+        const sw = sweptRange(from, to);
+        setPicking({ day, start: toTime(sw.start), minutes: sw.minutes });
+      } else setPicking({ day, start: toTime(Math.floor(from / 30) * 30), minutes: null });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   };
 
   const onDrop = (e: React.DragEvent) => {
@@ -127,8 +166,8 @@ export function WeekHours({ days, outlook, onOpen }: { days: string[]; outlook: 
         ))}
       </div>
       <div className="heures" style={{ ["--hauteur" as string]: `${(range.to - range.from) * 60 * PX}px` }}>
-        <div className="heures-tete" aria-hidden>
-          <span />
+        <div className="heures-tete">
+          <span aria-hidden />
           {days.map((d, n) => (
             <a key={d} href={`#/jour/${d}`} className={`${d === today ? "aujourdhui" : ""}${d === shown ? " montre" : ""}`}>
               {DAY_NAMES[n]} <strong>{Number(d.slice(8))}</strong>
@@ -162,14 +201,20 @@ export function WeekHours({ days, outlook, onOpen }: { days: string[]; outlook: 
               key={day}
               className={`heures-jour${day === today ? " aujourdhui" : ""}${day === shown ? " montre" : ""}`}
               data-heures-jour={day}
-              onClick={(e) => {
-                if (e.target !== e.currentTarget) return;
-                const r = e.currentTarget.getBoundingClientRect();
-                const min = range.from * 60 + (e.clientY - r.top) / PX;
-                setPicking({ day, start: toTime(Math.floor(min / 30) * 30) });
-              }}
-              aria-label={`Bloquer un moment le ${mediumDay(day)}`}
+              onPointerDown={(e) => startSweep(e, day)}
+              role="group"
+              aria-label={`Ajouter un rendez-vous ou bloquer un moment le ${mediumDay(day)}`}
             >
+              {sweep?.day === day
+                ? (() => {
+                    const sw = sweptRange(sweep.from, sweep.to);
+                    return (
+                      <span className="heures-selection" style={{ top: (sw.start - range.from * 60) * PX, height: sw.minutes * PX }} aria-hidden>
+                        {toTime(sw.start)}–{toTime(sw.start + sw.minutes)}
+                      </span>
+                    );
+                  })()
+                : null}
               {day === today && nowMin >= range.from * 60 && nowMin <= range.to * 60 ? <span className="heures-maintenant" style={{ top: (nowMin - range.from * 60) * PX }} aria-hidden /> : null}
               {target?.day === day ? <span className="heures-cible" style={{ top: (target.min - range.from * 60) * PX, height: 60 * PX }} aria-hidden /> : null}
               {layoutDay(evs[day]!.map((x) => ({ item: x, start: x.start, end: x.end }))).map(({ item: x, lane, lanes }) => {
@@ -226,7 +271,7 @@ export function WeekHours({ days, outlook, onOpen }: { days: string[]; outlook: 
 
       <aside className="a-placer carte">
         <h2>À placer</h2>
-        <p className="discret petit">Glisser sur l'agenda, ou toucher une heure libre.</p>
+        <p className="discret petit">Glisser sur l'agenda, ou toucher une heure libre (un rendez-vous, une tâche, une session). À la souris, tirer sur une journée choisit la durée.</p>
         <ul>
           <li>
             <span
@@ -261,11 +306,17 @@ export function WeekHours({ days, outlook, onOpen }: { days: string[]; outlook: 
       </aside>
 
       {picking ? (
-        <BlockPicker
+        <MomentPicker
           day={picking.day}
           start={picking.start}
+          swept={picking.minutes}
           tasks={toPlace}
+          categories={categories}
           focusMinutes={focusCfg.focus}
+          onAppointment={(title, minutes, categorie, lieu) => {
+            void createAppointment(picking.day, toMin(picking.start), minutes, title, categorie, lieu);
+            setPicking(null);
+          }}
           onPick={(text, kind, minutes, task) => {
             void create(picking.day, toMin(picking.start), minutes, text, kind, task);
             setPicking(null);
@@ -277,72 +328,135 @@ export function WeekHours({ days, outlook, onOpen }: { days: string[]; outlook: 
   );
 }
 
-const LENGTHS = [30, 45, 60, 90, 120, 180];
+const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240];
+const lengthLabel = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ""}`);
 
-function BlockPicker({
+type Mode = "rdv" | "tache" | "concentration";
+
+/** A free moment of the week: an appointment (by default), a task or a focus session. */
+function MomentPicker({
   day,
   start,
+  swept,
   tasks,
+  categories,
   focusMinutes,
+  onAppointment,
   onPick,
   onClose,
 }: {
   day: string;
   start: string;
+  /** Length swept with the mouse (null: a click). */
+  swept: number | null;
   tasks: TaskToPlace[];
+  categories: readonly Category[];
   focusMinutes: number;
+  onAppointment: (title: string, minutes: number, categorie: string, lieu: string) => void;
   onPick: (text: string, kind: BlockKind, minutes: number, task?: TaskToPlace) => void;
   onClose: () => void;
 }) {
-  const [minutes, setMinutes] = useState(60);
-  const [focus, setFocus] = useState(false);
+  const [mode, setMode] = useState<Mode>("rdv");
+  const [minutes, setMinutes] = useState(swept ?? 60);
   const [text, setText] = useState("");
-  const kind: BlockKind = focus ? "concentration" : "tache";
-  const length = focus && minutes === 60 ? focusMinutes : minutes;
+  const [lieu, setLieu] = useState("");
+  const active = categories.filter((c) => c.active);
+  const [categorie, setCategorie] = useState(() => (active.some((c) => c.id === "reunion") ? "reunion" : (active[0]?.id ?? "")));
+  const lengths = LENGTHS.includes(minutes) ? LENGTHS : [...LENGTHS, minutes].sort((a, b) => a - b);
+  const length = mode === "concentration" && minutes === 60 && swept === null ? focusMinutes : minutes;
+  const end = toTime(Math.min(toMin(start) + length, 23 * 60 + 59));
   return (
-    <Dialog title={`Le ${mediumDay(day)} à ${start}`} onClose={onClose}>
+    <Dialog title={`Le ${mediumDay(day)}, ${start}–${end}`} onClose={onClose}>
       <div className="bloc-choix">
-        <div className="ligne">
-          <label>
-            Durée
-            <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-              {LENGTHS.map((m) => (
-                <option key={m} value={m}>
-                  {m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ""}`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="case">
-            <input type="checkbox" checked={focus} onChange={(e) => setFocus(e.target.checked)} /> En session de concentration
-          </label>
+        <div className="segments moment-mode" role="group" aria-label="Que mettre à ce moment">
+          {(
+            [
+              ["rdv", "Rendez-vous"],
+              ["tache", "Tâche"],
+              ["concentration", "Concentration"],
+            ] as const
+          ).map(([m, label]) => (
+            <button key={m} type="button" className={mode === m ? "actif" : ""} aria-pressed={mode === m} onClick={() => setMode(m)}>
+              {label}
+            </button>
+          ))}
         </div>
-        {tasks.length ? (
+        <label>
+          Durée
+          <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+            {lengths.map((m) => (
+              <option key={m} value={m}>
+                {lengthLabel(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {mode === "rdv" ? (
+          <form
+            className="moment-rdv"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (text.trim()) onAppointment(text, minutes, categorie, lieu);
+            }}
+          >
+            <label>
+              Quoi
+              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Réunion avec le directeur, séminaire…" />
+            </label>
+            <div className="ligne">
+              <label>
+                <span>
+                  Où <span className="discret">(facultatif)</span>
+                </span>
+                <input value={lieu} onChange={(e) => setLieu(e.target.value)} placeholder="Bureau, salle, visio…" />
+              </label>
+              {active.length ? (
+                <label>
+                  Catégorie
+                  <select value={categorie} onChange={(e) => setCategorie(e.target.value)}>
+                    {active.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nom}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+            </div>
+            <button className="bouton principal" type="submit" disabled={!text.trim()}>
+              Ajouter le rendez-vous
+            </button>
+          </form>
+        ) : (
           <>
-            <p className="petit discret">Une tâche de la semaine :</p>
-            <ul className="bloc-taches">
-              {tasks.map((t) => (
-                <li key={`${t.day}-${t.line}`}>
-                  <button className="bouton" onClick={() => onPick(t.text, kind, length, t)}>
-                    <Icon name="tache" size={16} /> {t.text}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {mode === "tache" && tasks.length ? (
+              <>
+                <p className="petit discret">Une tâche de la semaine :</p>
+                <ul className="bloc-taches">
+                  {tasks.map((t) => (
+                    <li key={`${t.day}-${t.line}`}>
+                      <button className="bouton" onClick={() => onPick(t.text, "tache", length, t)}>
+                        <Icon name="tache" size={16} /> {t.text}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            <form
+              className="ligne"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (text.trim() || mode === "concentration") onPick(text, mode === "concentration" ? "concentration" : "tache", length);
+              }}
+            >
+              <input value={text} onChange={(e) => setText(e.target.value)} placeholder={mode === "concentration" ? "Sujet (facultatif)" : "Autre chose…"} aria-label={mode === "concentration" ? "Sujet de la session" : "Autre chose à bloquer"} />
+              <button className="bouton principal" type="submit" disabled={!text.trim() && mode !== "concentration"}>
+                Bloquer
+              </button>
+            </form>
           </>
-        ) : null}
-        <form
-          className="ligne"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (text.trim() || focus) onPick(text, kind, length);
-          }}
-        >
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={focus ? "Sujet (facultatif)" : "Autre chose…"} aria-label="Autre chose à bloquer" />
-          <button className="bouton principal" type="submit" disabled={!text.trim() && !focus}>
-            Bloquer
-          </button>
-        </form>
+        )}
       </div>
     </Dialog>
   );

@@ -41,6 +41,26 @@ export function blockItem(id: string, day: string, start: string, minutes: numbe
   });
 }
 
+/**
+ * An appointment of `minutes` from `start` on `day` (a plain timed planning item, like one made in
+ * the planning: not a block), in a category (« reunion » by default), with its place in its notes.
+ */
+export function appointmentItem(id: string, day: string, start: string, minutes: number, title: string, categorie = "reunion", lieu = ""): PlanningItem {
+  const s = Math.min(toMin(start), 23 * 60 + 45);
+  const e = Math.min(s + Math.max(15, minutes), 23 * 60 + 59);
+  const place = lieu.trim();
+  return emptyItem(id, day, { titre: title.trim() || "Rendez-vous", categorie, heureDebut: toTime(s), heureFin: toTime(e), notes: place ? `Lieu : ${place}` : "" });
+}
+
+/** The time range swept by a drag on a day, snapped to 15 minutes: 15 minutes at least, in the day. */
+export function sweptRange(fromMin: number, toMinute: number): { start: number; minutes: number } {
+  const a = Math.max(0, Math.min(fromMin, toMinute));
+  const b = Math.min(24 * 60 - 1, Math.max(fromMin, toMinute));
+  const start = Math.floor(a / 15) * 15;
+  const end = Math.max(start + 15, Math.ceil(b / 15) * 15);
+  return { start, minutes: end - start };
+}
+
 /** The same block moved to another day and start, same length. */
 export function moveBlock(i: PlanningItem, day: string, start: string): PlanningItem {
   const len = toMin(i.heureFin) - toMin(i.heureDebut);

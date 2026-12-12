@@ -220,4 +220,8 @@ describe("other orders of the reading list", () => {
     expect(ids("annee")).toEqual(["BIB-004", "BIB-001", "BIB-003", "BIB-002"]);
     expect(ids("auteur")).toEqual(["BIB-003", "BIB-004", "BIB-001", "BIB-002"]);
   });
+  it("best ranked first (Q1 / A*), the unsaid last", () => {
+    const ranked = list.map((x, i) => ({ ...x, ref: { ...x.ref, classement: ["B", "", "Q1", "Non classée"][i]! } }));
+    expect(sortRanked(ranked, "classement", notes, last).map((x) => x.ref.id)).toEqual(["BIB-003", "BIB-001", "BIB-004", "BIB-002"]);
+  });
 });

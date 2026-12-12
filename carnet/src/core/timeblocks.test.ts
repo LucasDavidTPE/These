@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockItem, blockKind, hourRange, isBlock, layoutDay, moveBlock, moveTask, resizeBlock, snap, tasksToPlace, toMin, toTime } from "./timeblocks";
+import { appointmentItem, blockItem, sweptRange, blockKind, hourRange, isBlock, layoutDay, moveBlock, moveTask, resizeBlock, snap, tasksToPlace, toMin, toTime } from "./timeblocks";
 import { emptyItem } from "./planning";
 import { tasks } from "./journal";
 
@@ -71,5 +71,21 @@ describe("time blocks", () => {
     expect(tasks(r.from).map((t) => t.text)).toEqual(["A"]);
     expect(tasks(r.to).map((t) => t.text)).toEqual(["C", "B"]);
     expect(moveTask(from, 99, "x")).toEqual({ from, to: "x" });
+  });
+
+  it("makes an appointment: a timed item, not a block, with its place", () => {
+    const a = appointmentItem("PH-0009", "2026-12-14", "10:00", 90, "  Réunion avec le directeur ", "reunion", " Bureau 214 ");
+    expect(a).toMatchObject({ id: "PH-0009", debut: "2026-12-14", fin: "2026-12-14", heureDebut: "10:00", heureFin: "11:30", titre: "Réunion avec le directeur", categorie: "reunion", notes: "Lieu : Bureau 214", lien: null });
+    expect(isBlock(a)).toBe(false);
+    expect(appointmentItem("PH-1", "2026-12-14", "23:50", 60, "").titre).toBe("Rendez-vous");
+    expect(appointmentItem("PH-1", "2026-12-14", "23:50", 60, "x").heureFin).toBe("23:59");
+    expect(appointmentItem("PH-1", "2026-12-14", "09:00", 5, "x").heureFin).toBe("09:15");
+  });
+
+  it("turns a drag on a day into a range snapped to 15 minutes, either direction", () => {
+    expect(sweptRange(9 * 60 + 7, 10 * 60 + 20)).toEqual({ start: 9 * 60, minutes: 90 });
+    expect(sweptRange(10 * 60 + 20, 9 * 60 + 7)).toEqual({ start: 9 * 60, minutes: 90 });
+    expect(sweptRange(600, 600)).toEqual({ start: 600, minutes: 15 });
+    expect(sweptRange(-30, 20)).toEqual({ start: 0, minutes: 30 });
   });
 });

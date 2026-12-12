@@ -101,6 +101,8 @@ export interface NotesFilter {
   withNote?: boolean;
   /** Only the notes without a tag (still to sort). */
   untagged?: boolean;
+  /** Only the notes of these references (e.g. those cited in a manuscript). */
+  within?: ReadonlySet<string> | null;
 }
 
 export function filterNotes(list: readonly LibraryNote[], f: NotesFilter): LibraryNote[] {
@@ -111,6 +113,7 @@ export function filterNotes(list: readonly LibraryNote[], f: NotesFilter): Libra
     if (f.colors?.length && !f.colors.includes(a.color)) return false;
     if (f.tags?.length && !f.tags.every((t) => a.tags.includes(t))) return false;
     if (f.refs?.length && !f.refs.includes(refId)) return false;
+    if (f.within && !f.within.has(refId)) return false;
     if (f.axis !== undefined && f.axis !== null && ref?.axe !== f.axis) return false;
     if (f.withNote && !a.note.trim()) return false;
     if (f.untagged && a.tags.length) return false;

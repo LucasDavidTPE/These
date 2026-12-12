@@ -452,3 +452,8 @@ These/                    ← dossier choisi une fois par PC
       incorporés à télécharger ; suggestion de la figure du Carnet à la légende proche ; « Plus
       ancienne que son script » ; bilan « n avec leur source · m sans », filtre, badges, sources
       dans `legendes.txt`
+- [x] 0.83.1 : un clic sur le logo du menu le réduit ou le déploie
+- [x] 0.83.2 : Semaine en heures par défaut, rendez-vous créés d'un clic ou d'un glisser sur une
+      heure libre (quoi, où, catégorie, durée) ; type de document (`typeRis`) et classement
+      (`classement` : Q1, A*, B…) facultatifs sur la fiche, pastilles, filtres et ordre dans Lectures ;
+      filtre « Citées dans » des Notes de lecture, dans l'ordre de citation, pour le pupitre

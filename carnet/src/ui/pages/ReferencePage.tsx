@@ -1,3 +1,4 @@
+import { KINDS, RANKINGS, kindCode, kindLabel, normalizeRanking } from "../../core/referenceKind";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { dayOf } from "../../core/dates";
 import {
@@ -57,6 +58,41 @@ function AutoText({ value, onSave, rows = 3, placeholder }: { value: string; onS
     <>
       <textarea rows={rows} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />
       <MathPreview text={v} />
+    </>
+  );
+}
+
+/** The ranking of the journal or conference, saved when leaving the field; suggestions Q1…C. */
+function RankingField({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const [v, setV] = useState(value);
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    setV(value);
+  }
+  const commit = () => {
+    const n = normalizeRanking(v);
+    if (n !== value) onSave(n);
+    setV(n);
+  };
+  return (
+    <>
+      <input
+        list="classements"
+        value={v}
+        placeholder="Q1, A*, B…"
+        size={9}
+        onChange={(e) => setV(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      />
+      <datalist id="classements">
+        {RANKINGS.map(([r, hint]) => (
+          <option key={r} value={r}>
+            {hint}
+          </option>
+        ))}
+      </datalist>
     </>
   );
 }
@@ -293,6 +329,22 @@ export function ReferencePage({ id, toPhotos = false }: { id: string; toPhotos?:
                 </option>
               ))}
             </select>
+          </label>
+          <label className="champ" title="Facultatif : écrit aussi par l'import Zotero ou Crossref, et repris dans les exports BibTeX et RIS">
+            Type
+            <select value={kindCode(r.typeRis)} onChange={(e) => void save({ typeRis: e.target.value })}>
+              <option value="">—</option>
+              {r.typeRis.trim() && !kindLabel(r.typeRis) ? <option value={kindCode(r.typeRis)}>{r.typeRis.trim()}</option> : null}
+              {KINDS.map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="champ" title="Facultatif : quartile de la revue (SJR, JCR), rang CORE ou HCERES, ou ce que tu veux">
+            Classement
+            <RankingField value={r.classement} onSave={(v) => void save({ classement: v })} />
           </label>
           {r.statut === "Lu" ? (
             <label className="champ">

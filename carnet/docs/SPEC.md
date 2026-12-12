@@ -74,7 +74,7 @@ carnet/
 | `planning/.supprimes/` | éléments supprimés (jamais effacés) |
 | `boite/2026-11-28-143005.md` | une capture |
 | `.conflits/<date>/<chemin>` | autre version d'un fichier modifié sur deux appareils |
-| `bibliotheque/references/BIB-001.json` | une référence (format de l'ancienne appli ; le Carnet ne modifie que statut, date de lecture, priorité, mois, commentaire, fiche) |
+| `bibliotheque/references/BIB-001.json` | une référence (format de l'ancienne appli ; le Carnet ne modifie que statut, date de lecture, priorité, mois, type, classement, commentaire, fiche) |
 | `bibliotheque/demandes/DEM-001.json` | une demande de document (format de l'ancienne appli) |
 | `bibliotheque/parametres.json` | plan de lecture (début, nombre de mois, barème) |
 | `bibliotheque/photos/BIB-001/2026-11-28-143005.jpg` | une page annotée (JPEG ≤ 1600 px) |
@@ -141,7 +141,11 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
   `lien: { module: "bloc", id: "tache" | "concentration" }`, que la Frise ignore. Une tâche bloquée
   un autre jour (aujourd'hui ou plus tard) passe dans la note de ce jour. Les blocs et rendez-vous se
   déplacent par glisser et s'allongent par leur bord bas (pas de 15 min) ; un bloc de concentration
-  du jour a un bouton « Démarrer » (Semaine et Aujourd'hui).
+  du jour a un bouton « Démarrer » (Semaine et Aujourd'hui). Depuis le 12/12/2026 (demandé par
+  Lucas), « Heures » est la vue par défaut, et une heure libre crée d'abord un **rendez-vous** (quoi,
+  où, catégorie, durée) : un élément du planning à heures ordinaire, sans `lien`, que la Frise et
+  l'ancienne appli montrent. Sur PC, glisser la souris sur une colonne choisit le créneau (pas de
+  15 min) ; un clic ouvre à la demi-heure. « Tâche » et « Concentration » restent dans la même fenêtre.
 - **Fermer la journée** (`#/soir`, 10/12/2026, choisi par Lucas) : rituel du soir en quatre temps,
   proposé sur Aujourd'hui à partir de 16 h. Ce qui a été fait (tâches cochées, concentration) ; un
   sort pour chaque tâche restante : le prochain jour ouvré (« Demain », ou « Lundi » le vendredi),
@@ -231,7 +235,18 @@ l'écriture, les essais, le suivi). Thème sombre « forêt de nuit » avec les 
 - **Lectures** : étagères « À lire » (classée par le score de l'ancien classeur : priorité, mois du
   plan, retard, TFE, vérification, PDF libre), « En cours », « Lues » (les plus récentes d'abord),
   « Toutes » ; filtre par auteur, titre, clé. État (en retard, ce mois-ci…) et temps estimé.
-- **Fiche** : statut (« Lu » note la date du jour), priorité, mois du plan ; doi.org, lien, Scholar ;
+- **Type et classement** (12/12/2026, demandé par Lucas), facultatifs : le type (article de revue,
+  de conférence, chapitre, livre, thèse, rapport, norme…) est le champ `typeRis` déjà écrit par les
+  imports Zotero et Crossref (code RIS, repris par les exports) ; le classement est un texte libre
+  `classement` (suggestions Q1–Q4, A*, A+, A, B, C, « Non classée »). Pastilles dans Lectures
+  (« conf. », « Q1 »…), filtres par type et par groupe de classement (Q1 · A* · A+, Q2 · A…), ordre
+  « Classement ».
+- **Notes des articles cités** (12/12/2026, demandé par Lucas) : dans Notes de lecture, le filtre
+  « Citées dans » (un manuscrit dont la bibliographie est connue) ne garde que les notes des articles
+  qu'il cite ; regroupées par référence, dans l'ordre de première citation, et le pupitre les suit
+  dans cet ordre (J, K). Dans la requête : `citees=<projet>` (aussi dans les vues enregistrées).
+  Depuis Lectures filtrée « Citées dans », le lien « Leurs notes au pupitre ».
+- **Fiche** : statut (« Lu » note la date du jour), priorité, mois du plan, type, classement ; doi.org, lien, Scholar ;
   « Ouvrir le PDF » sur le PC (le fichier est cherché dans `bibliotheque/pdf/`, `pdf/` puis à la
   racine du dossier choisi dans Réglages → Fichiers sur ce PC) ; paragraphes pour l'état de l'art ;
   photos des pages annotées ; commentaire et fiche de lecture enregistrés en quittant le champ.

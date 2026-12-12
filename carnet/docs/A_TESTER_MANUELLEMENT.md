@@ -726,3 +726,18 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     « Non » ne la repropose plus (aussi sur l'autre PC après synchro). Le bilan « n figures · x
     avec leur source · y sans » et le filtre ; « Tout en .zip » → `legendes.txt` liste les
     sources sous chaque légende. Thème sombre et téléphone (393 px) : rien ne déborde.
+89. **Rendez-vous dans la Semaine** : ouvrir Semaine → la vue « Heures » s'ouvre d'elle-même. Sur
+    PC, glisser la souris de 10 h à 11 h 30 dans une colonne → la fenêtre propose 1 h 30 ; écrire
+    « Réunion avec le directeur », lieu « bureau B12 », catégorie, « Ajouter le rendez-vous » → le
+    bloc s'affiche de 10 h à 11 h 30, et aussi dans la Frise et l'ancienne appli (planning). Un
+    simple clic sur 14 h → à 14 h, 1 h. Sur le téléphone : toucher une heure libre → même fenêtre.
+    « Tâche » et « Concentration » marchent comme avant. Thème sombre : la sélection se voit.
+90. **Type et classement d'une référence** : une fiche → Type « Article de conférence »,
+    Classement « a* » → devient « A* » en quittant le champ. Lectures : pastilles « conf. » et
+    « A* » ; filtre « Tous les types » → « Article de conférence » ; pastille « Q1 · A* · A+ » ;
+    ordre « Classement (Q1, A* d'abord) ». Une référence importée de Zotero montre déjà son type.
+    L'export BibTeX de cette référence est en `@inproceedings`.
+91. **Notes des articles cités au pupitre** : Lectures → « Citées dans : Thèse » → « Leurs notes au
+    pupitre » → Notes avec la pastille « Thèse » active, les articles dans l'ordre de citation du
+    manuscrit. Cliquer la première note → le pupitre ; J passe aux suivantes, d'article en article,
+    dans cet ordre. « Tout afficher » enlève le filtre ; recharger la page le garde (adresse).

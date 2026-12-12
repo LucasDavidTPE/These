@@ -24,7 +24,7 @@ export function WeekPage({ start, focus }: { start?: string; focus?: string }) {
   // « ?element=PH-0003 » (from the search) opens the item.
   const [open, setOpen] = useState<PlanningItem | { day: string } | null>(() => (focus ? (items.find((i) => i.id === focus) ?? null) : null));
   const [target, setTarget] = useState<string | null>(null);
-  const [view, setView] = useState<"agenda" | "heures">(() => (prefs.get("carnet.semaine.vue") === "heures" ? "heures" : "agenda"));
+  const [view, setView] = useState<"agenda" | "heures">(() => (prefs.get("carnet.semaine.vue") === "agenda" ? "agenda" : "heures"));
   const chooseView = (v: "agenda" | "heures") => {
     setView(v);
     prefs.set("carnet.semaine.vue", v);

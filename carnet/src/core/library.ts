@@ -10,6 +10,7 @@
  * New in the Carnet: photos of annotated pages (`bibliotheque/photos/BIB-001/…jpg`) and
  * state-of-the-art paragraphs (`bibliotheque/paragraphes/…md`).
  */
+import { rankingOrder } from "./referenceKind";
 import { isDay } from "./dates";
 import { linksAsText } from "./markdown";
 import { stableJson } from "./store/files";
@@ -62,6 +63,10 @@ export interface Reference {
   voirAussi: string;
   /** Link to the PDF on kDrive (opens it on the phone, where the PC's folder is out of reach). */
   lienKdrive: string;
+  /** Kind of document, as an RIS code (JOUR, CONF…): written by the Zotero and Crossref imports, or by hand. "" = not said. */
+  typeRis: string;
+  /** Free ranking of the journal or conference: « Q1 », « A* », « B »… "" = not said. */
+  classement: string;
 }
 
 export interface LibraryParameters {
@@ -126,6 +131,8 @@ export function parseReference(id: string, text: string): Reference {
     commentObtenir: txt(r.commentObtenir),
     voirAussi: txt(r.voirAussi),
     lienKdrive: txt(r.lienKdrive),
+    typeRis: txt(r.typeRis),
+    classement: txt(r.classement),
   };
 }
 
@@ -276,11 +283,11 @@ export interface RankedReference {
   hours: number;
 }
 
-export type ReferenceOrder = "priorite" | "annotees" | "notes" | "annee" | "auteur";
+export type ReferenceOrder = "priorite" | "annotees" | "notes" | "annee" | "auteur" | "classement";
 
 /**
  * Another order for the list: the references annotated most recently, the most annotated, the
- * newest, or by first author; ties keep the order given (the priority).
+ * newest, by first author, or the best ranked (Q1, A*) first; ties keep the order given (the priority).
  */
 export function sortRanked(list: readonly RankedReference[], by: ReferenceOrder, notes: ReadonlyMap<string, number>, lastNote: ReadonlyMap<string, string>): RankedReference[] {
   const key = (r: RankedReference): [number | string, number | string] => {
@@ -293,6 +300,8 @@ export function sortRanked(list: readonly RankedReference[], by: ReferenceOrder,
         return [r.ref.annee ?? 0, 0];
       case "auteur":
         return [0, r.ref.auteurs.trim() ? r.citation.toLocaleLowerCase("fr") : "\uffff"];
+      case "classement":
+        return [-rankingOrder(r.ref.classement), 0];
       default:
         return [0, 0];
     }

@@ -21,6 +21,7 @@ describe("saved views of the notes", () => {
       excerpts: true,
     });
     expect(q).toBe("q=module&couleur=vert&couleur=rose&etiquette=calage&etiquette=aucune&axe=2&ref=BIB-001&commentaire=1&par=etiquette&vue=tableau&colonnes=couleur&cases=extraits");
+    expect(notesQuery({ ...plain, cited: "these" })).toBe("citees=these");
     // The columns and cells of the table only matter in the table.
     expect(notesQuery({ ...plain, matrixBy: "couleur", excerpts: true })).toBe("");
   });

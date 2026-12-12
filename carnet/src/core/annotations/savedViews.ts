@@ -21,6 +21,8 @@ export interface NotesState {
   axis: number | null;
   refs: readonly string[];
   withNote: boolean;
+  /** Only the references cited in this manuscript (its folder name). */
+  cited?: string;
   by: string;
   view: string;
   matrixBy: string;
@@ -36,6 +38,7 @@ export function notesQuery(s: NotesState): string {
   if (s.untagged) q.append("etiquette", "aucune");
   if (s.axis) q.set("axe", String(s.axis));
   for (const r of s.refs) q.append("ref", r);
+  if (s.cited) q.set("citees", s.cited);
   if (s.withNote) q.set("commentaire", "1");
   if (s.by !== "reference") q.set("par", s.by);
   if (s.view !== "liste") q.set("vue", s.view);

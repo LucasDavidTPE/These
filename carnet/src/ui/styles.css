@@ -10716,3 +10716,81 @@ ul.biblio-liste {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* The moment swept with the mouse on a day of the hour view, and the dialog that opens on it. */
+.heures-selection {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 1.5px dashed var(--accent);
+  color: var(--texte);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.heures-jour {
+  touch-action: pan-y;
+}
+
+.moment-mode {
+  align-self: flex-start;
+}
+
+.moment-rdv {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.moment-rdv label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.moment-rdv .ligne label {
+  flex: 1 1 180px;
+}
+
+.moment-rdv .ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.moment-rdv .bouton.principal {
+  align-self: flex-start;
+}
+
+/* ---- Kind and ranking of a reference (0.83.2): a badge per ranking group, text in --texte for contrast. */
+.badge.classement {
+  margin-left: 4px;
+  font-weight: 600;
+  color: var(--texte);
+  background: color-mix(in srgb, var(--texte) 8%, var(--surface));
+}
+.badge.classement.rang-0 {
+  background: color-mix(in srgb, var(--succes) 22%, var(--surface));
+}
+.badge.classement.rang-1 {
+  background: color-mix(in srgb, var(--succes) 12%, var(--surface));
+}
+.badge.classement.rang-2 {
+  background: color-mix(in srgb, var(--attente) 18%, var(--surface));
+}
+.badge.classement.rang-3 {
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+}
+.genre-filtre select {
+  width: auto;
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+}

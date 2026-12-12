@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { bibliographies } from "../../core/manuscriptBiblio";
 import {
   annotationsOf,
   colorNames,
@@ -70,9 +71,14 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [axis, setAxis] = useState<number | null>(() => Number(initial?.get("axe")) || null);
   const [refs, setRefs] = useState<string[]>(() => initial?.getAll("ref") ?? []);
   const [withNote, setWithNote] = useState(() => initial?.get("commentaire") === "1");
+  // « Citées dans » a manuscript: only the notes of its bibliography, in the order of citation.
+  const bibs = bibliographies(ws).filter((b) => b.biblio.refs.length);
+  const [cited, setCited] = useState<string>(() => initial?.get("citees") ?? "");
+  const bib = bibs.find((b) => b.projet === cited) ?? null;
+  const citeRank = new Map((bib?.biblio.refs ?? []).map((r) => [r.id, r.rang]));
   const [untagged, setUntagged] = useState(() => initial?.get("etiquette") === "aucune");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0);
+  const activeFilters = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0) + (bib ? 1 : 0);
   const [by, setBy] = useState<GroupBy>(() => GROUPS.find(([g]) => g === initial?.get("par"))?.[0] ?? "reference");
   const [selected, setSelected] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -84,12 +90,12 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const [naming, setNaming] = useState<string | null>(null);
   const [excerpts, setExcerpts] = useState(() => initial?.get("cases") === "extraits");
 
-  const filter = { colors, tags: chosenTags, axis, refs, text, withNote, untagged };
+  const filter = { colors, tags: chosenTags, axis, refs, text, withNote, untagged, within: bib ? new Set(citeRank.keys()) : null };
   const views = parseSavedViews(ws.read(SAVED_VIEWS_PATH));
   const plan = parsePlan(ws.read(PLAN_PATH));
   const inPlan = placements(plan);
   const planNumbers = numbering(plan);
-  const query = notesQuery({ text, colors, tags: chosenTags, untagged, axis, refs, withNote, by, view, matrixBy, excerpts });
+  const query = notesQuery({ text, colors, tags: chosenTags, untagged, axis, refs, withNote, cited: bib?.projet, by, view, matrixBy, excerpts });
   const saveViews = (v: SavedView[]) => void ws.write(SAVED_VIEWS_PATH, savedViewsJson(v));
   const list = filterNotes(all, filter);
   // Sorting one by one: the notes without a tag among those shown, or all of them when every one has a tag.
@@ -99,7 +105,9 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   };
   const [queue, setQueue] = useState<string[] | null>(() => (view === "trier" ? toSort() : null));
   const untaggedCount = filterNotes(all, { ...filter, untagged: true }).length;
-  const groups = groupNotes(list, by, names);
+  const grouped = groupNotes(list, by, names);
+  // Cited in a manuscript and grouped by reference: the articles in the order the manuscript cites them.
+  const groups = bib && by === "reference" ? [...grouped].sort((a, b) => (citeRank.get(a.notes[0]?.refId ?? "") ?? 1e9) - (citeRank.get(b.notes[0]?.refId ?? "") ?? 1e9)) : grouped;
   // The pupitre: the notes of the list in their page, beside it on a wide screen.
   const desk = usePupitre();
   const wideScreen = useMedia("(min-width: 1100px)");
@@ -112,7 +120,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
   const at = focusedKey ? sequence.indexOf(focusedKey) : -1;
   const shownUpTo = Math.max(limit, at + 1);
 
-  const filtered = colors.length + chosenTags.length + refs.length + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0) > 0;
+  const filtered = colors.length + chosenTags.length + refs.length + (bib ? 1 : 0) + (axis ? 1 : 0) + (text.trim() ? 1 : 0) + (withNote ? 1 : 0) + (untagged ? 1 : 0) > 0;
   const nRefs = new Set(list.map((n) => n.refId)).size;
   // Counts on what the other filters leave, so that a chip never promises notes that are not there.
   const colorCounts = new Map<string, number>();
@@ -329,6 +337,26 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                   ) : null}
                 </div>
               ) : null}
+              {bibs.length ? (
+                <div className="puces-filtre" role="group" aria-label="Citées dans un manuscrit">
+                  <span className="petit discret">Citées dans :</span>
+                  {bibs.map((b) => {
+                    const ids = new Set(b.biblio.refs.map((r) => r.id));
+                    const n = filterNotes(all, { ...filter, within: ids }).length;
+                    return (
+                      <button
+                        key={b.projet}
+                        className={`puce-filtre${bib?.projet === b.projet ? " actif" : ""}`}
+                        aria-pressed={bib?.projet === b.projet}
+                        title={bib?.projet === b.projet ? "Enlever ce filtre" : `Les notes des articles cités dans « ${b.titre} », dans l'ordre de citation : J et K au pupitre pour les relire un à un`}
+                        onClick={() => (setCited(bib?.projet === b.projet ? "" : b.projet), setLimit(PAGE))}
+                      >
+                        {b.titre.length > 32 ? `${b.titre.slice(0, 31)}…` : b.titre} <span className="discret">{n}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
               {axisCounts.size || axis ? (
                 <div className="puces-filtre" role="group" aria-label="Axes de la thèse">
                   {[...axisCounts.keys(), ...(axis && !axisCounts.has(axis) ? [axis] : [])]
@@ -445,6 +473,7 @@ export function NotesPage({ initial }: { initial?: URLSearchParams }) {
                         setRefs([]);
                         setWithNote(false);
                         setUntagged(false);
+                        setCited("");
                       }}
                     >
                       tout afficher

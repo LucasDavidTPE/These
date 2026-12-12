@@ -9,6 +9,7 @@ import { NewReferenceDialog } from "../components/NewReferenceDialog";
 import { LecturesNav } from "../components/LecturesNav";
 import { readingSheet } from "../../core/sheets";
 import { bibliographies, citedIn } from "../../core/manuscriptBiblio";
+import { KINDS, RANKING_GROUPS, kindCode, kindShort, normalizeRanking, rankingOrder } from "../../core/referenceKind";
 
 // The QR code and the sheets: loaded when printing.
 // The archive of the PDFs: loaded when asked for.
@@ -21,6 +22,7 @@ const ORDERS: [ReferenceOrder, string][] = [
   ["notes", "Les plus annotées"],
   ["annee", "Année"],
   ["auteur", "Auteur"],
+  ["classement", "Classement (Q1, A* d'abord)"],
 ];
 const ORDER_KEY = "carnet.lectures.ordre";
 
@@ -61,11 +63,17 @@ export function LibraryPage({ shelf: wanted, cited: citedWanted }: { shelf?: str
   const bib = bibs.find((b) => b.projet === citedWanted) ?? null;
   const citeRank = new Map((bib?.biblio.refs ?? []).map((r) => [r.id, r.rang]));
   const inBib = bib ? ranked.filter((r) => citeRank.has(r.ref.id)) : ranked;
-  const inAxis = axis === null ? inBib : inBib.filter((r) => r.ref.axe === axis);
+  const inAxisOnly = axis === null ? inBib : inBib.filter((r) => r.ref.axe === axis);
+  // Kind (article, conference…) and ranking (Q1, A*…): filters shown only once some reference says it.
+  const [kind, setKind] = useState("");
+  const [rankGroup, setRankGroup] = useState<number | null>(null);
+  const kindsUsed = KINDS.filter(([code]) => inAxisOnly.some((r) => kindCode(r.ref.typeRis) === code));
+  const groupsUsed = RANKING_GROUPS.filter(([o]) => inAxisOnly.some((r) => r.ref.classement && rankingOrder(r.ref.classement) === o));
+  const inAxis = inAxisOnly.filter((r) => (!kind || kindCode(r.ref.typeRis) === kind) && (rankGroup === null || (r.ref.classement !== "" && rankingOrder(r.ref.classement) === rankGroup)));
   // Found by its citation, title, authors, key, contribution, or the tags of its reading notes.
   const noteTags = tagsByRef(ws);
   const shown = words.length
-    ? inAxis.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle} ${r.ref.contribution} ${noteTags.get(r.ref.id) ?? ""}`).includes(w)))
+    ? inAxis.filter((r) => words.every((w) => normalize(`${r.citation} ${r.ref.titre} ${r.ref.auteurs} ${r.ref.cle} ${r.ref.contribution} ${r.ref.classement} ${noteTags.get(r.ref.id) ?? ""}`).includes(w)))
     : inAxis;
   const [order, setOrder] = useState<ReferenceOrder>(() => ORDERS.find(([o]) => o === prefs.get(ORDER_KEY))?.[0] ?? "priorite");
   const byPriority: RankedReference[] = shelf === "lu" ? [...shown].sort((a, b) => b.ref.dateLecture.localeCompare(a.ref.dateLecture)) : shown;
@@ -170,6 +178,32 @@ export function LibraryPage({ shelf: wanted, cited: citedWanted }: { shelf?: str
         </div>
       ) : null}
 
+      {kindsUsed.length || groupsUsed.length ? (
+        <div className="axes genre-filtre" role="group" aria-label="Type et classement">
+          {kindsUsed.length ? (
+            <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Type de document">
+              <option value="">Tous les types</option>
+              {kindsUsed.map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label} ({inAxisOnly.filter((r) => kindCode(r.ref.typeRis) === code).length})
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {groupsUsed.map(([o, label]) => (
+            <button
+              key={o}
+              className={rankGroup === o ? "puce-filtre actif" : "puce-filtre"}
+              aria-pressed={rankGroup === o}
+              onClick={() => setRankGroup(rankGroup === o ? null : o)}
+              title="Le classement de la revue ou de la conférence, écrit sur la fiche"
+            >
+              {label} <span className="discret">{inAxisOnly.filter((r) => r.ref.classement && rankingOrder(r.ref.classement) === o).length}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {refs.length === 0 ? (
         <p className="discret">Aucune référence pour l'instant. Reprends celles de l'ancienne appli (Réglages → Reprendre les données) ou ajoute-en une avec « + Référence ».</p>
       ) : sorted.length === 0 ? (
@@ -183,6 +217,11 @@ export function LibraryPage({ shelf: wanted, cited: citedWanted }: { shelf?: str
           >
             Télécharger les PDF ({sorted.length})
           </button>
+          {bib ? (
+            <a className="lien-texte" href={`#/notes?citees=${encodeURIComponent(bib.projet)}`} title="Les notes de lecture de ces articles, dans l'ordre de citation : ouvre la première au pupitre, puis J et K">
+              Leurs notes au pupitre
+            </a>
+          ) : null}
           {shelf === "a-lire" || shelf === "en-cours" ? (
           <button
             className="lien-texte"
@@ -201,6 +240,12 @@ export function LibraryPage({ shelf: wanted, cited: citedWanted }: { shelf?: str
             <a className="liste-ligne" href={`#/lectures/${r.ref.id}`}>
               <span className="liste-titre">
                 {r.citation} <StateBadge state={r.state} />
+                {kindShort(r.ref.typeRis) && kindCode(r.ref.typeRis) !== "JOUR" ? <span className="badge gris">{kindShort(r.ref.typeRis)}</span> : null}
+                {r.ref.classement ? (
+                  <span className={`badge classement rang-${Math.min(rankingOrder(r.ref.classement), 5)}`} title="Classement de la revue ou de la conférence">
+                    {normalizeRanking(r.ref.classement)}
+                  </span>
+                ) : null}
                 {citing.has(r.ref.id) ? (
                   <span className="badge citee" title={`Citée dans ${citing.get(r.ref.id)!.map((c) => `« ${c.titre} »`).join(", ")}`}>
                     citée{bib ? ` · n° ${citeRank.get(r.ref.id)}` : ""}

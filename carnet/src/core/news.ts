@@ -13,6 +13,13 @@ export interface News {
 /** Newest first. */
 export const NEWS: readonly News[] = [
   {
+    version: "0.83.2",
+    title: "Rendez-vous heure par heure, type des articles, notes des articles cités",
+    detail:
+      "La Semaine s'ouvre heure par heure : clique sur une heure libre (ou, sur PC, glisse la souris sur le créneau) pour noter un rendez-vous, avec son lieu et sa durée ; « Tâche » et « Concentration » sont dans la même fenêtre. Sur chaque fiche de Lectures, deux champs facultatifs : le type (article de revue, de conférence, chapitre, thèse…) et le classement (Q1, A*, B…), affichés en pastilles, avec des filtres et un ordre « Classement ». Et dans Notes, le filtre « Citées dans » ne garde que les articles cités dans ton manuscrit, dans l'ordre de citation : ouvre la première note au pupitre, puis J et K.",
+    href: "#/semaine",
+  },
+  {
     version: "0.83.1",
     title: "Le logo ouvre et referme le menu",
     detail: "Un clic sur le logo « Carnet », en haut du menu de gauche, le réduit aux icônes ou le déploie (comme Ctrl+B) : plus besoin de chercher le bouton « Réduire » en bas.",

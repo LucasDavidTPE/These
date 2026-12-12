@@ -243,6 +243,8 @@ describe("notes of the library", () => {
     expect(filterNotes(all, { text: "olard comparer" }).map((n) => n.a.id)).toEqual(["m2"]);
     expect(filterNotes(all, { withNote: true }).map((n) => n.a.id)).toEqual(["m2", "p1"]);
     expect(filterNotes(all, { untagged: true }).map((n) => n.a.id)).toEqual(["p1"]);
+    expect(filterNotes(all, { within: new Set(["BIB-001"]) }).map((n) => n.a.id)).toEqual(["m1", "m2"]);
+    expect(filterNotes(all, { within: null })).toHaveLength(3);
     expect(tagCounts(all)).toEqual([
       ["module", 2],
       ["méthode", 1],
