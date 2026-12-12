@@ -422,3 +422,6 @@ These/                    ← dossier choisi une fois par PC
 - [x] 0.77.0 : le pupitre en écrivant (plan de rédaction, sources d'un paragraphe de l'état de l'art
       éditable sur place, fiche, recherche), liens vers un passage `[[BIB-001/…]]`, aperçu de la
       page du passage au survol (appui long sur le téléphone)
+- [x] 0.80.0 : le PDF du manuscrit (exporté de Word, à côté du fichier ; recherche, zoom, « plus
+      ancien que le Word ») et ses figures (légendes, résolution à la taille imprimée, une à une
+      ou toutes en .zip avec `legendes.txt`)

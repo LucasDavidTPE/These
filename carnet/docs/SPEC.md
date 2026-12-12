@@ -401,6 +401,41 @@ plusieurs parties gardent leur page (analyse, versions, fusion) et proposent « 
 fichier ». Envois, versions lisibles et retours rattachés au document : voir la ROADMAP
 (« Manuscrits, refonte »).
 
+**Le PDF et les figures du manuscrit (0.80.0).** Sur la page d'un manuscrit à un seul fichier,
+« Le document » a deux onglets (le dernier choisi est gardé sur l'appareil ; rien n'est lu avant le
+premier clic) :
+
+- **PDF** : le PDF exporté de Word, cherché dans le dossier du manuscrit — celui qui porte le nom du
+  Word (`These.pdf` pour `These.docx`), sinon le plus récent du dossier. Affiché par pdf.js dans un
+  cadre (pages dessinées près de la vue seulement), numéro de page, zoom, recherche dans le texte
+  (Entrée, Maj+Entrée), « Ouvrir à part » (le lecteur du navigateur, pour imprimer). « PDF plus
+  ancien que le Word : réexporte-le » quand il date d'avant le dernier enregistrement du Word
+  (deux minutes de marge). Relu au retour sur le Carnet, seulement s'il a changé. Sans accès au
+  dossier (téléphone, Firefox) : « Choisir le PDF… », gardé sur l'appareil (Cache Storage,
+  `manuscrit-sur-cet-appareil`), « Remplacer… », « Oublier le PDF ».
+- **Figures** (`src/core/manuscriptFigures.ts`) : chaque image du Word dans l'ordre du texte
+  (`a:blip r:embed` des `w:drawing`, `v:imagedata` des anciennes images, via
+  `word/_rels/document.xml.rels` ; la copie `mc:Fallback` et les images supprimées en suivi des
+  modifications sont ignorées), avec sa légende : le paragraphe en style Légende (ou hérité), ou
+  qui commence par « Figure N » / « Fig. N », ou qui porte un champ `SEQ Figure` (son texte
+  recollé d'un run à l'autre ; un champ pas encore mis à jour est numéroté à la suite), cherché
+  sous l'image, ou au-dessus si le document met ses légendes au-dessus (majorité). Les légendes
+  de tableaux ne sont pas prises ; les tableaux ne sont pas des figures. Plusieurs images sous
+  une légende : sous-figures a, b (ou les lettres « (a) » écrites dessous). Une image utilisée
+  deux fois : une seule figure, ses deux légendes. Taille dans le document (`wp:extent`, en cm),
+  taille de l'image en pixels (PNG, JPEG, GIF, BMP, WebP ; recadrage Word compris) et résolution
+  à cette taille : « 180 dpi à la taille imprimée (journaux : 300) » en dessous de 300. EMF, WMF,
+  SVG (avec l'aperçu PNG que Word garde à côté) : « vectoriel ». Pas comptés (et dits) : les
+  équations en image (objets Equation / MathType), les graphiques Word, les images liées.
+  Vignettes, « Télécharger » une à une, la figure en grand (← → pour passer), « Tout en .zip »
+  (`Figure 01 - <début de la légende>.png`, noms permis par Windows, extension d'origine, images
+  stockées telles quelles) avec `legendes.txt` (toutes les légendes, UTF-8, comme les journaux
+  les demandent), « Légendes (.txt) » seul. Les images sans légende (logo de la page de titre…)
+  sont mises de côté quand d'autres ont une légende (case pour les ajouter). Un fichier abîmé,
+  protégé ou au format .doc : un message clair. Sans accès au dossier : « Choisir le fichier
+  Word… », gardé sur l'appareil. Rien de tout cela ne va dans le dépôt. Démonstration :
+  `public/demo/These_demonstration.docx` et `.pdf` (fictifs, `scripts/demo-manuscrit.py`).
+
 Le code de lecture et de fusion est celui de l'ancienne appli (`src/core/word/`, identifiants en
 français conservés), testé avec le même manuscrit d'exemple ; il n'est chargé qu'à l'ouverture d'un
 manuscrit.

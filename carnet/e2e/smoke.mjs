@@ -1172,6 +1172,57 @@ try {
     await ctx.close();
   }
 
+  // The manuscript's PDF and figures (the demonstration's Word file and its PDF, public/demo):
+  // the PDF drawn with its search, the figures with captions and resolution, the larger view,
+  // the zip.
+  for (const [name, opts] of [
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+    ["téléphone (sombre)", { ...devices["Pixel 5"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: "block", acceptDownloads: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const axe = async (what) => {
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () =>
+        (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+      );
+      for (const v of violations) fail(`manuscrit, PDF et figures ${name} ${what} : accessibilité ${v}`);
+    };
+    await page.goto(BASE + "#/manuscrits/these");
+    await page.waitForSelector(".ms-media");
+    await page.click(".ms-media [role=tab] >> text=PDF");
+    if (!(await page.waitForSelector(".ms-pdf-pages .pdf-page canvas:not(.en-cours)", { timeout: 15000 }).catch(() => null))) fail(`manuscrit ${name} : le PDF ne s'affiche pas`);
+    const pages = (await page.locator(".ms-pdf-page .discret").innerText().catch(() => "")).trim();
+    if (pages !== "/ 3") fail(`manuscrit ${name} : nombre de pages (${pages})`);
+    await page.fill(".ms-pdf-chercher input", "éprouvette");
+    await page.waitForFunction(() => /^1 \/ \d+$/.test(document.querySelector(".ms-pdf-compte")?.textContent ?? ""), null, { timeout: 8000 }).catch(() => fail(`manuscrit ${name} : recherche dans le PDF`));
+    if (!(await page.waitForSelector(".ms-pdf-pages .trouve.courant", { timeout: 8000 }).catch(() => null))) fail(`manuscrit ${name} : passage trouvé non surligné`);
+    await axe("PDF");
+    await page.click(".ms-media [role=tab] >> text=Figures");
+    await page.waitForSelector(".ms-figure", { timeout: 10000 }).catch(() => fail(`manuscrit ${name} : pas de figures`));
+    const figs = await page.locator(".ms-figure-texte strong").allInnerTexts();
+    if (figs.join("|") !== "Figure 1|Figure 2|Figure 3") fail(`manuscrit ${name} : figures (${figs.join("|")})`);
+    const badges = await page.locator(".ms-figure .badge").allInnerTexts();
+    if (badges.join("|") !== "300 dpi|180 dpi à la taille imprimée (journaux : 300)|vectoriel") fail(`manuscrit ${name} : résolutions (${badges.join("|")})`);
+    const shown = await page.evaluate(() => [...document.querySelectorAll(".ms-figure-vignette img")].filter((i) => i.complete && i.naturalWidth > 0).length);
+    if (shown !== 3) fail(`manuscrit ${name} : vignettes affichées (${shown})`);
+    await axe("figures");
+    await page.click(".ms-figure-vignette >> nth=0");
+    await page.waitForSelector(".feuille .ms-figure-vue img");
+    await page.keyboard.press("ArrowRight");
+    const title = await page.locator(".feuille-tete h2").innerText();
+    if (title !== "Figure 2 (2 / 3)") fail(`manuscrit ${name} : flèche vers la figure suivante (${title})`);
+    await axe("figure agrandie");
+    await page.keyboard.press("Escape");
+    const [zip] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }), page.click("text=Tout en .zip")]).catch(() => [null]);
+    if (zip?.suggestedFilename() !== "Figures - These_demonstration.zip") fail(`manuscrit ${name} : zip (${zip?.suggestedFilename()})`);
+    for (const e of errors) fail(`manuscrit, PDF et figures ${name} : ${e}`);
+    await ctx.close();
+  }
+
   // Highlights checked against the text of the PDF: one put three lines off its words (as a device
   // whose fonts set the text layer off would) is put back on them at the first opening; « Annuler »
   // puts it back where it was; the good ones are not touched.
