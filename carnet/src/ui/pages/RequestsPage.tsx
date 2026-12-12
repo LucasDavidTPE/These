@@ -5,6 +5,7 @@ import { dayOf } from "../../core/dates";
 import { library, requests } from "../../core/views";
 import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
+import { DeleteButton } from "../components/Deletion";
 import { LecturesNav } from "../components/LecturesNav";
 import { CitedIn } from "../components/Places";
 import { useFocus } from "../components/useFocus";
@@ -85,6 +86,7 @@ function RequestDialog({ request, onClose }: { request?: DocRequest; onClose: ()
           <textarea rows={2} value={v.commentaire} onChange={(e) => set({ commentaire: e.target.value })} />
         </label>
       </div>
+      {request ? <DeleteButton bottom small target={{ kind: "demande", key: request.id }} label="Supprimer la demande…" after={onClose} /> : null}
     </Dialog>
   );
 }

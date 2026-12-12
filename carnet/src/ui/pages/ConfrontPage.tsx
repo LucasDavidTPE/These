@@ -19,6 +19,7 @@ import { citation } from "../../core/library";
 import { mediumDay } from "../../core/dates";
 import { EvidencePicker } from "../components/Evidence";
 import { Icon } from "../components/Icon";
+import { DeleteButton, Missing, useConfirm } from "../components/Deletion";
 import { LecturesNav } from "../components/LecturesNav";
 import { Markdown, RichText } from "../components/Markdown";
 import { KeepComparison } from "../components/pupitre/KeepComparison";
@@ -232,16 +233,8 @@ function SavedComparison({ id }: { id: string }) {
   const c = comparisonOf(ws, id);
   const all = libraryNotes(ws);
   const [writing, setWriting] = useState(false);
-  if (!c)
-    return (
-      <Shell title="Comparaison introuvable">
-        <section className="carte">
-          <p>
-            Elle a peut-être été retirée (elle reste dans l'historique du dépôt). <a href="#/confronter">Tes comparaisons</a>
-          </p>
-        </section>
-      </Shell>
-    );
+  const [confirming, ask] = useConfirm();
+  if (!c) return <Missing kind="comparaison" id={id} back="#/confronter" backLabel="Tes comparaisons" />;
   const write = (patch: Partial<Omit<Comparison, "id">>) => ws.write(comparisonPath(c.id), patchComparison(c.id, ws.read(comparisonPath(c.id)), { ...patch, modifiee: today }));
   const notes = notesOf(all, c.notes);
   const columns = columnsOf(notes, labelOf);
@@ -264,14 +257,6 @@ function SavedComparison({ id }: { id: string }) {
             }}
           >
             Renommer
-          </button>
-          <button
-            className="bouton petit discret"
-            onClick={() => {
-              if (confirm(`Retirer « ${c.titre || c.id} » ? Les notes de lecture ne changent pas ; la comparaison reste dans l'historique du dépôt.`)) void ws.remove(comparisonPath(c.id)).then(() => go("#/confronter"));
-            }}
-          >
-            <Icon name="poubelle" size={15} /> Retirer
           </button>
         </>
       }
@@ -320,15 +305,19 @@ function SavedComparison({ id }: { id: string }) {
       {notes.length ? (
         <Columns
           columns={columns}
-          onRemove={(n) => {
-            if (confirm(`Retirer ce passage (${labelOf(n)}, p. ${n.a.page}) de la comparaison ? La note de lecture reste.`)) void write({ notes: c.notes.filter((k) => k !== keyOf(n)) });
-          }}
+          onRemove={(n) =>
+            void ask({ title: "Retirer ce passage de la comparaison ?", text: `${labelOf(n)}, p. ${n.a.page}. La note de lecture reste.`, confirm: "Retirer le passage" }).then((ok) => {
+              if (ok) void write({ notes: c.notes.filter((k) => k !== keyOf(n)) });
+            })
+          }
         />
       ) : (
         <section className="carte">
           <p className="discret">Plus aucun passage dans cette comparaison.</p>
         </section>
       )}
+      <DeleteButton bottom target={{ kind: "comparaison", key: c.id }} label="Supprimer la comparaison…" after={() => go("#/confronter")} reopen={`#/confronter?comparaison=${c.id}`} />
+      {confirming}
     </Shell>
   );
 }

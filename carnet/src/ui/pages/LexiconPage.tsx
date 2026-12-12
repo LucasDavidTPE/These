@@ -26,6 +26,7 @@ import { library } from "../../core/views";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
+import { DeleteButton } from "../components/Deletion";
 import { Icon } from "../components/Icon";
 import { Formula, Markdown, MathPreview } from "../components/Markdown";
 import { Places } from "../components/Places";
@@ -100,16 +101,7 @@ function NotationDialog({ notation, symbol, onClose }: { notation?: Notation; sy
       onClose={onClose}
       footer={
         <>
-          {notation ? (
-            <button
-              className="bouton discret"
-              onClick={() => {
-                if (confirm(`Retirer « ${texPlain(notation.symbole)} » du lexique ? (Elle reste dans l'historique du dépôt.)`)) void ws.remove(notationPath(notation.id)).then(onClose);
-              }}
-            >
-              Retirer
-            </button>
-          ) : null}
+          {notation ? <DeleteButton target={{ kind: "notation", key: notation.id }} label="Supprimer…" after={onClose} /> : null}
           <span className="espace" />
           <button className="bouton principal" onClick={() => void save()} disabled={!symbolTyped || !v.nom.trim()}>
             Enregistrer

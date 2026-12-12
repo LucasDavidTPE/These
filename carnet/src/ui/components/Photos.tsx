@@ -4,6 +4,7 @@ import { photos } from "../../core/views";
 import { dataUrl, photoToJpegBase64 } from "../../platform/image";
 import { useWs } from "../context";
 import { Dialog } from "./Dialog";
+import { DeleteButton } from "./Deletion";
 import { Icon } from "./Icon";
 
 /** One photo: downloaded the first time it is shown, then kept on the device. */
@@ -74,19 +75,7 @@ export function Photos({ id }: { id: string }) {
         <Dialog
           title="Page annotée"
           onClose={() => setOpen(null)}
-          footer={
-            <button
-              className="bouton danger"
-              onClick={() => {
-                if (window.confirm("Supprimer cette photo ? (elle reste dans l'historique du dépôt)")) {
-                  void ws.remove(open.path);
-                  setOpen(null);
-                }
-              }}
-            >
-              Supprimer la photo
-            </button>
-          }
+          footer={<DeleteButton target={{ kind: "photo", key: open.path }} label="Supprimer la photo…" after={() => setOpen(null)} />}
         >
           <img className="photo-grande" src={open.src} alt="Page annotée" />
         </Dialog>

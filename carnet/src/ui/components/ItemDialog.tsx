@@ -9,6 +9,7 @@ import { noteFor, planning } from "../../core/views";
 import { downloadText } from "../../platform/download";
 import { useApp } from "../context";
 import { Dialog } from "./Dialog";
+import { useConfirm } from "./Deletion";
 
 type Kind = "periode" | "jalon" | "rdv";
 
@@ -35,7 +36,8 @@ export function exportIcs(item: PlanningItem): void {
 
 /** Create or edit a planning item (period, milestone or timed appointment). */
 export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem; day?: string; preset?: Partial<PlanningItem>; onClose: () => void }) {
-  const { ws, settings } = useApp();
+  const { ws, settings, notify } = useApp();
+  const [confirming, ask] = useConfirm();
   const [{ items, categories }] = useState(() => planning(ws));
   const creating = !item;
   const [v, setV] = useState<PlanningItem>(() => item ?? emptyItem("", day ?? dayOf(new Date()), { categorie: categories[0]?.id ?? "", ...preset }));
@@ -75,20 +77,24 @@ export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem
   };
 
   const remove = async () => {
-    if (!item || !window.confirm(`Supprimer « ${item.titre} » ? (rangé dans planning/.supprimes, rien n'est effacé)`)) return;
+    if (!item) return;
+    const notes = item.notes.trim() ? " Ses notes (compte rendu) partent avec lui." : "";
+    if (!(await ask({ title: `Supprimer « ${item.titre} » ?`, text: `Il est rangé dans planning/.supprimes : tu pourras le remettre depuis À régler → Supprimés récemment.${notes}`, confirm: "Supprimer" }))) return;
     await ws.move(itemPath(item.id), deletedPath(item.id));
     onClose();
+    notify({ text: `« ${item.titre} » supprimé.`, undo: () => ws.move(deletedPath(item.id), itemPath(item.id)) });
   };
 
   return (
+    <>
     <Dialog
       title={creating ? "Nouvel élément" : "Élément du planning"}
       onClose={onClose}
       footer={
         <>
           {!creating ? (
-            <button className="bouton danger" onClick={() => void remove()}>
-              Supprimer
+            <button className="bouton danger petit discret" onClick={() => void remove()}>
+              Supprimer…
             </button>
           ) : null}
           {!creating ? (
@@ -231,5 +237,7 @@ export function ItemDialog({ item, day, preset, onClose }: { item?: PlanningItem
         <button type="submit" hidden />
       </form>
     </Dialog>
+    {confirming}
+    </>
   );
 }

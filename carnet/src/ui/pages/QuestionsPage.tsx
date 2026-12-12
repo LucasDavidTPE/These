@@ -26,6 +26,7 @@ import { mentionsToSort, pieceFromPlace } from "../../core/researchEvidence";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
+import { DeleteButton, Missing, useConfirm } from "../components/Deletion";
 import { AddPiece, BalanceBar, PieceCard, Status, usePieces } from "../components/Evidence";
 import { Icon } from "../components/Icon";
 import { Markdown, MathPreview, RichText } from "../components/Markdown";
@@ -259,16 +260,9 @@ export function HypothesisPage({ id }: { id: string }) {
   const readings = { pour: [] as string[], contre: [] as string[], neutre: [] as string[] };
   for (const p of h?.pieces ?? []) if (isNote(p.cible)) readings[p.sens].push(p.cible);
   usePupitreList("questions", [...readings.pour, ...readings.contre, ...readings.neutre], "les pièces", false);
+  const [confirming, ask] = useConfirm();
 
-  if (!h) {
-    return (
-      <div className="page">
-        <p>
-          Cette hypothèse n'existe plus. <a href="#/questions">Retour aux questions</a>
-        </p>
-      </div>
-    );
-  }
+  if (!h) return <Missing kind="hypothese" id={id} back="#/questions" backLabel="Retour aux questions" />;
   const q = questions.find((x) => x.id === h.question);
   const siblings = byQuestion.get(q?.id ?? "") ?? [];
   const k = siblings.findIndex((x) => x.id === h.id);
@@ -289,13 +283,10 @@ export function HypothesisPage({ id }: { id: string }) {
       h.id,
       h.pieces.map((p) => (p.id === pid ? { ...p, ...patch } : p)),
     );
-  const removePiece = (pid: string) => {
-    if (confirm("Retirer cette pièce de l'hypothèse ? (Elle reste dans l'historique du dépôt.)"))
-      void savePieces(
-        h.id,
-        h.pieces.filter((p) => p.id !== pid),
-      );
-  };
+  const removePiece = (pid: string) =>
+    void ask({ title: "Retirer cette pièce de l'hypothèse ?", text: "La note, la référence ou le jour qu'elle désigne ne change pas ; la pièce reste dans l'historique du dépôt.", confirm: "Retirer la pièce" }).then((ok) => {
+      if (ok) void savePieces(h.id, h.pieces.filter((p) => p.id !== pid));
+    });
   const drop = (s: Sens) => (e: DragEvent) => {
     e.preventDefault();
     setOver(null);
@@ -505,6 +496,7 @@ export function HypothesisPage({ id }: { id: string }) {
 
       {editing ? <HypothesisDialog hypothesis={h} question={h.question} onClose={() => setEditing(false)} /> : null}
       {adding ? <AddPiece h={h} initialSens={adding} onClose={() => setAdding(null)} /> : null}
+      {confirming}
     </div>
   );
 }
@@ -514,10 +506,9 @@ export function HypothesisPage({ id }: { id: string }) {
 function QuestionDialog({ question, onClose }: { question?: Question; onClose: () => void }) {
   const ws = useWs();
   const today = useToday();
-  const { questions, byQuestion } = research(ws);
+  const { questions } = research(ws);
   const [v, setV] = useState({ titre: question?.titre ?? "", detail: question?.detail ?? "", statut: question?.statut ?? "Ouverte", reponse: question?.reponse ?? "" });
   const set = (m: Partial<typeof v>) => setV((x) => ({ ...x, ...m }));
-  const count = question ? (byQuestion.get(question.id) ?? []).length : 0;
   const save = async () => {
     if (!v.titre.trim()) return;
     const id =
@@ -537,19 +528,7 @@ function QuestionDialog({ question, onClose }: { question?: Question; onClose: (
       onClose={onClose}
       footer={
         <>
-          {question ? (
-            <button
-              className="bouton discret"
-              onClick={() => {
-                const msg = count
-                  ? `Retirer cette question ? Ses ${count} hypothèse${count > 1 ? "s" : ""} resteront, « sans question ». (Elle reste dans l'historique du dépôt.)`
-                  : "Retirer cette question ? (Elle reste dans l'historique du dépôt.)";
-                if (confirm(msg)) void ws.remove(researchPath(question.id)).then(onClose);
-              }}
-            >
-              Retirer
-            </button>
-          ) : null}
+          {question ? <DeleteButton target={{ kind: "question", key: question.id }} label="Supprimer…" after={onClose} /> : null}
           <span className="espace" />
           <button className="bouton discret" onClick={onClose}>
             Annuler
@@ -623,18 +602,15 @@ function HypothesisDialog({ hypothesis, question, onClose }: { hypothesis?: Hypo
       footer={
         <>
           {hypothesis ? (
-            <button
-              className="bouton discret"
-              onClick={() => {
-                if (confirm(`Retirer l'hypothèse ${numbers.get(hypothesis.id)} et ses ${hypothesis.pieces.length} pièce(s) ? (Elle reste dans l'historique du dépôt.)`))
-                  void ws.remove(researchPath(hypothesis.id)).then(() => {
-                    onClose();
-                    go("#/questions");
-                  });
+            <DeleteButton
+              target={{ kind: "hypothese", key: hypothesis.id }}
+              label="Supprimer…"
+              after={() => {
+                onClose();
+                go("#/questions");
               }}
-            >
-              Retirer
-            </button>
+              reopen={`#/questions/${hypothesis.id}`}
+            />
           ) : null}
           <span className="espace" />
           <button className="bouton discret" onClick={onClose}>

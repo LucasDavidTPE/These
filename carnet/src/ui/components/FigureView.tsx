@@ -4,6 +4,7 @@ import { downloadText } from "../../platform/download";
 import { useApp } from "../context";
 import { Icon } from "./Icon";
 import { Dialog } from "./Dialog";
+import { DeleteButton } from "./Deletion";
 import { EvidencePicker } from "./Evidence";
 import { research } from "../../core/research";
 import { arrowsTaken, typing } from "../keys";
@@ -17,13 +18,12 @@ export function svgSrc(svg: string): string {
 
 /** A figure, what produced it, and how to get back to its script. */
 /** One figure, with the arrows (← →) or buttons to go through the others of the list. */
-export function FigureView({ figures, start, onClose, fromScript }: { figures: CampaignFigure[]; start: number; onClose: () => void; fromScript?: string }) {
+export function FigureView({ figures, start, onClose, fromScript, deletable }: { figures: CampaignFigure[]; start: number; onClose: () => void; fromScript?: string; deletable?: boolean }) {
   const { settings, ws } = useApp();
   const [copied, setCopied] = useState(false);
   const [versions, setVersions] = useState(false);
   const [index, setIndex] = useState(start);
-  const figure = figures[index] ?? figures[0]!;
-  const svg = ws.read(figure.path) ?? "";
+  const figure = figures[index] ?? figures[0];
   const go = (d: number) => {
     setCopied(false);
     setIndex((x) => (x + d + figures.length) % figures.length);
@@ -39,6 +39,9 @@ export function FigureView({ figures, start, onClose, fromScript }: { figures: C
     return () => window.removeEventListener("keydown", key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [figures.length]);
+  // Just deleted (the list is shorter while the sheet closes).
+  if (!figure) return null;
+  const svg = ws.read(figure.path) ?? "";
   const i = figure.info;
   const link = i?.script ? vscodeLink(settings.repoFolder, i.script, i.ligne) : null;
   // The script is in the repository: open it in the Carnet's Python, or run it again.
@@ -151,6 +154,7 @@ export function FigureView({ figures, start, onClose, fromScript }: { figures: C
         <p className="discret">Pas de fiche à côté de cette figure (elle n'a pas été produite par carnet.figure).</p>
       )}
       {!link && !inCarnet && i?.script ? <p className="discret petit">Pour ouvrir le script d'un clic, indique le dossier du dépôt sur ce PC dans Réglages → Scripts Python.</p> : null}
+      {deletable ? <DeleteButton bottom small target={{ kind: "figure", key: figure.path }} label="Supprimer la figure…" after={onClose} /> : null}
     </Dialog>
   );
 }

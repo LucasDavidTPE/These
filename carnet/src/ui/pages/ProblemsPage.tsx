@@ -5,14 +5,47 @@ import { describePath, restorable } from "../../core/trash";
 import { dayOfPath } from "../../core/journal";
 import { diffLines, mergeJournal } from "../../core/merge";
 import { conflicts, fileProblems } from "../../core/views";
-import { useWs } from "../context";
+import { useApp, useWs } from "../context";
+import { applyDeletion, deletionPlan, restoreGroup, trashGroups, trashedPaths, type TrashGroup } from "../../core/deletion";
+import { usePutBack, whenDeleted } from "../components/Deletion";
 
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
-/** Files deleted in the last envois, from the repository's history: put one back. */
+/** One deletion (however many files), put back in one click. */
+function TrashLine({ g }: { g: TrashGroup }) {
+  const ws = useWs();
+  const { notify } = useApp();
+  const [busy, setBusy] = useState(false);
+  const restore = async () => {
+    setBusy(true);
+    const r = await restoreGroup(ws, g);
+    setBusy(false);
+    notify({ text: r.missing.length ? `${r.restored} remis, ${r.missing.length} pas encore : ${r.error ?? ""}` : `${g.title} : remis.` });
+  };
+  return (
+    <li className="liste-ligne horizontale corbeille-ligne">
+      <span>
+        <span className="liste-titre">{g.title}</span>
+        <span className="discret petit">
+          {" "}
+          — {g.count > 1 ? `${g.count} fichiers, ` : ""}
+          {g.date ? `supprimé le ${whenDeleted(g.date)}` : "supprimé"}
+          {g.poste ? ` (${g.poste})` : ""}
+        </span>
+      </span>
+      <span className="espace" />
+      <button className="bouton petit" onClick={() => void restore()} disabled={busy}>
+        {busy ? "…" : "Remettre"}
+      </button>
+    </li>
+  );
+}
+
+/** What was deleted: from the log (every device), the bins, and the repository's history. */
 function RecentlyDeleted() {
   const ws = useWs();
   const history = ws.history();
+  const groups = trashGroups(ws);
   const [list, setList] = useState<RemovedFile[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +56,8 @@ function RecentlyDeleted() {
     setBusy(true);
     setError(null);
     try {
-      setList(restorable(await history.recentRemovals(30), (p) => ws.exists(p)));
+      const known = trashedPaths(ws);
+      setList(restorable(await history.recentRemovals(30), (p) => ws.exists(p) || known.has(p)));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -45,25 +79,37 @@ function RecentlyDeleted() {
   };
 
   return (
-    <section className="carte">
+    <section className="carte corbeille">
       <h2>Supprimés récemment</h2>
-      <p className="discret">Rien n'est effacé sans trace : ce qui a été supprimé reste dans l'historique du dépôt et peut être remis.</p>
-      {!history ? (
-        <p className="petit discret">Disponible une fois le dépôt relié (Réglages).</p>
+      <p className="discret">
+        Rien n'est effacé sans trace : {history ? "ce qui a été supprimé reste dans l'historique du dépôt (ou dans le dossier .supprimes) et peut être remis." : "sans dépôt relié, ce qui est supprimé est rangé dans le dossier .supprimes du carnet, et peut être remis."}
+      </p>
+      {groups.length ? (
+        <ul className="liste">
+          {groups.map((g) => (
+            <TrashLine key={g.id} g={g} />
+          ))}
+        </ul>
       ) : (
-        <div className="actions gauche">
-          <button className="bouton" onClick={() => void look()} disabled={busy}>
-            {busy ? "Lecture de l'historique…" : list ? "Chercher à nouveau" : "Chercher dans les 30 derniers envois"}
-          </button>
-        </div>
+        <p className="petit discret">Rien de supprimé dernièrement.</p>
       )}
+      {history ? (
+        <>
+          <p className="petit discret">Plus ancien, ou supprimé fichier par fichier : dans l'historique du dépôt.</p>
+          <div className="actions gauche">
+            <button className="bouton" onClick={() => void look()} disabled={busy}>
+              {busy ? "Lecture de l'historique…" : list ? "Chercher à nouveau" : "Chercher dans les 30 derniers envois"}
+            </button>
+          </div>
+        </>
+      ) : null}
       {error ? <p className="erreur">{error}</p> : null}
       {done ? <p className="succes">{done}</p> : null}
-      {list && !list.length ? <p className="petit discret">Rien de supprimé dans les 30 derniers envois.</p> : null}
+      {list && !list.length ? <p className="petit discret">Rien d'autre de supprimé dans les 30 derniers envois.</p> : null}
       {list?.length ? (
         <ul className="liste">
           {list.map((r) => (
-            <li key={`${r.commit}:${r.path}`} className="liste-ligne horizontale">
+            <li key={`${r.commit}:${r.path}`} className="liste-ligne horizontale corbeille-ligne">
               <span>
                 <span className="liste-titre">{describePath(r.path)}</span>
                 <span className="discret petit"> — supprimé le {when(r.date)}</span>
@@ -86,6 +132,14 @@ export function ProblemsPage() {
   const copies = conflicts(ws);
   const problems = fileProblems(ws);
   const [shown, setShown] = useState<string | null>(null);
+  const { notify, settings } = useApp();
+  const putBack = usePutBack();
+  // The copy may never have been sent: kept in .supprimes (or the history), « Annuler » at once.
+  const dropCopy = async (path: string) => {
+    const plan = deletionPlan(ws, { kind: "copie", key: path });
+    const d = await applyDeletion(ws, plan, { now: new Date(), device: settings.device || "cet appareil" });
+    notify({ text: plan.done, undo: () => putBack(d.entry, d.snapshot) });
+  };
 
   return (
     <div className="page">
@@ -131,7 +185,7 @@ export function ProblemsPage() {
                     >
                       Garder l'autre version
                     </button>
-                    <button className="bouton petit danger" onClick={() => void ws.remove(c.path)}>
+                    <button className="bouton petit danger" onClick={() => void dropCopy(c.path)}>
                       Supprimer la copie
                     </button>
                   </div>

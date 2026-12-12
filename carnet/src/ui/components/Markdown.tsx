@@ -1,3 +1,4 @@
+import { deletionOfTarget } from "../../core/deletion";
 import { Fragment, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { describe, formulaInfo, lexiconLookup, splitWords, type Lookup } from "../../core/lexicon";
 import { LINK_KINDS, resolveLink } from "../../core/links";
@@ -28,6 +29,13 @@ function WikiLink({ target, label }: { target: string; label?: string }) {
   const ws = useOptionalWs();
   if (!ws) return <>{label ?? target}</>;
   const t = resolveLink(ws, target);
+  const gone = t ? undefined : deletionOfTarget(ws, target);
+  if (gone)
+    return (
+      <a className="lien-casse lien-supprime" href="#/a-regler" title={`${gone.titre} a été supprimé : À régler → Supprimés récemment pour le remettre`}>
+        {label ?? gone.titre} <span className="petit">(supprimé)</span>
+      </a>
+    );
   if (!t)
     return (
       <span className="lien-casse" title={`Rien ne s'appelle « ${target} » : ce lien ne mène nulle part`}>

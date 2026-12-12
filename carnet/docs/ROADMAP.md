@@ -452,3 +452,9 @@ These/                    ← dossier choisi une fois par PC
       incorporés à télécharger ; suggestion de la figure du Carnet à la légende proche ; « Plus
       ancienne que son script » ; bilan « n avec leur source · m sans », filtre, badges, sources
       dans `legendes.txt`
+- [x] 0.84.0 : supprimer, partout et sans rien perdre — « Supprimer… » en bas de la page de chaque
+      objet (manuscrit, campagne, référence, note du jour, demande, piste, bilan, retour, version,
+      note d'essai, essai, figure…), confirmation qui dit ce qui part et ce qui y renvoie encore ;
+      « Annuler » juste après ; À régler → Supprimés récemment groupé par suppression, « Remettre »
+      (historique git quand le fichier y est, sinon `.supprimes/<date>/`, journal
+      `.supprimes/journal.json`) ; liens vers un objet supprimé : « supprimée » et « Remettre »

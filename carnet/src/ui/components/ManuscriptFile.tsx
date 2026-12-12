@@ -6,6 +6,8 @@ import { ecrireManuscrit, libelleType, type Manuscrit } from "../../core/word/pl
 import { folderAccess, folderBlocker, folderSupported, listFiles, pickFolder, readFile } from "../../platform/folder";
 import { useApp, useWs } from "../context";
 import { Feedback } from "./Feedback";
+import { DeleteButton } from "./Deletion";
+import { go } from "../router";
 import { Icon } from "./Icon";
 import { ManuscriptMedia } from "./ManuscriptMedia";
 import { ManuscriptBibliography } from "./ManuscriptBiblio";
@@ -332,6 +334,7 @@ export function ManuscriptFileView({ projet, m }: { projet: string; m: Manuscrit
       <ManuscriptMedia projet={projet} m={m} />
       <ManuscriptBibliography projet={projet} />
       <Feedback projet={projet} m={m} />
+      <DeleteButton bottom target={{ kind: "manuscrit", key: projet }} label="Supprimer le manuscrit…" after={() => go("#/manuscrits")} reopen={`#/manuscrits/${projet}`} />
     </div>
   );
 }

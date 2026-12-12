@@ -3,6 +3,8 @@ import { chapters } from "../../core/manuscriptFile";
 import { fileName, manuscripts, parseSource, parseState, planPath, statePath, totals } from "../../core/manuscripts";
 import { TYPES_DOCUMENT, ecrireManuscrit, idProjet, libelleType, manuscritVide, type TypeDocument } from "../../core/word/plan";
 import { useWs } from "../context";
+import { DeleteDialog } from "../components/Deletion";
+import { Icon } from "../components/Icon";
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
 
@@ -65,6 +67,7 @@ function NewDocument({ taken }: { taken: ReadonlySet<string> }) {
 export function ManuscriptsPage() {
   const ws = useWs();
   const { docs } = manuscripts(ws);
+  const [deleting, setDeleting] = useState<string | null>(null);
   return (
     <div className="page">
       <header className="page-tete">
@@ -82,7 +85,7 @@ export function ManuscriptsPage() {
           const one = !!m.fichier || !m.parties.length;
           const chs = one && s?.document ? chapters(s.document).filter((c) => c.niveau > 0).length : 0;
           return (
-            <li key={projet}>
+            <li key={projet} className="ms-ligne">
               <a className="liste-ligne" href={`#/manuscrits/${projet}`}>
                 <span className="liste-titre">
                   {m.titre} <span className="badge">{libelleType(m.type)}</span>
@@ -100,10 +103,14 @@ export function ManuscriptsPage() {
                     .join(" · ")}
                 </span>
               </a>
+              <button className="icone discret" onClick={() => setDeleting(projet)} aria-label={`Supprimer le manuscrit ${m.titre}…`} title="Supprimer le manuscrit…">
+                <Icon name="poubelle" size={18} />
+              </button>
             </li>
           );
         })}
       </ul>
+      {deleting ? <DeleteDialog target={{ kind: "manuscrit", key: deleting }} onClose={() => setDeleting(null)} /> : null}
     </div>
   );
 }

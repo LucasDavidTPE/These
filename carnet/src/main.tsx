@@ -2,6 +2,7 @@ import { mergeAnnotationFiles } from "./core/annotations/model";
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { dayOf } from "./core/dates";
+import { mergeTrashLogs, TRASH_LOG } from "./core/deletion";
 import { sharedCapture } from "./core/inbox";
 import { GitHubRemote } from "./core/store/github";
 import { MemoryLocalStore } from "./core/store/local";
@@ -11,7 +12,8 @@ import { setupPwa } from "./platform/pwa";
 import { applyTheme, isConfigured, loadSettings, remoteKey, saveSettings, type Settings } from "./platform/settings";
 import { persistStorage } from "./platform/credentials";
 import { App } from "./ui/App";
-import { AppContext, type AppContextValue } from "./ui/context";
+import { AppContext, type AppContextValue, type Notice } from "./ui/context";
+import { Toast } from "./ui/components/Toast";
 import "./ui/styles.css";
 
 const SYNC_EVERY_MS = 2 * 60_000;
@@ -57,10 +59,13 @@ function Root({ ws, initial, demo, shared }: { ws: Workspace; initial: Settings;
     };
   }, [ws]);
 
-  const value = useMemo<AppContextValue>(() => ({ ws, settings, updateSettings, demo, capture: () => setCapturing(true) }), [ws, settings, updateSettings, demo]);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const closeNotice = useCallback(() => setNotice(null), []);
+  const value = useMemo<AppContextValue>(() => ({ ws, settings, updateSettings, demo, capture: () => setCapturing(true), notify: setNotice }), [ws, settings, updateSettings, demo]);
   return (
     <AppContext.Provider value={value}>
       <App capturing={capturing} setCapturing={setCapturing} sharedText={shared ?? ""} />
+      {notice ? <Toast notice={notice} onClose={closeNotice} /> : null}
     </AppContext.Provider>
   );
 }
@@ -87,7 +92,7 @@ async function start() {
     // IndexedDB unavailable (very old browser, some private modes): memory only.
     local = new MemoryLocalStore();
   }
-  const ws = await Workspace.open(local, { device: settings.device, autoSyncDelay: SYNC_AFTER_CHANGE_MS, merge: mergeAnnotationFiles });
+  const ws = await Workspace.open(local, { device: settings.device, autoSyncDelay: SYNC_AFTER_CHANGE_MS, merge: (path, ours, theirs) => (path === TRASH_LOG ? mergeTrashLogs(ours, theirs) : mergeAnnotationFiles(path, ours, theirs)) });
   if (demo) {
     if (!ws.list("").length) {
       const { demoFiles, largeDemoFiles } = await import("./core/demo");

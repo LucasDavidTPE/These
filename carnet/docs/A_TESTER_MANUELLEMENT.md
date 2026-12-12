@@ -726,3 +726,34 @@ Ce que les tests automatiques ne peuvent pas vérifier : les vrais appareils, le
     « Non » ne la repropose plus (aussi sur l'autre PC après synchro). Le bilan « n figures · x
     avec leur source · y sans » et le filtre ; « Tout en .zip » → `legendes.txt` liste les
     sources sous chaque légende. Thème sombre et téléphone (393 px) : rien ne déborde.
+89. **Supprimer un manuscrit** (PC, connecté) : page d'un manuscrit → tout en bas « Supprimer le
+    manuscrit… » → la fenêtre dit ce qui part (le plan, n versions, la bibliographie…), ce qui y
+    renvoie encore, et « Tu pourras le remettre depuis À régler → Supprimés récemment ». Le bouton
+    rouge nomme le manuscrit. Confirmer → retour à la liste, le manuscrit n'y est plus, message
+    avec « Annuler » → cliquer : il revient tel quel (versions, retours, sources des figures).
+    Pareil depuis la liste des Manuscrits (la corbeille au bout de la ligne), au téléphone aussi :
+    « Annuler » le remet dans la liste.
+90. **Remettre plus tard, depuis l'autre PC** : supprimer à nouveau, attendre la synchro (sur
+    GitHub, le dossier `manuscrits/<projet>/` a disparu, `.supprimes/journal.json` a une ligne, pas
+    de copie en double). Sur l'autre PC (ou le téléphone) : À régler → Supprimés récemment →
+    « Manuscrit « … » — n fichiers » → « Remettre » → tout revient, puis est renvoyé au dépôt.
+91. **Une référence citée** : une référence citée dans un paragraphe d'état de l'art et une
+    hypothèse → « Supprimer la référence… » → la fenêtre le dit (« Elle est citée dans… : ces liens
+    resteront ») avec des liens ; « Oublier aussi le PDF gardé sur cet appareil » décoché par
+    défaut. Confirmer → l'hypothèse montre la pièce « supprimée » avec « Remettre » ; un lien
+    `[[BIB-…]]` dans une note mène à « (supprimé) » ; la page de la référence dit « Cette
+    référence a été supprimée le … » avec « Remettre ». Rien ne plante. Le PDF du dossier
+    OneDrive / kDrive n'est pas touché.
+92. **Une campagne** : « Supprimer la campagne… » → ses notes, essais, scripts et figures partent
+    ensemble ; une figure de manuscrit qui a un script de la campagne pour source est listée.
+    Annuler, puis supprimer et remettre depuis Supprimés récemment.
+93. **Le reste, en passant** : supprimer une note du jour (bas de la page du jour), une demande,
+    une piste, un bilan gardé, un retour reçu, une version d'un manuscrit, une note d'essai, une
+    figure → chacun va dans Supprimés récemment et revient. Un élément du planning et un script
+    Python : la fenêtre du Carnet (plus la boîte du navigateur), « Annuler » marche aussi.
+94. **Sans dépôt relié** (`?demo`, ou un appareil pas encore relié) : supprimer un manuscrit →
+    À régler → Supprimés récemment le montre (« sans dépôt relié, ce qui est supprimé est rangé
+    dans le dossier .supprimes ») → « Remettre » marche. Hors connexion (Wi-Fi coupé, connecté) :
+    supprimer puis « Annuler » marche ; « Remettre » plus tard d'un fichier qui n'est plus que dans
+    l'historique attend la connexion (le message le dit). Thème sombre et téléphone (393 px) : la
+    fenêtre, son bouton rouge et le message tiennent sans déborder.

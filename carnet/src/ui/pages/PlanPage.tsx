@@ -30,6 +30,7 @@ import { referenceLabel, type Reference } from "../../core/library";
 import { library } from "../../core/views";
 import { copyRich } from "../../platform/clipboard";
 import { LecturesNav } from "../components/LecturesNav";
+import { useConfirm } from "../components/Deletion";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useToday, useWs } from "../context";
 import { Dialog } from "../components/Dialog";
@@ -405,6 +406,7 @@ function SectionCard({
   focusedKey?: string;
 }) {
   const [editText, setEditText] = useState(!!s.texte);
+  const [confirming, ask] = useConfirm();
   const notes = s.notes.filter((k) => byKey.has(k));
   const toRead = current ? readingFor(s, byKey, refs) : [];
   return (
@@ -456,10 +458,15 @@ function SectionCard({
             className="bouton petit discret"
             aria-label="Supprimer la partie"
             title="Supprimer la partie (ses notes retournent à ranger)"
-            onClick={() => (!s.notes.length || confirm(`Supprimer « ${s.titre} » ? Ses ${s.notes.length} notes retournent dans « à ranger ».`)) && onPlan(removeSection(plan, s.id))}
+            onClick={() =>
+              void (s.notes.length ? ask({ title: `Supprimer la partie « ${s.titre} » ?`, text: `Ses ${s.notes.length} notes retournent dans « à ranger » : aucune note n'est supprimée.`, confirm: "Supprimer la partie" }) : Promise.resolve(true)).then(
+                (ok) => ok && onPlan(removeSection(plan, s.id)),
+              )
+            }
           >
             ✕
           </button>
+          {confirming}
         </span>
       </header>
       {editText ? (

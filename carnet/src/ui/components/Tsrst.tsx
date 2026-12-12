@@ -37,6 +37,7 @@ import { classeurTsrst } from "../../core/tsrstExcel";
 import { downloadBytes, downloadText } from "../../platform/download";
 import { useWs } from "../context";
 import { Dialog } from "./Dialog";
+import { DeleteButton } from "./Deletion";
 import { Graphe, type Serie } from "./Graphe";
 
 /** Nuance d'une couleur pour la i-ème éprouvette sur n : plus sombre, puis plus claire. */
@@ -150,23 +151,13 @@ function EssaiDialog({
     onClose();
   };
 
-  const supprimer = async () => {
-    if (!essai || !window.confirm(`Supprimer l'éprouvette ${essai.nom} et ses résultats ?`)) return;
-    await ws.remove(essaiTsrstPath(slug, essai.formulation, essai.nom));
-    onClose();
-  };
-
   return (
     <Dialog
       title={essai ? `Éprouvette ${essai.nom}` : "Nouvelle éprouvette TSRST"}
       onClose={onClose}
       footer={
         <>
-          {essai ? (
-            <button className="bouton discret" onClick={() => void supprimer()}>
-              Supprimer
-            </button>
-          ) : null}
+          {essai ? <DeleteButton target={{ kind: "eprouvette", key: essaiTsrstPath(slug, essai.formulation, essai.nom) }} label="Supprimer…" after={onClose} /> : null}
           <button className="bouton principal" onClick={() => void enregistrer()} disabled={!id || pris || (!essai && !lu)}>
             Enregistrer
           </button>
