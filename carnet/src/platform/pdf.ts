@@ -5,6 +5,8 @@
  */
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { prefs } from "./prefs";
+import { contentText, hasText, mergeTexts, ocrTextContent } from "../core/annotations/ocr";
+import { ocrOf } from "./ocrStore";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 export type PdfDocument = Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
@@ -22,19 +24,49 @@ export function pdfjs(): Promise<PdfJs> {
 
 export async function openPdf(bytes: Uint8Array): Promise<PdfDocument> {
   const m = await pdfjs();
-  // No font or image fetched from the network: everything comes from the file.
-  return m.getDocument({ data: bytes.slice() }).promise;
+  // No font fetched from the network: everything comes from the file. The image decoders of
+  // scans (JBIG2, CCITT, JPEG 2000) and of ICC colours are served by the site (vite.config.ts).
+  return m.getDocument({ data: bytes.slice(), wasmUrl: new URL("pdf-wasm/", document.baseURI).href }).promise;
 }
 
-/** Plain text of every page (for the search in the document). */
-export async function pagesText(doc: PdfDocument): Promise<string[]> {
+/** The PDF's own text of every page. */
+export async function nativeTexts(doc: PdfDocument): Promise<string[]> {
   const out: string[] = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i);
-    const tc = await page.getTextContent();
-    out.push(tc.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : "") : "")).join(""));
-  }
+  for (let i = 1; i <= doc.numPages; i++) out.push(contentText((await (await doc.getPage(i)).getTextContent()).items as { str?: string; hasEOL?: boolean }[]));
   return out;
+}
+
+/** Plain text of every page (for the search in the document): the text recognised on a scanned page. */
+export async function pagesText(doc: PdfDocument): Promise<string[]> {
+  return mergeTexts(await nativeTexts(doc), await ocrOf(doc.fingerprints[0] ?? ""));
+}
+
+/**
+ * The text content of a page as the reader uses it: the PDF's own, or, on a page without text, the
+ * one recognised on it by OCR (placed like the PDF's: the text layer, the highlights, the checks).
+ */
+export async function pageTextContent(doc: PdfDocument, page: PdfPage): Promise<Awaited<ReturnType<PdfPage["getTextContent"]>>> {
+  const own = await page.getTextContent();
+  if (hasText(contentText(own.items as { str?: string; hasEOL?: boolean }[]))) return own;
+  const read = (await ocrOf(doc.fingerprints[0] ?? ""))?.pages[page.pageNumber];
+  return read ? (ocrTextContent(read, page.getViewport({ scale: 1 })) as unknown as typeof own) : own;
+}
+
+/** The document as the core reads it (`checkAnchors`, `anchorPassages`…), with the text recognised by OCR. */
+export function withRecognisedText(doc: PdfDocument) {
+  return {
+    numPages: doc.numPages,
+    getPage: async (n: number) => {
+      const page = await doc.getPage(n);
+      return {
+        view: page.view,
+        rotate: page.rotate,
+        getTextContent: () => pageTextContent(doc, page),
+        getAnnotations: () => page.getAnnotations(),
+        getViewport: (o: { scale: number }) => page.getViewport(o),
+      };
+    },
+  };
 }
 
 /** A box of a page (fractions) as a PNG image, about 1600 px wide for a full page width. */
@@ -73,7 +105,7 @@ export async function pageCrop(doc: PdfDocument, pageNumber: number, [x0, y0, x1
 // ---- The demonstration ------------------------------------------------------------------------
 
 /** The PDFs of the demonstration (`?demo`), on the site: fictional articles, never kept. */
-const DEMO_PDFS = ["Bernard2017.pdf", "Martin2019.pdf"];
+const DEMO_PDFS = ["Bernard2017.pdf", "Martin2019.pdf", "Fournier1988.pdf"];
 
 /** The address of a demonstration PDF, for the file named by a reference (null: not one of them). */
 export const demoPdfUrl = (fichier: string | undefined): string | null => (fichier && DEMO_PDFS.includes(fichier) ? `${import.meta.env.BASE_URL}demo/${fichier}` : null);
@@ -172,6 +204,12 @@ export async function pdfTexts(ref: string, fallback?: () => Promise<Uint8Array 
   } finally {
     void doc.loadingTask.destroy();
   }
+}
+
+/** The text kept for searching every PDF, read again (after an OCR: the pages read have text now). */
+export async function forgetPdfText(ref: string): Promise<void> {
+  if (!("caches" in globalThis)) return;
+  await (await caches.open(TEXTS)).delete(key(ref)).catch(() => undefined);
 }
 
 // ---- Highlights checked against the text of their PDF ---------------------------------------------

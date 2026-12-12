@@ -16,11 +16,15 @@
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0",
     "fflate": "^0.8.3",
     "katex": "0.19.1",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "^6.2.108",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

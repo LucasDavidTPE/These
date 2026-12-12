@@ -24,6 +24,7 @@ const PAGES = [
   "#/lectures/BIB-003",
   "#/lire/BIB-001",
   "#/lire/BIB-002",
+  "#/lire/BIB-005",
   "#/notes",
   "#/notes?vue=tableau",
   "#/notes?vue=trier",
@@ -1447,6 +1448,102 @@ try {
     await page.click("text=vérifier les surlignages");
     if (!(await page.waitForSelector(".toast >> text=/surlignages vérifiés : tous sur leur texte/", { timeout: 8000 }).catch(() => null))) fail("surlignages : un bon surlignage déplacé");
     for (const e of errors) fail(`surlignages : ${e}`);
+    await ctx.close();
+  }
+
+  // A scanned PDF (the demonstration's Fournier1988.pdf, images only): the notice, the text
+  // recognised on the device (OCR, page by page, with its progress), then found with Ctrl+F,
+  // highlighted, searched among the PDFs of the device; on the PC, the copy with its text saved
+  // and opened instead of the scan: its own text, no notice, no warning, the highlight in place.
+  for (const [name, opts] of [
+    ["PC", { viewport: { width: 1366, height: 860 } }],
+    ["téléphone (sombre)", { ...devices["iPhone 13"], colorScheme: "dark" }],
+  ]) {
+    const ctx = await browser.newContext({ ...opts, locale: "fr-FR", serviceWorkers: "block", acceptDownloads: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    const axe = async (what) => {
+      await page.evaluate(AXE);
+      const violations = await page.evaluate(async () =>
+        (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => `${v.id} (${v.nodes.length}) : ${v.nodes[0]?.target.join(" ")}`),
+      );
+      for (const v of violations) fail(`OCR ${name} ${what} : accessibilité ${v}`);
+    };
+    try {
+      await page.goto(BASE + "#/lire/BIB-005");
+      await page.waitForSelector(".lecteur-ocr", { timeout: 15000 }).catch(() => fail(`OCR ${name} : pas d'avis « PDF scanné »`));
+      if (!(await page.locator(".lecteur-ocr").innerText()).includes("Ce PDF est une image")) fail(`OCR ${name} : texte de l'avis`);
+      if ((await page.inputValue(".lecteur-ocr select")) !== "fra") fail(`OCR ${name} : langue proposée (titre français)`);
+      if (await page.locator('.pdf-page[data-page="1"] .textLayer span').count()) fail(`OCR ${name} : du texte avant la reconnaissance`);
+      await axe("avis");
+      const started = Date.now();
+      await page.click(".lecteur-ocr >> text=Reconnaître le texte (OCR)");
+      const progress = await page.waitForSelector(".lecteur-ocr.en-cours progress", { timeout: 10000 }).catch(() => null);
+      if (!progress) fail(`OCR ${name} : pas de barre d'avancement`);
+      if (!(await page.waitForSelector(".lecteur-ocr.en-cours >> text=/Reconnaissance du texte : page [12] \\/ 2/", { timeout: 60000 }).catch(() => null))) fail(`OCR ${name} : « page n / 2 »`);
+      if (!(await page.waitForSelector(".lecteur-ocr.fait", { timeout: 120000 }).catch(() => null))) fail(`OCR ${name} : la reconnaissance ne finit pas`);
+      console.log(`  OCR ${name} : 2 pages en ${((Date.now() - started) / 1000).toFixed(1)} s (moteur compris)`);
+      if (!(await page.locator(".lecteur-ocr").innerText()).includes("Texte reconnu sur 2 pages")) fail(`OCR ${name} : bilan`);
+      await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 8000 }).catch(() => fail(`OCR ${name} : pas de calque de texte après la reconnaissance`));
+      await axe("texte reconnu");
+      // Ctrl+F finds the words read.
+      await page.keyboard.press("Control+f");
+      await page.fill(".lecteur-chercher input", "fissures transversales");
+      await page.waitForFunction(() => /^1 \/ 2$/.test(document.querySelector(".lecteur-chercher-compte")?.textContent ?? ""), null, { timeout: 8000 }).catch(() => fail(`OCR ${name} : recherche Ctrl+F dans le texte reconnu`));
+      if (!(await page.waitForSelector(".pdf-page .trouve.courant", { timeout: 5000 }).catch(() => null))) fail(`OCR ${name} : passage trouvé non surligné`);
+      await page.keyboard.press("Escape");
+      // A passage of the recognised text selected and highlighted.
+      const picked = await page.evaluate(() => {
+        const spans = [...document.querySelectorAll('.pdf-page[data-page="1"] .textLayer span')];
+        const i = spans.findIndex((x) => x.textContent === "fissuration");
+        const a = spans[i];
+        const b = spans[i + 2];
+        if (!a || !b) return null;
+        a.scrollIntoView({ block: "center" });
+        const r = document.createRange();
+        r.setStart(a.firstChild, 0);
+        r.setEnd(b.firstChild, b.textContent.length);
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        return getSelection().toString();
+      });
+      if (picked !== "fissuration thermique") fail(`OCR ${name} : sélection ${JSON.stringify(picked)}`);
+      await page.waitForSelector(".selection-barre", { timeout: 3000 }).catch(() => fail(`OCR ${name} : barre de surlignage absente`));
+      await page.click('.selection-barre [aria-label="Surligner : À citer"]').catch(() => fail(`OCR ${name} : surligner`));
+      if (!(await page.waitForSelector('.pdf-page[data-page="1"] .surligne', { timeout: 3000 }).catch(() => null))) fail(`OCR ${name} : surlignage affiché`);
+      const box = await page.evaluate(() => {
+        const s = document.querySelector('.pdf-page[data-page="1"] .surligne')?.getBoundingClientRect();
+        const w = [...document.querySelectorAll('.pdf-page[data-page="1"] .textLayer span')].find((x) => x.textContent === "fissuration")?.getBoundingClientRect();
+        return s && w ? Math.abs(s.left - w.left) + Math.abs(s.top - w.top) : 999;
+      });
+      if (box > 6) fail(`OCR ${name} : surlignage à côté des mots (${box.toFixed(1)} px)`);
+      if (name === "PC") {
+        // Among the PDFs of the device: the recognised text is searched too.
+        await page.goto(BASE + "#/recherche?q=" + encodeURIComponent("fissures transversales"));
+        await page.click("text=/dans le texte des \\d+ PDF de cet appareil/").catch(() => fail("OCR : recherche dans les PDF non proposée"));
+        if (!(await page.waitForSelector(".pdf-resultat >> text=Fournier", { timeout: 15000 }).catch(() => null))) fail("OCR : le texte reconnu n'est pas cherché avec les autres PDF");
+        // The copy with its text: same pages, same fingerprint; opened instead of the scan.
+        await page.goto(BASE + "#/lire/BIB-005");
+        await page.waitForSelector(".lecteur-ocr.fait", { timeout: 15000 });
+        const [download] = await Promise.all([page.waitForEvent("download", { timeout: 20000 }), page.click("text=Enregistrer le PDF avec son texte")]);
+        if (download.suggestedFilename() !== "Fournier1988 (texte reconnu).pdf") fail(`OCR : nom de la copie ${download.suggestedFilename()}`);
+        const copy = readFileSync(await download.path());
+        if (strFromU8(copy.slice(0, 5)) !== "%PDF-") fail("OCR : la copie n'est pas un PDF");
+        await page.click("text=l'oublier ici");
+        await page.setInputFiles(".lecteur-ouvrir input[type=file]", { name: "Fournier1988 (texte reconnu).pdf", mimeType: "application/pdf", buffer: copy });
+        await page.waitForSelector('.pdf-page[data-page="1"] .textLayer span', { timeout: 15000 }).catch(() => fail("OCR : la copie n'a pas de texte"));
+        await page.waitForTimeout(1500);
+        if (await page.isVisible(".lecteur-ocr")) fail("OCR : avis de scan sur la copie avec son texte");
+        if (await page.isVisible(".lecteur-alerte")) fail("OCR : la copie passe pour un autre PDF");
+        if (!(await page.locator('.pdf-page[data-page="1"] .surligne').count())) fail("OCR : surlignage perdu sur la copie");
+        if (!(await page.locator('.pdf-page[data-page="1"] .textLayer span', { hasText: "fissuration" }).count())) fail("OCR : texte de la copie");
+      }
+    } catch (e) {
+      fail(`OCR ${name} : ${e}`);
+    }
+    for (const e of errors) fail(`OCR ${name} : ${e}`);
     await ctx.close();
   }
 

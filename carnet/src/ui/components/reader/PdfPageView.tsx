@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { colorOf, selectionBoxes, type Annotation, type Box } from "../../../core/annotations/model";
 import { findRanges } from "../../../core/annotations/fulltext";
-import { pdfjs, type PdfDocument } from "../../../platform/pdf";
+import { pageTextContent, pdfjs, type PdfDocument } from "../../../platform/pdf";
+import { useOcr } from "./useOcr";
 
 export type Tool = "texte" | "zone" | "note" | "feutre";
 
@@ -154,7 +155,7 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
     let task: { cancel(): void; promise: Promise<unknown> } | null = null;
     void (async () => {
       const p = await doc.getPage(page);
-      if (cancelled || !canvas.current || !text.current) return;
+      if (cancelled || !canvas.current) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (width * height)));
       const vp = p.getViewport({ scale: scale * dpr });
       const c = canvas.current;
@@ -168,8 +169,23 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
       }
       if (cancelled) return;
       setDrawnAt(`${width}:${height}`);
+    })();
+    return () => {
+      cancelled = true;
+      task?.cancel();
+    };
+  }, [doc, page, scale, width, height, near]);
+
+  // The text layer, once the page is drawn: the PDF's own text, or the one recognised by OCR on a
+  // scanned page (made again when a page is read).
+  const recognised = useOcr(doc.fingerprints[0] ?? "")?.pages[page];
+  useEffect(() => {
+    if (!drawn) return;
+    let cancelled = false;
+    void (async () => {
+      const p = await doc.getPage(page);
       const { TextLayer } = await pdfjs();
-      const content = await p.getTextContent();
+      const content = await pageTextContent(doc, p);
       // The page may have left the screen (or the sheet been replaced) while waiting.
       const box = text.current;
       if (cancelled || !box) return;
@@ -189,9 +205,8 @@ export function PdfPageView({ doc, page, size, width, near, annotations, selecte
     })();
     return () => {
       cancelled = true;
-      task?.cancel();
     };
-  }, [doc, page, scale, width, height, near]);
+  }, [doc, page, scale, drawn, recognised]);
 
   const findQuery = find?.query ?? "";
   const findCurrent = find?.current ?? -1;

@@ -141,6 +141,24 @@ export function demoFiles(today: string): { path: string; content: string }[] {
         verification: "Vérifié",
       },
     ],
+    [
+      // An old article, scanned (public/demo/Fournier1988.pdf, scripts/demo-pdf-scan.py): images
+      // only, to try the text recognition of the reader.
+      "BIB-005",
+      {
+        cle: "Fournier1988",
+        fichierPdf: "Fournier1988.pdf",
+        axe: 3,
+        titre: "Fissuration thermique des enrobés sur chaussées aéronautiques : observations de terrain",
+        auteurs: "Fournier, P.",
+        annee: 1988,
+        support: "Bulletin de liaison des laboratoires routiers",
+        priorite: "A consulter",
+        mois: 5,
+        statut: "À lire",
+        verification: "Partiel",
+      },
+    ],
   ];
 
   // A figure as carnet.figure would leave it: σ(T) of two tests.

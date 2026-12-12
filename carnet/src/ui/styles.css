@@ -10189,3 +10189,66 @@ ul.biblio-liste {
   color: var(--accent);
   text-decoration: underline;
 }
+
+/* ---- Scanned PDFs: text recognition (OCR) ---- */
+
+.lecteur-alerte {
+  flex-wrap: wrap;
+}
+
+.lecteur-alerte span {
+  flex: 1 1 260px;
+}
+
+.lecteur-ocr {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--accent);
+}
+
+.lecteur-ocr-texte {
+  flex: 1 1 260px;
+}
+
+.lecteur-ocr-langue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lecteur-ocr-langue select {
+  width: auto;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.lecteur-ocr-fermer {
+  margin-left: auto;
+}
+
+.lecteur-ocr progress {
+  flex: 1 1 160px;
+  height: 10px;
+  accent-color: var(--accent);
+}
+
+.lecteur-ocr-aide,
+.lecteur-ocr > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.lecteur-ocr .lien-texte {
+  width: auto;
+  display: inline;
+}
+
+.lecteur-ocr .lecteur-ocr-texte .lien-texte {
+  color: var(--accent);
+  text-decoration: underline;
+}

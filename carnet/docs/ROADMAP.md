@@ -432,3 +432,9 @@ These/                    ← dossier choisi une fois par PC
       Word retrouvées dans la bibliothèque, « Citée dans… » à la main, filtre « Citées dans » de
       Lectures, citations absentes ajoutées d'un clic) et l'archive .zip de ses PDF (numérotés,
       BibTeX, RIS, MANQUANTS.txt)
+- [x] 0.82.0 : PDF scannés — reconnaissance du texte sur l'appareil (OCR Tesseract, chargé à la
+      demande puis gardé hors connexion ; français, anglais ou les deux), texte cherchable,
+      sélectionnable et surlignable comme un vrai calque texte, cherché avec les autres PDF ;
+      « Enregistrer le PDF avec son texte » (copie aux mêmes pages, texte invisible, même
+      empreinte) ; « C'est le même article, avec son texte » sur l'avertissement d'empreinte ;
+      images des scans (JBIG2, CCITT, JPEG 2000) enfin dessinées par le lecteur
